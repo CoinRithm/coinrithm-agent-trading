@@ -260,7 +260,7 @@ Base URL: `https://api.coinrithm.com` (live). Hosted MCP: `https://mcp.coinrithm
 
 ## Version clarity
 
-`info.version` in `openapi.yaml` (currently **1.11.0**) is the API contract
+`info.version` in `openapi.yaml` (currently **1.12.0**) is the API contract
 version. The MCP package (`@coinrithm/mcp-trading`, currently **0.7.21**)
 is versioned separately from the SDKs. Registry publication was verified
 on **18 November 2026** for the MCP package and on **16 October 2026** for

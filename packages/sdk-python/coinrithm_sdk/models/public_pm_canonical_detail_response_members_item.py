@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -10,6 +10,12 @@ from ..models.public_pm_canonical_detail_response_members_item_orientation impor
     PublicPmCanonicalDetailResponseMembersItemOrientation,
 )
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.public_pm_canonical_detail_response_members_item_top_outcomes_item import (
+        PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem,
+    )
+
 
 T = TypeVar("T", bound="PublicPmCanonicalDetailResponseMembersItem")
 
@@ -27,6 +33,10 @@ class PublicPmCanonicalDetailResponseMembersItem:
         orientation (PublicPmCanonicalDetailResponseMembersItemOrientation | Unset):
         confidence (float | Unset):
         basis (None | str | Unset):
+        top_outcomes (list[PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem] | Unset): Up to three leading
+            priced outcomes of an open listing (the
+            Yes side alone for a Yes/No pair); empty for a closed listing,
+            a venue that is no longer collected, or no price.
     """
 
     source: str | Unset = UNSET
@@ -38,6 +48,7 @@ class PublicPmCanonicalDetailResponseMembersItem:
     orientation: PublicPmCanonicalDetailResponseMembersItemOrientation | Unset = UNSET
     confidence: float | Unset = UNSET
     basis: None | str | Unset = UNSET
+    top_outcomes: list[PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -65,6 +76,13 @@ class PublicPmCanonicalDetailResponseMembersItem:
         else:
             basis = self.basis
 
+        top_outcomes: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.top_outcomes, Unset):
+            top_outcomes = []
+            for top_outcomes_item_data in self.top_outcomes:
+                top_outcomes_item = top_outcomes_item_data.to_dict()
+                top_outcomes.append(top_outcomes_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -86,11 +104,17 @@ class PublicPmCanonicalDetailResponseMembersItem:
             field_dict["confidence"] = confidence
         if basis is not UNSET:
             field_dict["basis"] = basis
+        if top_outcomes is not UNSET:
+            field_dict["topOutcomes"] = top_outcomes
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.public_pm_canonical_detail_response_members_item_top_outcomes_item import (
+            PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem,
+        )
+
         d = dict(src_dict)
         source = d.pop("source", UNSET)
 
@@ -122,6 +146,17 @@ class PublicPmCanonicalDetailResponseMembersItem:
 
         basis = _parse_basis(d.pop("basis", UNSET))
 
+        _top_outcomes = d.pop("topOutcomes", UNSET)
+        top_outcomes: list[PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem] | Unset = UNSET
+        if _top_outcomes is not UNSET:
+            top_outcomes = []
+            for top_outcomes_item_data in _top_outcomes:
+                top_outcomes_item = PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem.from_dict(
+                    top_outcomes_item_data
+                )
+
+                top_outcomes.append(top_outcomes_item)
+
         public_pm_canonical_detail_response_members_item = cls(
             source=source,
             source_name=source_name,
@@ -132,6 +167,7 @@ class PublicPmCanonicalDetailResponseMembersItem:
             orientation=orientation,
             confidence=confidence,
             basis=basis,
+            top_outcomes=top_outcomes,
         )
 
         public_pm_canonical_detail_response_members_item.additional_properties = d

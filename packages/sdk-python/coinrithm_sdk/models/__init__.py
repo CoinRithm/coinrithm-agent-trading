@@ -271,6 +271,7 @@ from .list_open_orders_response_200 import ListOpenOrdersResponse200
 from .list_public_coins_view import ListPublicCoinsView
 from .list_public_live_prices_sort_by import ListPublicLivePricesSortBy
 from .list_public_live_prices_sort_order import ListPublicLivePricesSortOrder
+from .list_public_prediction_market_canonical_events_sort import ListPublicPredictionMarketCanonicalEventsSort
 from .list_public_prediction_market_surprises_window import ListPublicPredictionMarketSurprisesWindow
 from .market_chain_tvl_context import MarketChainTvlContext
 from .market_defi_context import MarketDefiContext
@@ -495,10 +496,17 @@ from .public_pm_canonical_detail_response_members_item import PublicPmCanonicalD
 from .public_pm_canonical_detail_response_members_item_orientation import (
     PublicPmCanonicalDetailResponseMembersItemOrientation,
 )
+from .public_pm_canonical_detail_response_members_item_top_outcomes_item import (
+    PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem,
+)
 from .public_pm_canonical_detail_response_merged_into_type_0 import PublicPmCanonicalDetailResponseMergedIntoType0
 from .public_pm_canonical_list_response import PublicPmCanonicalListResponse
 from .public_pm_canonical_list_response_data_item import PublicPmCanonicalListResponseDataItem
+from .public_pm_canonical_list_response_data_item_venues_item import PublicPmCanonicalListResponseDataItemVenuesItem
 from .public_pm_canonical_list_response_pagination import PublicPmCanonicalListResponsePagination
+from .public_pm_canonical_prices import PublicPmCanonicalPrices
+from .public_pm_canonical_prices_rows_item import PublicPmCanonicalPricesRowsItem
+from .public_pm_canonical_prices_venues_item import PublicPmCanonicalPricesVenuesItem
 from .public_pm_comparison import PublicPmComparison
 from .public_pm_comparison_outcome import PublicPmComparisonOutcome
 from .public_pm_comparison_summary import PublicPmComparisonSummary
@@ -963,6 +971,7 @@ __all__ = (
     "ListPublicCoinsView",
     "ListPublicLivePricesSortBy",
     "ListPublicLivePricesSortOrder",
+    "ListPublicPredictionMarketCanonicalEventsSort",
     "ListPublicPredictionMarketSurprisesWindow",
     "MarketChainTvlContext",
     "MarketDefiContext",
@@ -1173,10 +1182,15 @@ __all__ = (
     "PublicPmCanonicalDetailResponseLineageItem",
     "PublicPmCanonicalDetailResponseMembersItem",
     "PublicPmCanonicalDetailResponseMembersItemOrientation",
+    "PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem",
     "PublicPmCanonicalDetailResponseMergedIntoType0",
     "PublicPmCanonicalListResponse",
     "PublicPmCanonicalListResponseDataItem",
+    "PublicPmCanonicalListResponseDataItemVenuesItem",
     "PublicPmCanonicalListResponsePagination",
+    "PublicPmCanonicalPrices",
+    "PublicPmCanonicalPricesRowsItem",
+    "PublicPmCanonicalPricesVenuesItem",
     "PublicPmComparison",
     "PublicPmComparisonOutcome",
     "PublicPmComparisonSummary",

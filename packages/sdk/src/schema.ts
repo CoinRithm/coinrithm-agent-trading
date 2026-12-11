@@ -3793,6 +3793,16 @@ export interface components {
                 createdAt?: string;
                 /** Format: date-time */
                 updatedAt?: string;
+                /** @description With `sort=volume` only. The venues listing it open. */
+                venues?: {
+                    source: string;
+                    sourceName: string;
+                }[];
+                /**
+                 * @description With `sort=volume` only. 24-hour volume in USD across
+                 *     real-money venues; null when none reports one.
+                 */
+                volume24hUsd?: number | null;
             } & {
                 [key: string]: unknown;
             })[];
@@ -3823,6 +3833,11 @@ export interface components {
              *     Absent on a merged canonical.
              */
             consensusHistory?: components["schemas"]["PublicPmCanonicalConsensusPoint"][];
+            /**
+             * @description Outcomes that two or more venues name identically, priced by each;
+             *     null when there are none. Absent on a merged canonical.
+             */
+            prices?: components["schemas"]["PublicPmCanonicalPrices"] | null;
             members: ({
                 source?: string;
                 sourceName?: string;
@@ -3834,11 +3849,41 @@ export interface components {
                 orientation?: "same" | "flipped" | "unknown";
                 confidence?: number;
                 basis?: string | null;
+                /**
+                 * @description Up to three leading priced outcomes of an open listing (the
+                 *     Yes side alone for a Yes/No pair); empty for a closed listing,
+                 *     a venue that is no longer collected, or no price.
+                 */
+                topOutcomes?: {
+                    name: string;
+                    probability: number;
+                }[];
             } & {
                 [key: string]: unknown;
             })[];
             lineage: {
                 [key: string]: unknown;
+            }[];
+        };
+        /**
+         * @description One column per venue, one row per outcome, most likely first, at most
+         *     ten. Outcomes pair by identical label only (case, accents and spacing
+         *     aside); Yes/No, leftover buckets and number-only labels never pair. An
+         *     identical label does not prove identical contract rules.
+         */
+        PublicPmCanonicalPrices: {
+            venues: {
+                source: string;
+                sourceName: string;
+                eventSlug: string;
+            }[];
+            rows: {
+                name: string;
+                /**
+                 * @description In `venues` order, in percent (0-100); null where that venue
+                 *     has no price for the outcome.
+                 */
+                probabilities: (number | null)[];
             }[];
         };
         /**
@@ -10096,6 +10141,13 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: number;
+                /**
+                 * @description `volume` lists questions open on two or more venues, most traded
+                 *     in the last 24 hours first, as one page of at most 50 rows
+                 *     (`cursor` is ignored). Any other value keeps the default directory,
+                 *     newest first.
+                 */
+                sort?: "volume";
             };
             header?: never;
             path?: never;
