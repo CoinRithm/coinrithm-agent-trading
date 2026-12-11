@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.public_pm_canonical_list_response_data_item_venues_item import (
+        PublicPmCanonicalListResponseDataItemVenuesItem,
+    )
+
 
 T = TypeVar("T", bound="PublicPmCanonicalListResponseDataItem")
 
@@ -24,6 +30,10 @@ class PublicPmCanonicalListResponseDataItem:
         member_count (int | Unset):
         created_at (datetime.datetime | Unset):
         updated_at (datetime.datetime | Unset):
+        venues (list[PublicPmCanonicalListResponseDataItemVenuesItem] | Unset): With `sort=volume` only. The venues
+            listing it open.
+        volume_24_h_usd (float | None | Unset): With `sort=volume` only. 24-hour volume in USD across
+            real-money venues; null when none reports one.
     """
 
     uuid: str | Unset = UNSET
@@ -34,6 +44,8 @@ class PublicPmCanonicalListResponseDataItem:
     member_count: int | Unset = UNSET
     created_at: datetime.datetime | Unset = UNSET
     updated_at: datetime.datetime | Unset = UNSET
+    venues: list[PublicPmCanonicalListResponseDataItemVenuesItem] | Unset = UNSET
+    volume_24_h_usd: float | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -57,6 +69,19 @@ class PublicPmCanonicalListResponseDataItem:
         if not isinstance(self.updated_at, Unset):
             updated_at = self.updated_at.isoformat()
 
+        venues: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.venues, Unset):
+            venues = []
+            for venues_item_data in self.venues:
+                venues_item = venues_item_data.to_dict()
+                venues.append(venues_item)
+
+        volume_24_h_usd: float | None | Unset
+        if isinstance(self.volume_24_h_usd, Unset):
+            volume_24_h_usd = UNSET
+        else:
+            volume_24_h_usd = self.volume_24_h_usd
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -76,11 +101,19 @@ class PublicPmCanonicalListResponseDataItem:
             field_dict["createdAt"] = created_at
         if updated_at is not UNSET:
             field_dict["updatedAt"] = updated_at
+        if venues is not UNSET:
+            field_dict["venues"] = venues
+        if volume_24_h_usd is not UNSET:
+            field_dict["volume24hUsd"] = volume_24_h_usd
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.public_pm_canonical_list_response_data_item_venues_item import (
+            PublicPmCanonicalListResponseDataItemVenuesItem,
+        )
+
         d = dict(src_dict)
         uuid = d.pop("uuid", UNSET)
 
@@ -108,6 +141,24 @@ class PublicPmCanonicalListResponseDataItem:
         else:
             updated_at = datetime.datetime.fromisoformat(_updated_at.replace("Z", "+00:00"))
 
+        _venues = d.pop("venues", UNSET)
+        venues: list[PublicPmCanonicalListResponseDataItemVenuesItem] | Unset = UNSET
+        if _venues is not UNSET:
+            venues = []
+            for venues_item_data in _venues:
+                venues_item = PublicPmCanonicalListResponseDataItemVenuesItem.from_dict(venues_item_data)
+
+                venues.append(venues_item)
+
+        def _parse_volume_24_h_usd(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        volume_24_h_usd = _parse_volume_24_h_usd(d.pop("volume24hUsd", UNSET))
+
         public_pm_canonical_list_response_data_item = cls(
             uuid=uuid,
             slug=slug,
@@ -117,6 +168,8 @@ class PublicPmCanonicalListResponseDataItem:
             member_count=member_count,
             created_at=created_at,
             updated_at=updated_at,
+            venues=venues,
+            volume_24_h_usd=volume_24_h_usd,
         )
 
         public_pm_canonical_list_response_data_item.additional_properties = d

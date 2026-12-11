@@ -8,6 +8,18 @@ Each package has its own version; the API contract is versioned separately.
 [TypeScript history](packages/sdk/CHANGELOG.md) ·
 [Python release notes](packages/sdk-python/README.md)
 
+## API contract 1.12.0 (2026-12-11)
+
+`info.version` is now 1.12.0, an additive minor version. The published SDKs
+stay at their 1.11.0 releases; the regenerated sources here are unreleased.
+
+- `GET /api/prediction-markets/canonical` takes `sort=volume`: questions open
+  on two or more venues, most traded in the last 24 hours first, at most 50.
+  Those rows carry `venues` and `volume24hUsd`.
+- `GET /api/prediction-markets/canonical/{key}` gains `prices` (the outcomes
+  that two or more venues name identically, priced by each) and, on each
+  member, `topOutcomes`.
+
 ## MCP 0.7.21 (2026-11-18)
 
 Optional toolsets (`?toolsets=data` loads the 23 keyless data tools, about

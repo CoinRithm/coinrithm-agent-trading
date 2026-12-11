@@ -6,6 +6,7 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
+from ...models.list_public_prediction_market_canonical_events_sort import ListPublicPredictionMarketCanonicalEventsSort
 from ...models.public_pm_canonical_list_response import PublicPmCanonicalListResponse
 from ...types import UNSET, Response, Unset
 
@@ -14,6 +15,7 @@ def _get_kwargs(
     *,
     limit: int | Unset = 50,
     cursor: int | Unset = UNSET,
+    sort: ListPublicPredictionMarketCanonicalEventsSort | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -21,6 +23,12 @@ def _get_kwargs(
     params["limit"] = limit
 
     params["cursor"] = cursor
+
+    json_sort: str | Unset = UNSET
+    if not isinstance(sort, Unset):
+        json_sort = sort.value
+
+    params["sort"] = json_sort
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -68,6 +76,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: int | Unset = UNSET,
+    sort: ListPublicPredictionMarketCanonicalEventsSort | Unset = UNSET,
 ) -> Response[Error | PublicPmCanonicalListResponse]:
     """List canonical cross-venue event identities
 
@@ -87,6 +96,7 @@ def sync_detailed(
     Args:
         limit (int | Unset):  Default: 50.
         cursor (int | Unset):
+        sort (ListPublicPredictionMarketCanonicalEventsSort | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -99,6 +109,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         limit=limit,
         cursor=cursor,
+        sort=sort,
     )
 
     response = client.get_httpx_client().request(
@@ -113,6 +124,7 @@ def sync(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: int | Unset = UNSET,
+    sort: ListPublicPredictionMarketCanonicalEventsSort | Unset = UNSET,
 ) -> Error | PublicPmCanonicalListResponse | None:
     """List canonical cross-venue event identities
 
@@ -132,6 +144,7 @@ def sync(
     Args:
         limit (int | Unset):  Default: 50.
         cursor (int | Unset):
+        sort (ListPublicPredictionMarketCanonicalEventsSort | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -145,6 +158,7 @@ def sync(
         client=client,
         limit=limit,
         cursor=cursor,
+        sort=sort,
     ).parsed
 
 
@@ -153,6 +167,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: int | Unset = UNSET,
+    sort: ListPublicPredictionMarketCanonicalEventsSort | Unset = UNSET,
 ) -> Response[Error | PublicPmCanonicalListResponse]:
     """List canonical cross-venue event identities
 
@@ -172,6 +187,7 @@ async def asyncio_detailed(
     Args:
         limit (int | Unset):  Default: 50.
         cursor (int | Unset):
+        sort (ListPublicPredictionMarketCanonicalEventsSort | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -184,6 +200,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         limit=limit,
         cursor=cursor,
+        sort=sort,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -196,6 +213,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: int | Unset = UNSET,
+    sort: ListPublicPredictionMarketCanonicalEventsSort | Unset = UNSET,
 ) -> Error | PublicPmCanonicalListResponse | None:
     """List canonical cross-venue event identities
 
@@ -215,6 +233,7 @@ async def asyncio(
     Args:
         limit (int | Unset):  Default: 50.
         cursor (int | Unset):
+        sort (ListPublicPredictionMarketCanonicalEventsSort | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -229,5 +248,6 @@ async def asyncio(
             client=client,
             limit=limit,
             cursor=cursor,
+            sort=sort,
         )
     ).parsed

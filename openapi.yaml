@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CoinRithm Agent Trading API
-  version: "1.11.0"
+  version: "1.12.0"
   termsOfService: https://www.coinrithm.com/en/terms-of-use
   x-api-lifecycle:
     contract: v1
@@ -131,7 +131,7 @@ info:
 
     ## Versions and compatibility
 
-    **`info.version` (1.11.0) identifies the API contract**, independent of MCP
+    **`info.version` (1.12.0) identifies the API contract**, independent of MCP
     and SDK package versions. The paths documented here form contract **v1**
     and their canonical form is `/api/...`. Six public crypto reads are also
     served under an `/api/v1/...` alias with identical behaviour (parameters,
@@ -2235,6 +2235,14 @@ paths:
         - name: cursor
           in: query
           schema: { type: integer, minimum: 1 }
+        - name: sort
+          in: query
+          description: |
+            `volume` lists questions open on two or more venues, most traded
+            in the last 24 hours first, as one page of at most 50 rows
+            (`cursor` is ignored). Any other value keeps the default directory,
+            newest first.
+          schema: { type: string, enum: [volume] }
       responses:
         "200":
           description: Paginated canonical directory
@@ -6227,6 +6235,20 @@ components:
               memberCount: { type: integer }
               createdAt: { type: string, format: date-time }
               updatedAt: { type: string, format: date-time }
+              venues:
+                type: array
+                description: With `sort=volume` only. The venues listing it open.
+                items:
+                  type: object
+                  properties:
+                    source: { type: string }
+                    sourceName: { type: string }
+                  required: [source, sourceName]
+              volume24hUsd:
+                type: [number, "null"]
+                description: |
+                  With `sort=volume` only. 24-hour volume in USD across
+                  real-money venues; null when none reports one.
         pagination:
           type: object
           additionalProperties: true
@@ -6261,6 +6283,13 @@ components:
             otherwise it is empty. Each point carries its own row's identity.
             Absent on a merged canonical.
           items: { $ref: "#/components/schemas/PublicPmCanonicalConsensusPoint" }
+        prices:
+          anyOf:
+            - $ref: "#/components/schemas/PublicPmCanonicalPrices"
+            - type: "null"
+          description: |
+            Outcomes that two or more venues name identically, priced by each;
+            null when there are none. Absent on a merged canonical.
         members:
           type: array
           items:
@@ -6276,12 +6305,62 @@ components:
               orientation: { type: string, enum: [same, flipped, unknown] }
               confidence: { type: number }
               basis: { type: [string, "null"] }
+              topOutcomes:
+                type: array
+                description: |
+                  Up to three leading priced outcomes of an open listing (the
+                  Yes side alone for a Yes/No pair); empty for a closed listing,
+                  a venue that is no longer collected, or no price.
+                items:
+                  type: object
+                  properties:
+                    name: { type: string }
+                    probability: { type: number, minimum: 0, maximum: 100 }
+                  required: [name, probability]
         lineage:
           type: array
           items:
             type: object
             additionalProperties: true
       required: [canonical, members, lineage]
+
+    PublicPmCanonicalPrices:
+      type: object
+      additionalProperties: false
+      description: |
+        One column per venue, one row per outcome, most likely first, at most
+        ten. Outcomes pair by identical label only (case, accents and spacing
+        aside); Yes/No, leftover buckets and number-only labels never pair. An
+        identical label does not prove identical contract rules.
+      properties:
+        venues:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              source: { type: string }
+              sourceName: { type: string }
+              eventSlug: { type: string }
+            required: [source, sourceName, eventSlug]
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              name: { type: string }
+              probabilities:
+                type: array
+                description: |
+                  In `venues` order, in percent (0-100); null where that venue
+                  has no price for the outcome.
+                items:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+            required: [name, probabilities]
+      required: [venues, rows]
 
     PublicPmCanonicalConsensus:
       type: object
