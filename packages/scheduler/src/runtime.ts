@@ -104,14 +104,64 @@ export function agentPinsModel(spec: unknown): boolean {
   return (spec as { pinnedModel?: unknown }).pinnedModel === true;
 }
 
+// A shared key the provider refuses is skipped for this long, then tried again,
+// so a renewed account comes back without a restart. Agents are pinned to a key
+// by id: from 2026-12-16 02:00Z one expired key in NVIDIA_API_KEYS left every
+// odd-numbered agent (22 customer agents) without a model decision for 8 days.
+const REFUSED_KEY_RETRY_MS = 10 * 60_000;
+const refusedKeyUntil = new Map<string, number>();
+
+const sharedKeyRef = (index: number): string => `nvidia:shared:${index}`;
+
+function isKeyRefused(index: number, nowMs: number): boolean {
+  return (refusedKeyUntil.get(sharedKeyRef(index)) ?? 0) > nowMs;
+}
+
+/** The agent's own key by id, or the next key that is not refused. When every
+ *  key is refused the agent keeps its own, so the outage stays visible. */
 function pickNvidiaKey(
   agent: AgentRow,
   config: Config,
 ): { key: string; keyRef: string } | undefined {
   const keys = config.nvidiaApiKeys;
   if (keys.length === 0) return undefined;
-  const index = Number(agent.id) % keys.length;
-  return { key: keys[index]!, keyRef: `nvidia:shared:${index}` };
+  const own = Number(agent.id) % keys.length;
+  const nowMs = Date.now();
+  const usable = keys
+    .map((_, offset) => (own + offset) % keys.length)
+    .find((index) => !isKeyRefused(index, nowMs));
+  const index = usable ?? own;
+  return { key: keys[index]!, keyRef: sharedKeyRef(index) };
+}
+
+/** NVIDIA answers an expired or revoked key with 401, or with 403
+ *  "Authorization failed". Any other 403 may concern one model only. */
+function isSharedKeyRefusal(route: ModelRoute, attempt: RouteAttempt): boolean {
+  return (
+    route.keyRef.startsWith("nvidia:shared:") &&
+    (attempt.status === 401 ||
+      (attempt.status === 403 &&
+        /authorization failed/i.test(attempt.error ?? "")))
+  );
+}
+
+/** Skip the key from now on; true while another shared key is still usable. */
+function markKeyRefused(
+  keyRef: string,
+  status: number | undefined,
+  config: Config,
+): boolean {
+  const nowMs = Date.now();
+  const known = (refusedKeyUntil.get(keyRef) ?? 0) > nowMs;
+  refusedKeyUntil.set(keyRef, nowMs + REFUSED_KEY_RETRY_MS);
+  const usable = config.nvidiaApiKeys.filter(
+    (_, index) => !isKeyRefused(index, nowMs),
+  ).length;
+  if (!known)
+    console.error(
+      `[ops-alert] shared model key refused ${JSON.stringify({ keyRef, status, usableKeys: usable })}`,
+    );
+  return usable > 0;
 }
 
 // Put the agent's model key into the env var the runner's selectProvider reads
@@ -630,6 +680,13 @@ function routedProviderFor(
             );
             return;
           }
+          // A refused key is not evidence against the model: counting it would
+          // hold every agent on the healthy keys as well.
+          if (
+            isSharedKeyRefusal(route, attempt) &&
+            markKeyRefused(route.keyRef, attempt.status, config)
+          )
+            return;
           if (attempt.failureClass) {
             await recordProviderStrike(
               pool,
