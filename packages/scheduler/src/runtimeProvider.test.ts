@@ -1445,6 +1445,86 @@ describe("hosted provider lifecycle", () => {
     );
   });
 
+  describe("a shared key the provider refuses", () => {
+    const refused = {
+      ok: false as const,
+      status: 403,
+      error:
+        'provider HTTP 403: {"status":403,"title":"Forbidden","detail":"Authorization failed"}',
+    };
+    const keysUsed = () =>
+      vi.mocked(engine.providerForRoute).mock.calls.map((call) => call[1]);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      // The past, so refusals recorded here never reach other tests.
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    it("moves the agent to a working key without blaming the model, then tries its own key again", async () => {
+      const { agent, config } = fixture();
+      agent.id = 43;
+      config.openAiBackupEligible = false;
+      config.nvidiaApiKeys = ["fixture-good", "fixture-expired"];
+      decide.mockImplementation(async () =>
+        keysUsed().at(-1) === "fixture-expired" ? refused : good,
+      );
+
+      await runAgentOnce(pool, agent, config);
+      expect(result.ok).toBe(false);
+      expect(new Set(keysUsed())).toEqual(new Set(["fixture-expired"]));
+      expect(db.recordProviderStrike).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledWith(
+        '[ops-alert] shared model key refused {"keyRef":"nvidia:shared:1","status":403,"usableKeys":1}',
+      );
+
+      vi.mocked(engine.providerForRoute).mockClear();
+      await runAgentOnce(pool, agent, config);
+      expect(result.ok).toBe(true);
+      expect(keysUsed()).toEqual(["fixture-good"]);
+      expect(capacity.reserveProviderCapacity).toHaveBeenLastCalledWith(
+        pool,
+        expect.objectContaining({ routeKey: "nvidia:shared:0" }),
+      );
+
+      vi.setSystemTime(new Date("2026-01-01T00:10:01Z"));
+      vi.mocked(engine.providerForRoute).mockClear();
+      await runAgentOnce(pool, agent, config);
+      expect(keysUsed()[0]).toBe("fixture-expired");
+    });
+
+    it("still records the outage when no other key is left", async () => {
+      const { agent, config } = fixture();
+      config.openAiBackupEligible = false;
+      decide.mockResolvedValue(refused);
+      await runAgentOnce(pool, agent, config);
+      expect(db.recordProviderStrike).toHaveBeenCalledWith(
+        pool,
+        "nvidia",
+        NEMOTRON_NANO,
+        refused.error,
+        1,
+      );
+    });
+
+    it("leaves other 403 answers to the model circuit", async () => {
+      const { agent, config } = fixture();
+      agent.id = 43;
+      config.openAiBackupEligible = false;
+      config.nvidiaApiKeys = ["fixture-good", "fixture-other"];
+      decide.mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        error: "provider HTTP 403: no access to this model",
+      });
+      await runAgentOnce(pool, agent, config);
+      expect(db.recordProviderStrike).toHaveBeenCalled();
+      expect(new Set(keysUsed())).toEqual(new Set(["fixture-other"]));
+    });
+  });
+
   it("keeps valid decisions when lease release and circuit bookkeeping fail", async () => {
     vi.mocked(capacity.releaseProviderCapacity).mockRejectedValue(
       new Error("lease store unavailable"),
