@@ -60,6 +60,7 @@ export interface TradeSync {
     | "realizedPnlTodayMusd"
     | "realizedPnlMusd"
     | "peakRealizedMusd"
+    | "sessionGap"
   >;
 }
 
@@ -99,6 +100,21 @@ function coversToday(rows: Row[], midnight: string): boolean {
     oldest < midnight &&
     times.every((time, i) => i === 0 || time <= times[i - 1]!)
   );
+}
+
+// Results that fell off a full page never reach the session total, because the
+// endpoint cannot be asked for older rows. The drawdown limit compares that
+// total with its peak, so the gap outlives the poll that found it. Only a
+// restart by the owner closes it: that alone sets the peak back.
+function openGap(
+  state: RunState,
+  olderUnread: string[],
+  peakMusd: number,
+): RunState["sessionGap"] {
+  const gap = state.sessionGap;
+  const known = gap && state.peakRealizedMusd >= gap.peakMusd ? gap.venues : [];
+  const venues = [...new Set([...known, ...olderUnread])];
+  return venues.length > 0 ? { venues, peakMusd } : undefined;
 }
 
 // One bounded read normally. The endpoint has no page token. At saturation
@@ -230,6 +246,7 @@ export async function pollTrades(
       realizedPnlTodayMusd: totals.realizedPnlTodayMusd,
       realizedPnlMusd: totals.realizedPnlMusd,
       peakRealizedMusd: totals.peakRealizedMusd,
+      sessionGap: openGap(state, olderUnread, totals.peakRealizedMusd),
     },
   };
 }

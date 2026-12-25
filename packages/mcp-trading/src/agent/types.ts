@@ -1239,6 +1239,9 @@ export interface RunState {
   syncKeyId?: number; // public numeric /me identity only
   syncWalletId?: number;
   bookings?: Record<string, { pnl: number; day: string }>;
+  // Venues with results the session total never saw, and the peak at the last
+  // poll. While it is set a drawdown limit cannot be checked.
+  sessionGap?: { venues: string[]; peakMusd: number };
   realizedPnlTodayMusd: number; // today's realized PnL (reset by rollDay) — daily-loss cap
   consecutiveExecFailures: number; // validated-but-failed live writes in a row
   intentSeq: Record<string, number>; // per-intent counter -> stable idempotency keys

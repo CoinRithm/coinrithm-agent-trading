@@ -202,9 +202,12 @@ decisions. Model-reported confidence is not independent evidence of correctness.
   pending or malformed, the runner holds the cursor and blocks new exposure.
   A pending result can clear on the next poll, a full day clears after UTC
   midnight. If the full page reaches back before today, today's loss is
-  complete: the runner goes on, counts those 100 in the session drawdown and
-  logs that older ones were not read. Keep the state file. Deleting it could
-  lose exit rules or reset safety counters.
+  complete: the runner books those 100 and logs that older ones were not read.
+  With a drawdown limit it then holds new exposure, because that limit rests on
+  the whole session. Closing stays possible. The hold ends when the limit is 0,
+  or when you have checked the older results yourself and remove `sessionGap`
+  from the state file. Keep the file itself. Deleting it could lose exit rules
+  or reset safety counters.
 - **Hosted agents.** Agents that ran before this change keep their first risk
   reads (closed futures only, counted when first seen) until their owner
   accepts the new ones. House agents use the new ones.

@@ -285,6 +285,45 @@ describe("runner lifecycle and failure boundaries", () => {
       ]),
     );
   });
+  it("holds entries, not exits, while a drawdown limit rests on results it never read", async () => {
+    const old = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const pm = Array.from({ length: 100 }, (_, i) => ({
+      venue: "pm",
+      id: i + 1,
+      closedAt: old,
+      realizedPnlMusd: -1,
+    }));
+    let away = true;
+    const client = baseClient({
+      trades: async ({ venue }: { venue?: string }) =>
+        okData({
+          asOf: new Date().toISOString(),
+          trades: away && venue !== "spot" && venue !== "futures" ? pm : [],
+        }),
+      futuresPositions: async () => okData({ positions: [held()] }),
+    });
+    const d = deps(
+      {},
+      client,
+      provider({
+        ...VALID_OPEN,
+        actions: [
+          ...VALID_OPEN.actions,
+          { type: "futures_close", positionId: 7 },
+        ],
+      }),
+    );
+    d.state.cursor = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    d.spec.killSwitch.maxDrawdownMusd = 10_000;
+    const outcome = async () =>
+      (await runCycle(d)).planned.map((p) => p.code ?? p.accepted);
+    expect(await outcome()).toEqual(["risk_read_incomplete", true]);
+    // Nothing is missing from the next poll, the old results still are.
+    away = false;
+    expect(await outcome()).toEqual(["risk_read_incomplete", true]);
+    d.spec.killSwitch.maxDrawdownMusd = 0;
+    expect(await outcome()).not.toContain("risk_read_incomplete");
+  });
   it("a pending result blocks new exposure even without mandatory polling", async () => {
     const asOf = new Date().toISOString();
     const d = deps(

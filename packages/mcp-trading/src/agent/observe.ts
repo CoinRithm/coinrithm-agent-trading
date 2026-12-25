@@ -2007,13 +2007,16 @@ async function observeAll(
     }
   }
 
+  const sessionGap = tradeSync.next?.sessionGap;
   const riskReadIssue =
     tradeSync.issue ??
     (!positionReads.futures
       ? "incomplete futures positions"
       : wantPm && !positionReads.pm
         ? "incomplete PM positions"
-        : undefined);
+        : sessionGap && spec.killSwitch.maxDrawdownMusd > 0
+          ? `older ${sessionGap.venues.join(" and ")} results were never read, so the drawdown limit cannot be checked`
+          : undefined);
   const observation: Observation = {
     positionReads,
     ...(riskReadIssue ? { riskReadIssue } : {}),

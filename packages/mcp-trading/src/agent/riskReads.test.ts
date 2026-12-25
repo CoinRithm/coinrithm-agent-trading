@@ -102,6 +102,36 @@ describe("realized trade sync", () => {
     expect(r.syncCursor).toBe(asOf);
     expect(r.next?.realizedPnlTodayMusd).toBe(-40);
     expect(r.next?.realizedPnlMusd).toBe(-139);
+    expect(r.next?.sessionGap).toEqual({ venues: ["pm"], peakMusd: 0 });
+  });
+  it("remembers results it never read until the owner sets the peak back", async () => {
+    const before = "2026-12-23T10:00:00.000Z";
+    const full = Array.from({ length: 100 }, (_, i) =>
+      row(i + 1, -1, "pm", before),
+    );
+    const read = async ({ venue }: { venue: string }) =>
+      ok(venue === "all" || venue === "pm" ? full : []);
+    const s = newState("test");
+    s.cursor = "2026-12-20T00:00:00.000Z";
+    s.realizedPnlMusd = 30;
+    s.peakRealizedMusd = 50;
+    const first = await pollTrades(client(read), s);
+    // The next poll is clean and even earns a new peak. The gap stays, also
+    // after the state went through its file.
+    const saved = JSON.parse(
+      JSON.stringify({ ...s, ...first.next, cursor: first.syncCursor }),
+    );
+    const second = await pollTrades(page([row(101, 200)]), saved);
+    expect(second.olderUnread).toBeUndefined();
+    expect(second.next?.sessionGap).toEqual({ venues: ["pm"], peakMusd: 130 });
+    const restarted = { ...saved, ...second.next };
+    const held = await pollTrades(page([]), restarted);
+    expect(held.next?.sessionGap).toBeDefined();
+    const after = await pollTrades(page([]), {
+      ...restarted,
+      peakRealizedMusd: 90,
+    });
+    expect(after.next?.sessionGap).toBeUndefined();
   });
   it("does not trust a full page that is out of order", async () => {
     const before = "2026-12-23T10:00:00.000Z";

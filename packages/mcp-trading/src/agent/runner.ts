@@ -714,7 +714,7 @@ async function runCycleCore(
     log("risk read incomplete: " + observation.riskReadIssue);
   if (obs.tradeSync?.olderUnread)
     log(
-      `more than one page of ${obs.tradeSync.olderUnread.join(", ")} results since the last poll: today is complete, older ones beyond the newest page are not in the session drawdown`,
+      `more than one page of ${obs.tradeSync.olderUnread.join(", ")} results since the last poll: today is complete, older ones beyond the newest page are not in the session total`,
     );
 
   capture({
