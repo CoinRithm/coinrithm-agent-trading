@@ -193,6 +193,67 @@ describe("runner lifecycle and failure boundaries", () => {
       },
     );
   }
+  it("leaves an agent on its first risk reads exactly as it was", async () => {
+    const yesterday = "2026-01-01T23:59:00.000Z";
+    const trades = vi.fn(async () =>
+      okData({
+        asOf: new Date().toISOString(),
+        walletId: 9,
+        trades: [
+          {
+            venue: "futures",
+            id: 7,
+            symbol: "SOL",
+            closedAt: yesterday,
+            realizedPnlMusd: -120,
+          },
+          { venue: "futures", id: 8, closedAt: yesterday },
+        ],
+      }),
+    );
+    const d = deps(
+      {},
+      baseClient({
+        trades,
+        me: async () => okData({ keyId: 3, scopes: ["trade"] }),
+        pmPositions: async () => ({ ok: false, status: 503 }),
+      }),
+    );
+    d.spec.venues = ["pm", "futures"];
+    d.spec.limits.maxDailyLossMusd = 500;
+    d.spec.killSwitch.maxDrawdownMusd = 0;
+    d.observeOptions = { riskReadsV1: true };
+    d.state.theses = {
+      "pm:41": {
+        summary: "held",
+        invalidation: {},
+        venue: "pm",
+        positionId: 41,
+        openedAt: yesterday,
+      },
+    };
+    const r = await runCycle(d);
+    // One read of closed futures, the first one limited to a single row.
+    expect(trades).toHaveBeenCalledTimes(1);
+    expect(trades).toHaveBeenCalledWith(
+      { venue: "futures", updatedSince: undefined, limit: 1 },
+      expect.anything(),
+    );
+    // Yesterday's loss counts on the day it is seen, and nothing is blocked.
+    expect(d.state.realizedPnlTodayMusd).toBe(-120);
+    expect(d.state.realizedPnlMusd).toBe(-120);
+    expect(d.state.seen).toEqual(["futures:7", "futures:8"]);
+    expect(r.planned.map((p) => p.code)).not.toContain("risk_read_incomplete");
+    expect(d.state.theses).not.toHaveProperty("pm:41");
+    for (const key of ["bookings", "syncKeyId", "syncWalletId"])
+      expect(d.state).not.toHaveProperty(key);
+    await runCycle(d);
+    expect(trades).toHaveBeenLastCalledWith(
+      expect.objectContaining({ venue: "futures", limit: 50 }),
+      expect.anything(),
+    );
+    expect(d.state.realizedPnlTodayMusd).toBe(-120);
+  });
   it("blocks entries on missing PM positions while allowing a verified close", async () => {
     const client = baseClient({
       pmPositions: async () => ({ ok: false, status: 503 }),

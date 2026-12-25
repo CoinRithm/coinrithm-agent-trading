@@ -50,6 +50,8 @@ export interface TradeSync {
   issue?: string;
   walletChanged?: boolean;
   walletId?: number;
+  // Venues whose results from before today did not all fit into one read.
+  olderUnread?: string[];
   // Internal reconciliation data never enters the model prompt.
   next?: Pick<
     RunState,
@@ -83,6 +85,20 @@ function result(row: Row): number | undefined {
   )
     return 0;
   return asNum(row.realizedPnlMusd);
+}
+
+// Rows arrive newest first. A full page that reaches back before today still
+// holds every result of today, so the daily loss is exact. Without this an
+// agent that was away while 100 trades closed in one venue could never open
+// again: its cursor would stay put while the window only grows.
+function coversToday(rows: Row[], midnight: string): boolean {
+  const times = rows.map((row) => utc(row.closedAt) ?? "");
+  const oldest = times.at(-1);
+  return (
+    !!oldest &&
+    oldest < midnight &&
+    times.every((time, i) => i === 0 || time <= times[i - 1]!)
+  );
 }
 
 // One bounded read normally. The endpoint has no page token. At saturation
@@ -119,6 +135,7 @@ export async function pollTrades(
   )
     return failed("invalid trade page");
   let rows = page.trades.map(asObj);
+  const olderUnread: string[] = [];
   if (
     rows.length >= limit ||
     page.hasMore ||
@@ -130,19 +147,23 @@ export async function pollTrades(
       const response = await read(venue);
       if (!response.ok) return failed("venue poll failed", false);
       const part = asObj(response.data);
-      const items = part.trades;
-      if (
-        !Array.isArray(items) ||
-        !utc(part.asOf) ||
+      if (!Array.isArray(part.trades))
+        return failed("incomplete " + venue + " trade page");
+      const items = part.trades.map(asObj);
+      const full =
         items.length >= limit ||
-        part.hasMore ||
-        part.truncated ||
-        (asNum(part.count) ?? 0) > items.length ||
+        !!part.hasMore ||
+        !!part.truncated ||
+        (asNum(part.count) ?? 0) > items.length;
+      if (
+        !utc(part.asOf) ||
         part.walletId !== page.walletId ||
-        items.some((r) => asObj(r).venue !== venue)
+        items.some((row) => row.venue !== venue) ||
+        (full && !coversToday(items, midnight))
       )
         return failed("incomplete " + venue + " trade page");
-      rows.push(...items.map(asObj));
+      if (full) olderUnread.push(venue);
+      rows.push(...items);
     }
     rows.sort((a, b) => String(b.closedAt).localeCompare(String(a.closedAt)));
   }
@@ -193,7 +214,7 @@ export async function pollTrades(
   }
   if (dayKey() !== state.dayKey) return failed("UTC rollover during poll");
   // Refresh overlapping ids before eviction. A complete split poll has at
-  // most 297 ids, so every member of this window survives a restart.
+  // most 300 ids, so every member of this window survives a restart.
   const keys = [...seen];
   for (const key of keys.slice(0, -500)) delete bookings[key];
   accrueRealized(totals, adjustments);
@@ -202,6 +223,7 @@ export async function pollTrades(
     syncCursor: cursor,
     newClosedTrades: changes,
     walletId,
+    ...(olderUnread.length > 0 ? { olderUnread } : {}),
     next: {
       seen: keys.slice(-500),
       bookings,

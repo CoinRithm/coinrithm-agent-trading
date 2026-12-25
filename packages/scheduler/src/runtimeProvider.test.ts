@@ -879,6 +879,30 @@ describe("hosted provider lifecycle", () => {
     },
   );
 
+  it.each([
+    // Unset: only house agents read all venues.
+    [undefined, true, null, false],
+    [undefined, false, 95, true],
+    // A list: every customer agent except those owners'.
+    [[95], false, 95, true],
+    [[95], false, 12, false],
+    [[95], false, null, true],
+    [[], false, 95, false],
+  ] as const)(
+    "keeps the first risk reads for held customers only (%j, house %s, owner %s)",
+    async (except, isHouse, ownerUserId, kept) => {
+      const { agent, config } = fixture();
+      config.riskReadsExceptOwners = except;
+      agent.isHouse = isHouse;
+      agent.ownerUserId = ownerUserId;
+      await runAgentOnce(pool, agent, config);
+      const deps = vi.mocked(engine.runCycle).mock.calls[0]![0];
+      expect(deps.observeOptions).toEqual(
+        kept ? { riskReadsV1: true } : undefined,
+      );
+    },
+  );
+
   it("reserves one owner quota across keys and reconciles both leases to actual usage", async () => {
     const { agent, config } = fixture();
     config.sharedPoolPolicyEnabled = true;

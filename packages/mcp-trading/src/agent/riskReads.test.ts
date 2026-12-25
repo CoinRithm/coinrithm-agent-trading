@@ -86,6 +86,36 @@ describe("realized trade sync", () => {
       expect(r.newClosedTrades).toEqual([]);
     },
   );
+  it("reopens an agent that was away while more than one page closed", async () => {
+    const before = "2026-12-23T10:00:00.000Z";
+    const pm = [
+      row(1, -40, "pm", today),
+      ...Array.from({ length: 99 }, (_, i) => row(i + 2, -1, "pm", before)),
+    ];
+    const read = async ({ venue }: { venue: string }) =>
+      ok(venue === "all" || venue === "pm" ? pm : []);
+    const s = newState("test");
+    s.cursor = "2026-12-20T00:00:00.000Z";
+    const r = await pollTrades(client(read), s);
+    expect(r.issue).toBeUndefined();
+    expect(r.olderUnread).toEqual(["pm"]);
+    expect(r.syncCursor).toBe(asOf);
+    expect(r.next?.realizedPnlTodayMusd).toBe(-40);
+    expect(r.next?.realizedPnlMusd).toBe(-139);
+  });
+  it("does not trust a full page that is out of order", async () => {
+    const before = "2026-12-23T10:00:00.000Z";
+    const pm = [
+      ...Array.from({ length: 98 }, (_, i) => row(i + 1, -1, "pm", before)),
+      row(99, -40, "pm", today),
+      row(100, -1, "pm", before),
+    ];
+    const read = async ({ venue }: { venue: string }) =>
+      ok(venue === "all" || venue === "pm" ? pm : []);
+    const r = await pollTrades(client(read), newState("test"));
+    expect(r.issue).toBe("incomplete pm trade page");
+    expect(r.next).toBeUndefined();
+  });
   it("keeps a pending close retryable, then applies finalization and corrections once across restarts", async () => {
     const s = newState("test");
     const pending = await pollTrades(page([row(1, null), row(2, 7, "pm")]), s);

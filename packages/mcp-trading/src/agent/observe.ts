@@ -67,8 +67,10 @@ import {
 } from "./pmContext.js";
 import { deriveCapitalBook, usesCapitalSizing } from "./capitalSizing.js";
 import { completeBook, pollTrades, type TradeSync } from "./riskReads.js";
+import { pollTradesV1, withoutRiskReads } from "./riskReadsV1.js";
 
 export interface ObserveOutput {
+  riskReadsV1?: boolean;
   tradeSync?: TradeSync;
   keyId?: number;
   observation: Observation;
@@ -1321,6 +1323,10 @@ export interface ObserveOptions {
    *  even for a mechanical spec, so a bench baseline sees the recorded
    *  agent opportunity set. Default: non-mechanical only. */
   curatedPmBoard?: boolean;
+  /** Read and count risk as runner versions up to 0.7.21 did. The hosted
+   *  scheduler sets it for agents whose owner has not accepted the wider
+   *  accounting, so their decisions, prompts and stops stay as they were. */
+  riskReadsV1?: boolean;
 }
 
 export async function observe(
@@ -1330,6 +1336,22 @@ export async function observe(
   trace?: AgentTrace,
   options: ObserveOptions = {},
 ): Promise<ObserveOutput> {
+  const out = await observeAll(client, spec, state, trace, options);
+  if (!options.riskReadsV1) return out;
+  return {
+    observation: withoutRiskReads(out.observation),
+    ...(out.skip ? { skip: out.skip } : {}),
+    riskReadsV1: true,
+  };
+}
+
+async function observeAll(
+  client: CoinRithmClient,
+  spec: AgentSpec,
+  state: RunState,
+  trace: AgentTrace | undefined,
+  options: ObserveOptions,
+): Promise<ObserveOutput> {
   const meR = await client.me(trace);
   if (!meR.ok)
     return {
@@ -1337,7 +1359,11 @@ export async function observe(
       skip: `me failed (HTTP ${meR.status})`,
     };
   const keyId = asNum(asObj(meR.data).keyId);
-  if (state.syncKeyId !== undefined && keyId !== state.syncKeyId)
+  if (
+    !options.riskReadsV1 &&
+    state.syncKeyId !== undefined &&
+    keyId !== state.syncKeyId
+  )
     return {
       observation: emptyObservation(state),
       skip: "agent identity changed; use a separate run state",
@@ -1416,7 +1442,9 @@ export async function observe(
       };
     });
 
-  const tradeSync = await pollTrades(client, state, trace);
+  const tradeSync = options.riskReadsV1
+    ? await pollTradesV1(client, state, trace)
+    : await pollTrades(client, state, trace);
   if (tradeSync.walletChanged)
     return { observation: emptyObservation(state), skip: tradeSync.issue };
   const { syncCursor, newClosedTrades, polledBeforeWrite } = tradeSync;

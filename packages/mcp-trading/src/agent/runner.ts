@@ -103,8 +103,8 @@ export interface RunnerDeps {
   minModelIntervalSeconds?: number;
   /** Opt-in hosted canary; changes presentation only, preserving all values. */
   compactPromptTables?: boolean;
-  /** Bench replay only (bench.ts): observation overrides. Live runs never
-   *  set it. */
+  /** Observation overrides: the bench replay (bench.ts), and riskReadsV1 for
+   *  hosted agents that keep the risk accounting they were deployed with. */
   observeOptions?: ObserveOptions;
 }
 
@@ -712,6 +712,10 @@ async function runCycleCore(
   reconcileObservation(state, obs);
   if (observation.riskReadIssue)
     log("risk read incomplete: " + observation.riskReadIssue);
+  if (obs.tradeSync?.olderUnread)
+    log(
+      `more than one page of ${obs.tradeSync.olderUnread.join(", ")} results since the last poll: today is complete, older ones beyond the newest page are not in the session drawdown`,
+    );
 
   capture({
     ...captureBase,

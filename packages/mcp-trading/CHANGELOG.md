@@ -12,7 +12,11 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.12.0`).
   their UTC close date. Repeated results and corrections use a bounded
   history, and refunded voids are neutral.
 - A failed or partial position read keeps saved exit rules. Uncertain
-  accounting pauses entries and preserves the trade cursor for retry.
+  accounting pauses entries and preserves the trade cursor for retry. An
+  agent that was away while more than 100 results closed in one venue goes on
+  as soon as today's results are complete.
+- `observeOptions.riskReadsV1` keeps the earlier reads. The hosted scheduler
+  sets it for customer agents until their owner accepts the change.
   See the [runner guide](../../docs/agent-runner.md) for upgrade behavior,
   limits and recovery.
 

@@ -68,6 +68,12 @@ export interface Config {
   // Rollback: SCHEDULER_SUPER_FALLBACK_JSON_CONTENT_ENABLED=false.
   superFallbackJsonContentEnabled: boolean;
   compactPromptTablesEnabled: boolean;
+  // Loss limits that count spot and prediction results, and exit rules that
+  // survive a failed read (mcp-trading riskReads.ts). House agents always use
+  // them. Unset: every customer agent keeps the reads it was deployed with.
+  // A list of owner ids: all customer agents except those owners'. "none": all.
+  // An owner on the list moves only after that owner agreed.
+  riskReadsExceptOwners?: readonly number[];
   pmPaperV2Houses?: readonly PmHousePolicy[];
   sharedOwnerTpm: number;
   sharedMinModelIntervalSeconds: number;
@@ -206,6 +212,19 @@ function customerJsonContentAllowlist(
   }
 }
 
+function ownersEnv(
+  env: NodeJS.ProcessEnv,
+  k: string,
+): readonly number[] | undefined {
+  const raw = env[k]?.trim();
+  if (!raw) return undefined;
+  if (raw === "none") return [];
+  const ids = raw.split(",").map((id) => Number(id.trim()));
+  if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0))
+    throw new Error(`${k} must be "none" or a list of owner ids`);
+  return ids;
+}
+
 // A set-but-invalid URL is a deploy mistake we want to fail loud on, not paper
 // over with the default (which would silently point agents at the wrong host).
 function urlEnv(env: NodeJS.ProcessEnv, k: string, def: string): string {
@@ -306,6 +325,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       "SCHEDULER_COMPACT_PROMPT_TABLES_ENABLED",
       false,
     ),
+    riskReadsExceptOwners: ownersEnv(env, "SCHEDULER_RISK_READS_EXCEPT_OWNERS"),
     sharedOwnerTpm: intEnv(env, "SCHEDULER_SHARED_OWNER_TPM", 25_000, 1),
     sharedMinModelIntervalSeconds: intEnv(
       env,

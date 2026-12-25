@@ -198,11 +198,16 @@ decisions. Model-reported confidence is not independent evidence of correctness.
   prior session correction.
 - **If you see `risk_read_incomplete`**, check the reason in the runner log.
   A full 100-row response triggers one retry per venue from the same cursor.
-  A venue still at 100, a pending result or malformed data holds the cursor
-  and blocks new exposure. A pending result can clear on the next poll.
-  Sustained saturation needs a complete server-side history or pagination.
-  Keep the state file and report the venue and time to support. Deleting the
-  file could lose exit rules or reset safety counters.
+  If a venue is still at 100 and all of them closed today, or a result is
+  pending or malformed, the runner holds the cursor and blocks new exposure.
+  A pending result can clear on the next poll, a full day clears after UTC
+  midnight. If the full page reaches back before today, today's loss is
+  complete: the runner goes on, counts those 100 in the session drawdown and
+  logs that older ones were not read. Keep the state file. Deleting it could
+  lose exit rules or reset safety counters.
+- **Hosted agents.** Agents that ran before this change keep their first risk
+  reads (closed futures only, counted when first seen) until their owner
+  accepts the new ones. House agents use the new ones.
 - **Quote-gated.** No open executes without a runner-fetched, eligible, **fresh**
   quote (missing freshness is treated as not-fresh).
 - **Required evidence fails closed.** Failed required reads, invalid decisions
