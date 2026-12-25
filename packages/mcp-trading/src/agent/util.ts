@@ -29,8 +29,8 @@ export function parseCadenceMs(cadence: unknown): number | null {
   return n * mult;
 }
 
-// A UTC day key (YYYY-MM-DD) for resetting per-day counters.
-export function dayKey(d: Date = new Date()): string {
+// Use the runner clock so an offline replay requests the recorded UTC day.
+export function dayKey(d: Date = new Date(Date.now())): string {
   return d.toISOString().slice(0, 10);
 }
 

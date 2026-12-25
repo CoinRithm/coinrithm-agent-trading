@@ -16,6 +16,7 @@ import {
 } from "./recordingClient.js";
 import type { Cassette } from "./cassette.js";
 import { parseSkill } from "../skill.js";
+import { dayKey } from "../util.js";
 import { renderFolderOfOne } from "../templates.js";
 import type {
   Provider,
@@ -168,7 +169,9 @@ describe("recording", () => {
     expect(keys).toEqual(
       expect.arrayContaining([
         "GET /api/agent/me",
-        "GET /api/agent/trades?limit=1&venue=futures",
+        "GET /api/agent/trades?limit=100&updatedSince=" +
+          encodeURIComponent(c.recordedAt.slice(0, 10) + "T00:00:00.000Z") +
+          "&venue=all",
         "GET /api/agent/resolve?q=BTC",
         "GET /api/agent/pm/discover?limit=30&q=Bitcoin",
         "GET /api/agent/performance?only=pmCalibration",
@@ -909,6 +912,9 @@ describe("bench helpers", () => {
 
   it("shifts Date.now to the recording clock and always restores it", async () => {
     const real = Date.now;
+    expect(await withReplayClock(1_000_000, async () => dayKey())).toBe(
+      "1970-01-01",
+    );
     const seen = await withReplayClock(1_000_000, async () => Date.now());
     expect(seen).toBeGreaterThanOrEqual(1_000_000);
     expect(seen).toBeLessThan(1_000_000 + 60_000);
