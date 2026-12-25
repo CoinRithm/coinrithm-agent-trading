@@ -966,6 +966,8 @@ export interface Observation {
   // Total stablecoin supply (market-wide), once per observation.
   stablecoinSupply?: StablecoinSupplyContext;
   syncCursor: string | null; // advanced from /trades
+  positionReads?: { futures: boolean; pm: boolean }; // complete open books
+  riskReadIssue?: string; // new exposure is unsafe even if HTTP succeeded
   newClosedTrades: Array<Record<string, unknown>>; // fired stops/liqs/settlements
   polledBeforeWrite: boolean; // whether this cycle synced /trades first
   news?: NewsItem[]; // recent high-importance watchlist news (only with `news` capability)
@@ -1234,6 +1236,12 @@ export interface RunState {
   dayKey: string;
   cursor: string | null; // /trades updatedSince cursor (the `asOf` to send next)
   seen: string[]; // dedupe key "venue:id" for closed trades already processed
+  syncKeyId?: number; // public numeric /me identity only
+  syncWalletId?: number;
+  bookings?: Record<string, { pnl: number; day: string }>;
+  // Venues with results the session total never saw, and the peak at the last
+  // poll. While it is set a drawdown limit cannot be checked.
+  sessionGap?: { venues: string[]; peakMusd: number };
   realizedPnlTodayMusd: number; // today's realized PnL (reset by rollDay) — daily-loss cap
   consecutiveExecFailures: number; // validated-but-failed live writes in a row
   intentSeq: Record<string, number>; // per-intent counter -> stable idempotency keys

@@ -854,6 +854,7 @@ export function buildUserPrompt(
         ...(obs.macro ? { macro: obs.macro } : {}),
         newClosedTrades: obs.newClosedTrades.slice(0, 20),
         polledBeforeWrite: obs.polledBeforeWrite,
+        ...(obs.riskReadIssue ? { riskReadIssue: obs.riskReadIssue } : {}),
       },
       opts.compactTables,
     ),

@@ -32,7 +32,8 @@ function pmClient(over: Record<string, unknown> = {}) {
     wallet: async () => okData({ usdt: { available: 1000 } }),
     futuresPositions: async () => okData({ positions: [] }),
     openOrders: async () => okData({ orders: [] }),
-    trades: async () => okData({ asOf: "T1", trades: [] }),
+    trades: async () =>
+      okData({ asOf: "2026-09-02T12:00:00.000Z", trades: [] }),
     resolve: async (q: string) => okData({ match: { coinId: "1", name: q } }),
     market: async () =>
       okData({

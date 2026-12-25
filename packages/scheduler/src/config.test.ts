@@ -363,6 +363,23 @@ describe("provider capacity config", () => {
     },
   );
 
+  it("reads which owners keep the first risk reads, and refuses a typo", () => {
+    const read = (value?: string) =>
+      loadConfig({
+        ...baseEnv(),
+        ...(value === undefined
+          ? {}
+          : { SCHEDULER_RISK_READS_EXCEPT_OWNERS: value }),
+      }).riskReadsExceptOwners;
+    expect(read()).toBeUndefined();
+    expect(read("  ")).toBeUndefined();
+    expect(read("95")).toEqual([95]);
+    expect(read("95, 12")).toEqual([95, 12]);
+    expect(read("none")).toEqual([]);
+    for (const wrong of ["all", "95;12", "-1", "95,"])
+      expect(() => read(wrong)).toThrow(/RISK_READS_EXCEPT_OWNERS/);
+  });
+
   it("rejects a malformed explicit API URL", () => {
     expect(() =>
       loadConfig({ ...baseEnv(), COINRITHM_API_URL: "not a url" }),

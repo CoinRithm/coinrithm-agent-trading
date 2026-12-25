@@ -286,6 +286,14 @@ back without changing customer records or disabling provider-wide admission.
 The fairness rule needs migration `009_capacity_waiters.sql` (four nullable
 columns on the existing bucket table, covered by the existing grants).
 
+`SCHEDULER_RISK_READS_EXCEPT_OWNERS` decides which customer agents use the
+wider risk reads: loss limits that count spot and prediction results, and exit
+rules that survive a failed read. House agents always use them. Unset, every
+customer agent keeps the reads it was deployed with. A comma-separated list of
+owner ids moves all customer agents except those owners', `none` moves all of
+them. Take an owner off the list only after that owner agreed. Any other value
+stops the start. Rollback: unset it and redeploy.
+
 `SCHEDULER_COMPACT_PROMPT_TABLES_ENABLED=true` enables a separate house-agent
 canary for shorter prompts. Large lists with identical fields become tables with
 explicit columns and rows. Market references and settlement rules always keep

@@ -12,6 +12,7 @@ import type { ProposedAction, QuoteEvidence } from "./types.js";
 import { parseSkill } from "./skill.js";
 import { renderFolderOfOne } from "./templates.js";
 import { newState } from "./state.js";
+import { journalTrades } from "./reconcileObservation.js";
 import { CoinRithmClient } from "./client.js";
 import { Provider, selectProvider, type DecideInput } from "./providers.js";
 import {
@@ -30,7 +31,8 @@ function baseClient(over: Record<string, unknown> = {}) {
       okData({ equity: { totalUsd: 50000, availableUsd: 1000 } }),
     wallet: async () => okData({ usdt: { available: 1000 } }),
     futuresPositions: async () => okData({ positions: [] }),
-    trades: async () => okData({ asOf: "T1", trades: [] }),
+    trades: async () =>
+      okData({ asOf: "2026-09-02T12:00:00.000Z", trades: [] }),
     resolve: async (q: string) => okData({ match: { coinId: "1", name: q } }),
     market: async () =>
       okData({
@@ -162,6 +164,190 @@ function deps(
 }
 
 describe("runner lifecycle and failure boundaries", () => {
+  for (const venue of ["spot", "pm", "futures"]) {
+    it.each([499.99, 500, 600])(
+      "checks %s mUSD of " + venue + " losses against the 500 daily cap",
+      async (loss) => {
+        const asOf = new Date().toISOString();
+        const trades = vi.fn(async () =>
+          okData({
+            asOf,
+            trades: [{ venue, id: 7, closedAt: asOf, realizedPnlMusd: -loss }],
+          }),
+        );
+        const d = deps({}, baseClient({ trades }));
+        d.spec.limits.maxDailyLossMusd = 500;
+        d.spec.killSwitch.maxDrawdownMusd = 0;
+        const r = await runCycle(d);
+        expect(trades).toHaveBeenCalledWith(
+          {
+            venue: "all",
+            updatedSince: d.state.dayKey + "T00:00:00.000Z",
+            limit: 100,
+          },
+          expect.anything(),
+        );
+        expect(d.state.realizedPnlTodayMusd).toBe(-loss);
+        if (loss < 500) expect(r.planned[0].accepted).toBe(true);
+        else expect(r.planned[0].code).toBe("daily_loss_cap");
+      },
+    );
+  }
+  it("leaves an agent on its first risk reads exactly as it was", async () => {
+    const yesterday = "2026-01-01T23:59:00.000Z";
+    const trades = vi.fn(async () =>
+      okData({
+        asOf: new Date().toISOString(),
+        walletId: 9,
+        trades: [
+          {
+            venue: "futures",
+            id: 7,
+            symbol: "SOL",
+            closedAt: yesterday,
+            realizedPnlMusd: -120,
+          },
+          { venue: "futures", id: 8, closedAt: yesterday },
+        ],
+      }),
+    );
+    const d = deps(
+      {},
+      baseClient({
+        trades,
+        me: async () => okData({ keyId: 3, scopes: ["trade"] }),
+        pmPositions: async () => ({ ok: false, status: 503 }),
+      }),
+    );
+    d.spec.venues = ["pm", "futures"];
+    d.spec.limits.maxDailyLossMusd = 500;
+    d.spec.killSwitch.maxDrawdownMusd = 0;
+    d.observeOptions = { riskReadsV1: true };
+    d.state.theses = {
+      "pm:41": {
+        summary: "held",
+        invalidation: {},
+        venue: "pm",
+        positionId: 41,
+        openedAt: yesterday,
+      },
+    };
+    const r = await runCycle(d);
+    // One read of closed futures, the first one limited to a single row.
+    expect(trades).toHaveBeenCalledTimes(1);
+    expect(trades).toHaveBeenCalledWith(
+      { venue: "futures", updatedSince: undefined, limit: 1 },
+      expect.anything(),
+    );
+    // Yesterday's loss counts on the day it is seen, and nothing is blocked.
+    expect(d.state.realizedPnlTodayMusd).toBe(-120);
+    expect(d.state.realizedPnlMusd).toBe(-120);
+    expect(d.state.seen).toEqual(["futures:7", "futures:8"]);
+    expect(r.planned.map((p) => p.code)).not.toContain("risk_read_incomplete");
+    expect(d.state.theses).not.toHaveProperty("pm:41");
+    for (const key of ["bookings", "syncKeyId", "syncWalletId"])
+      expect(d.state).not.toHaveProperty(key);
+    await runCycle(d);
+    expect(trades).toHaveBeenLastCalledWith(
+      expect.objectContaining({ venue: "futures", limit: 50 }),
+      expect.anything(),
+    );
+    expect(d.state.realizedPnlTodayMusd).toBe(-120);
+  });
+  it("blocks entries on missing PM positions while allowing a verified close", async () => {
+    const client = baseClient({
+      pmPositions: async () => ({ ok: false, status: 503 }),
+      futuresPositions: async () => okData({ positions: [held()] }),
+    });
+    const d = deps(
+      {},
+      client,
+      provider({
+        ...VALID_OPEN,
+        actions: [
+          ...VALID_OPEN.actions,
+          { type: "futures_close", positionId: 7 },
+        ],
+      }),
+    );
+    d.spec.venues = ["pm", "futures"];
+    const r = await runCycle(d);
+    expect(r.planned).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "risk_read_incomplete",
+          accepted: false,
+        }),
+        expect.objectContaining({
+          action: expect.objectContaining({ type: "futures_close" }),
+          accepted: true,
+        }),
+      ]),
+    );
+  });
+  it("holds entries, not exits, while a drawdown limit rests on results it never read", async () => {
+    const old = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const pm = Array.from({ length: 100 }, (_, i) => ({
+      venue: "pm",
+      id: i + 1,
+      closedAt: old,
+      realizedPnlMusd: -1,
+    }));
+    let away = true;
+    const client = baseClient({
+      trades: async ({ venue }: { venue?: string }) =>
+        okData({
+          asOf: new Date().toISOString(),
+          trades: away && venue !== "spot" && venue !== "futures" ? pm : [],
+        }),
+      futuresPositions: async () => okData({ positions: [held()] }),
+    });
+    const d = deps(
+      {},
+      client,
+      provider({
+        ...VALID_OPEN,
+        actions: [
+          ...VALID_OPEN.actions,
+          { type: "futures_close", positionId: 7 },
+        ],
+      }),
+    );
+    d.state.cursor = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    d.spec.killSwitch.maxDrawdownMusd = 10_000;
+    const outcome = async () =>
+      (await runCycle(d)).planned.map((p) => p.code ?? p.accepted);
+    expect(await outcome()).toEqual(["risk_read_incomplete", true]);
+    // Nothing is missing from the next poll, the old results still are.
+    away = false;
+    expect(await outcome()).toEqual(["risk_read_incomplete", true]);
+    d.spec.killSwitch.maxDrawdownMusd = 0;
+    expect(await outcome()).not.toContain("risk_read_incomplete");
+  });
+  it("a pending result blocks new exposure even without mandatory polling", async () => {
+    const asOf = new Date().toISOString();
+    const d = deps(
+      {},
+      baseClient({
+        trades: async () =>
+          okData({
+            asOf,
+            trades: [
+              {
+                venue: "futures",
+                id: 2,
+                closedAt: asOf,
+                realizedPnlMusd: null,
+              },
+            ],
+          }),
+      }),
+    );
+    d.spec.sync.requirePollBeforeWrite = false;
+    expect((await runCycle(d)).planned[0].code).toBe("risk_read_incomplete");
+    expect(d.state.consecutiveRejectCycles).toBe(0);
+    expect(d.state.cursor).toBeNull();
+  });
   it("retains the last call timestamp and failure counters while the shared interval holds", async () => {
     const prov = provider({ decision: "skip", reason: "fixture" });
     const decide = vi.spyOn(prov, "decide");
@@ -449,20 +635,14 @@ describe("runner lifecycle and failure boundaries", () => {
       { id: 4, venue: "futures", symbol: "BTC", side: "long" },
       { id: 5, venue: "pm" },
     ];
-    const d = deps(
-      {},
-      baseClient({ trades: async () => okData({ asOf: "T2", trades }) }),
-      provider({ decision: "skip" }),
-    );
-    await runCycle(d);
+    const d = deps({});
+    journalTrades(d.state, { asOf: "T2", newClosedTrades: trades });
     const journal = d.state.journal!.map((row) => row.did).join("\n");
     expect(journal).toContain("SOL: -7mUSD LOSS");
     expect(journal).toContain("ETH: +3mUSD WIN");
-    expect(journal).toContain("position: +0mUSD WIN");
+    expect(journal).toContain("position: +0mUSD NEUTRAL");
     expect(journal).toContain("closed long BTC");
     expect(d.state.journal).toHaveLength(4);
-    expect(d.state.seen).toContain("futures:legacy-id");
-    expect(d.state.cursor).toBe("T2");
   });
   it("executes a full close and records only the confirmed action", async () => {
     const client = baseClient({
@@ -2639,16 +2819,19 @@ describe("runCycle", () => {
   });
 
   it("advances the cursor and dedupes closed trades", async () => {
+    const asOf = new Date().toISOString();
     const client = baseClient({
       trades: async () =>
         okData({
-          asOf: "T2",
-          trades: [{ venue: "futures", id: 5, realizedPnlMusd: 10 }],
+          asOf,
+          trades: [
+            { venue: "futures", id: 5, closedAt: asOf, realizedPnlMusd: 10 },
+          ],
         }),
     });
     const d = deps({ live: false }, client, provider({ decision: "skip" }));
     await runCycle(d);
-    expect(d.state.cursor).toBe("T2");
+    expect(d.state.cursor).toBe(asOf);
     expect(d.state.seen).toContain("futures:5");
     expect(d.state.realizedPnlMusd).toBe(10);
     await runCycle(d); // same trade again -> deduped, not double-counted

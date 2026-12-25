@@ -66,8 +66,13 @@ import {
   pmOutcomeRuleOf,
 } from "./pmContext.js";
 import { deriveCapitalBook, usesCapitalSizing } from "./capitalSizing.js";
+import { completeBook, pollTrades, type TradeSync } from "./riskReads.js";
+import { pollTradesV1, withoutRiskReads } from "./riskReadsV1.js";
 
 export interface ObserveOutput {
+  riskReadsV1?: boolean;
+  tradeSync?: TradeSync;
+  keyId?: number;
   observation: Observation;
   skip?: string;
 }
@@ -1307,6 +1312,8 @@ function emptyObservation(state: RunState, scopes: string[] = []): Observation {
     syncCursor: state.cursor,
     newClosedTrades: [],
     polledBeforeWrite: false,
+    positionReads: { futures: false, pm: false },
+    riskReadIssue: "required reads unavailable",
   };
 }
 
@@ -1316,6 +1323,10 @@ export interface ObserveOptions {
    *  even for a mechanical spec, so a bench baseline sees the recorded
    *  agent opportunity set. Default: non-mechanical only. */
   curatedPmBoard?: boolean;
+  /** Read and count risk as runner versions up to 0.7.21 did. The hosted
+   *  scheduler sets it for agents whose owner has not accepted the wider
+   *  accounting, so their decisions, prompts and stops stay as they were. */
+  riskReadsV1?: boolean;
 }
 
 export async function observe(
@@ -1325,11 +1336,37 @@ export async function observe(
   trace?: AgentTrace,
   options: ObserveOptions = {},
 ): Promise<ObserveOutput> {
+  const out = await observeAll(client, spec, state, trace, options);
+  if (!options.riskReadsV1) return out;
+  return {
+    observation: withoutRiskReads(out.observation),
+    ...(out.skip ? { skip: out.skip } : {}),
+    riskReadsV1: true,
+  };
+}
+
+async function observeAll(
+  client: CoinRithmClient,
+  spec: AgentSpec,
+  state: RunState,
+  trace: AgentTrace | undefined,
+  options: ObserveOptions,
+): Promise<ObserveOutput> {
   const meR = await client.me(trace);
   if (!meR.ok)
     return {
       observation: emptyObservation(state),
       skip: `me failed (HTTP ${meR.status})`,
+    };
+  const keyId = asNum(asObj(meR.data).keyId);
+  if (
+    !options.riskReadsV1 &&
+    state.syncKeyId !== undefined &&
+    keyId !== state.syncKeyId
+  )
+    return {
+      observation: emptyObservation(state),
+      skip: "agent identity changed; use a separate run state",
     };
   const scopes = asArr(asObj(meR.data).scopes).filter(
     (s): s is string => typeof s === "string",
@@ -1405,34 +1442,16 @@ export async function observe(
       };
     });
 
-  // Sync poll: /trades since the persisted cursor.
-  const tradesR = await client.trades(
-    {
-      venue: "futures",
-      updatedSince: state.cursor ?? undefined,
-      // Cap the sync poll: an unbounded fetch against a SHARED trade book (or an
-      // old cursor) could pull thousands of rows into the prompt. 50 newest is
-      // ample for the agent to react to its own fills/stops since last cycle.
-      limit: state.cursor ? 50 : 1,
-    },
-    trace,
-  );
-  let polledBeforeWrite = false;
-  let newClosedTrades: Record<string, unknown>[] = [];
-  let syncCursor = state.cursor;
-  if (tradesR.ok) {
-    polledBeforeWrite = true;
-    const td = asObj(tradesR.data);
-    syncCursor = asStr(td.asOf) ?? state.cursor;
-    newClosedTrades = asArr(td.trades)
-      .map(asObj)
-      .filter(
-        (t) =>
-          !state.seen.includes(
-            `${asStr(t.venue) ?? "futures"}:${asNum(t.id) ?? t.id}`,
-          ),
-      );
-  }
+  const tradeSync = options.riskReadsV1
+    ? await pollTradesV1(client, state, trace)
+    : await pollTrades(client, state, trace);
+  if (tradeSync.walletChanged)
+    return { observation: emptyObservation(state), skip: tradeSync.issue };
+  const { syncCursor, newClosedTrades, polledBeforeWrite } = tradeSync;
+  const positionReads = {
+    futures: completeBook(posR.data, "futures"),
+    pm: false,
+  };
 
   // Watchlist market context.
   const watch: WatchEntry[] = [];
@@ -1780,6 +1799,7 @@ export async function observe(
       if (fb.ok) pmDiscR = fb;
     }
     if (pmPosR.ok) {
+      positionReads.pm = completeBook(pmPosR.data, "pm");
       capitalPmData = pmPosR.data;
       pmPositions = asArr(asObj(pmPosR.data).positions)
         .map(asObj)
@@ -1987,7 +2007,19 @@ export async function observe(
     }
   }
 
+  const sessionGap = tradeSync.next?.sessionGap;
+  const riskReadIssue =
+    tradeSync.issue ??
+    (!positionReads.futures
+      ? "incomplete futures positions"
+      : wantPm && !positionReads.pm
+        ? "incomplete PM positions"
+        : sessionGap && spec.killSwitch.maxDrawdownMusd > 0
+          ? `older ${sessionGap.venues.join(" and ")} results were never read, so the drawdown limit cannot be checked`
+          : undefined);
   const observation: Observation = {
+    positionReads,
+    ...(riskReadIssue ? { riskReadIssue } : {}),
     asOf: syncCursor ?? new Date().toISOString(),
     scopes,
     cashAvailableMusd,
@@ -2024,19 +2056,18 @@ export async function observe(
     universeMovers,
   };
 
-  // Skip only when there is NOTHING actionable: no coin resolved (futures/spot)
-  // AND no PM candidate (pm). A pm-only agent proceeds on its discovered markets.
+  const output = { observation, tradeSync, keyId };
   if (!resolvedAny && pmMarkets.length === 0) {
     return {
-      observation,
+      ...output,
       skip: "no watchlist coin resolved and no PM markets available",
     };
   }
   if (spec.sync.requirePollBeforeWrite && !polledBeforeWrite) {
     return {
-      observation,
+      ...output,
       skip: "poll-before-write required but /trades poll failed",
     };
   }
-  return { observation };
+  return output;
 }

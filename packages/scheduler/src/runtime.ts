@@ -323,6 +323,18 @@ export function usesHouseSuperJsonContent(
   );
 }
 
+// Whether this agent keeps the risk reads it was deployed with. A customer agent
+// without a known owner keeps them too.
+export function keepsRiskReadsV1(agent: AgentRow, config: Config): boolean {
+  if (agent.isHouse === true) return false;
+  const except = config.riskReadsExceptOwners;
+  return (
+    except === undefined ||
+    typeof agent.ownerUserId !== "number" ||
+    except.includes(agent.ownerUserId)
+  );
+}
+
 // A separate customer canary, not an expansion of the house flag. Exact owner
 // AND agent membership protects against enrolling siblings or a changed owner.
 // Only a configured Super primary qualifies; Nano-to-Super fallback does not.
@@ -1296,6 +1308,9 @@ export async function runAgentOnce(
       onDecisionInputRecord: (record) => {
         decisionInputRecord = record;
       },
+      ...(keepsRiskReadsV1(agent, config)
+        ? { observeOptions: { riskReadsV1: true } }
+        : {}),
     };
   } catch (e) {
     // Setup failed before any call: the reservation is still 'reserved'.

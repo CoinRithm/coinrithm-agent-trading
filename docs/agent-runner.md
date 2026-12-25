@@ -174,6 +174,43 @@ decisions. Model-reported confidence is not independent evidence of correctness.
   margin, max positions, writes/day, writes/cycle, daily-loss, min-confidence,
   required side-aware stop-loss, quote eligibility + freshness, poll-before-write,
   available cash). A model that proposes over a cap is rejected.
+- **Daily loss across venues.** The runner uses net realized paper P&L from
+  the active actor and wallet's closed spot, futures and prediction trades.
+  At or above the loss limit it refuses new futures positions, spot buys and
+  prediction entries. The UTC close or settlement date determines the day.
+  A late result for yesterday still affects session drawdown. A refunded void
+  and a spot buy with no realized result contribute zero. This measure only
+  includes amounts returned by the closed-trade feed. Funding and partial
+  closes on still-open positions can be absent.
+- **Incomplete reads.** If the runner cannot confirm a complete open book,
+  it retains that book's saved exit rules and blocks additional exposure.
+  A confirmed empty book clears its old rules. Verified reductions still
+  follow the normal write, freshness and kill-switch checks. A failed
+  mandatory poll still skips writes. An invalidated prediction thesis is
+  advisory because this runner has no prediction close action.
+- **Trade history and upgrades.** A new state starts at UTC midnight. An
+  older futures-only cursor replays from the earlier of that cursor and
+  midnight once, rebuilding today's result. Keep the existing state file
+  with the same agent and paper wallet. The runner checks returned numeric
+  identities on subsequent cycles. It retains the latest 500 trade identities
+  and amounts to handle overlap and corrections returned by the API. Legacy
+  state has no historical amounts per ID, so it cannot reconstruct every
+  prior session correction.
+- **If you see `risk_read_incomplete`**, check the reason in the runner log.
+  A full 100-row response triggers one retry per venue from the same cursor.
+  If a venue is still at 100 and all of them closed today, or a result is
+  pending or malformed, the runner holds the cursor and blocks new exposure.
+  A pending result can clear on the next poll, a full day clears after UTC
+  midnight. If the full page reaches back before today, today's loss is
+  complete: the runner books those 100 and logs that older ones were not read.
+  With a drawdown limit it then holds new exposure, because that limit rests on
+  the whole session. Closing stays possible. The hold ends when the limit is 0,
+  or when you have checked the older results yourself and remove `sessionGap`
+  from the state file. Keep the file itself. Deleting it could lose exit rules
+  or reset safety counters.
+- **Hosted agents.** Agents that ran before this change keep their first risk
+  reads (closed futures only, counted when first seen) until their owner
+  accepts the new ones. House agents use the new ones.
 - **Quote-gated.** No open executes without a runner-fetched, eligible, **fresh**
   quote (missing freshness is treated as not-fresh).
 - **Required evidence fails closed.** Failed required reads, invalid decisions

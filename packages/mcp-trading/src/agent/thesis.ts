@@ -338,6 +338,7 @@ export function attachTheses(
     const t = theses[key]!;
     if (t.venue === "pm" && !opts.prunePm) continue;
     if (t.venue === "spot") continue; // never bound today; defensive
+    if (observation.positionReads?.[t.venue] === false) continue;
     delete theses[key];
     pruned.push(key);
   }

@@ -5,6 +5,21 @@ ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (t
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
 versioned separately (see `openapi.yaml` `info.version`, currently `1.12.0`).
 
+## Unreleased
+
+- The paper runner now counts settled prediction results, spot sales and
+  closed futures together for the daily loss limit. Late trades count on
+  their UTC close date. Repeated results and corrections use a bounded
+  history, and refunded voids are neutral.
+- A failed or partial position read keeps saved exit rules. Uncertain
+  accounting pauses entries and preserves the trade cursor for retry. An
+  agent that was away while more than 100 results closed in one venue goes on
+  as soon as today's results are complete.
+- `observeOptions.riskReadsV1` keeps the earlier reads. The hosted scheduler
+  sets it for customer agents until their owner accepts the change.
+  See the [runner guide](../../docs/agent-runner.md) for upgrade behavior,
+  limits and recovery.
+
 ## 0.7.21 (2026-11-18)
 
 No tool is added or removed: 49 default tools (23 keyless), API contract

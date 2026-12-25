@@ -103,8 +103,8 @@ export interface RunnerDeps {
   minModelIntervalSeconds?: number;
   /** Opt-in hosted canary; changes presentation only, preserving all values. */
   compactPromptTables?: boolean;
-  /** Bench replay only (bench.ts): observation overrides. Live runs never
-   *  set it. */
+  /** Observation overrides: the bench replay (bench.ts), and riskReadsV1 for
+   *  hosted agents that keep the risk accounting they were deployed with. */
   observeOptions?: ObserveOptions;
 }
 
@@ -709,7 +709,13 @@ async function runCycleCore(
   // Reads build the observation, so its hash cannot exist before they finish.
   // From this point every durable write carries the exact decision-input receipt.
   Object.assign(baseTrace, observationReceipt);
-  reconcileObservation(state, observation);
+  reconcileObservation(state, obs);
+  if (observation.riskReadIssue)
+    log("risk read incomplete: " + observation.riskReadIssue);
+  if (obs.tradeSync?.olderUnread)
+    log(
+      `more than one page of ${obs.tradeSync.olderUnread.join(", ")} results since the last poll: today is complete, older ones beyond the newest page are not in the session total`,
+    );
 
   capture({
     ...captureBase,
@@ -1845,7 +1851,11 @@ async function runCycleCore(
   );
   state.consecutiveRejectCycles = progressed
     ? 0
-    : live && anyPending && planned.every((p) => p.executionPending === true)
+    : (planned.length > 0 &&
+          planned.every((p) => p.code === "risk_read_incomplete")) ||
+        (live &&
+          anyPending &&
+          planned.every((p) => p.executionPending === true))
       ? state.consecutiveRejectCycles
       : state.consecutiveRejectCycles + 1;
   state.consecutiveExecFailures =
