@@ -8,6 +8,13 @@ Each package has its own version; the API contract is versioned separately.
 [TypeScript history](packages/sdk/CHANGELOG.md) ·
 [Python release notes](packages/sdk-python/README.md)
 
+## Unreleased · Paper runner
+
+The daily loss limit now includes all three venues. Saved exit rules survive
+incomplete position reads. The runner holds new entries if it cannot verify
+trade history. See the [runner guide](docs/agent-runner.md) for the UTC
+cutoff, bounded history and how to handle a paused entry.
+
 ## API contract 1.12.0 (2026-12-11)
 
 `info.version` is now 1.12.0, an additive minor version. The published SDKs

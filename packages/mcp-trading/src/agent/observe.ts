@@ -66,8 +66,11 @@ import {
   pmOutcomeRuleOf,
 } from "./pmContext.js";
 import { deriveCapitalBook, usesCapitalSizing } from "./capitalSizing.js";
+import { completeBook, pollTrades, type TradeSync } from "./riskReads.js";
 
 export interface ObserveOutput {
+  tradeSync?: TradeSync;
+  keyId?: number;
   observation: Observation;
   skip?: string;
 }
@@ -1307,6 +1310,8 @@ function emptyObservation(state: RunState, scopes: string[] = []): Observation {
     syncCursor: state.cursor,
     newClosedTrades: [],
     polledBeforeWrite: false,
+    positionReads: { futures: false, pm: false },
+    riskReadIssue: "required reads unavailable",
   };
 }
 
@@ -1330,6 +1335,12 @@ export async function observe(
     return {
       observation: emptyObservation(state),
       skip: `me failed (HTTP ${meR.status})`,
+    };
+  const keyId = asNum(asObj(meR.data).keyId);
+  if (state.syncKeyId !== undefined && keyId !== state.syncKeyId)
+    return {
+      observation: emptyObservation(state),
+      skip: "agent identity changed; use a separate run state",
     };
   const scopes = asArr(asObj(meR.data).scopes).filter(
     (s): s is string => typeof s === "string",
@@ -1405,34 +1416,14 @@ export async function observe(
       };
     });
 
-  // Sync poll: /trades since the persisted cursor.
-  const tradesR = await client.trades(
-    {
-      venue: "futures",
-      updatedSince: state.cursor ?? undefined,
-      // Cap the sync poll: an unbounded fetch against a SHARED trade book (or an
-      // old cursor) could pull thousands of rows into the prompt. 50 newest is
-      // ample for the agent to react to its own fills/stops since last cycle.
-      limit: state.cursor ? 50 : 1,
-    },
-    trace,
-  );
-  let polledBeforeWrite = false;
-  let newClosedTrades: Record<string, unknown>[] = [];
-  let syncCursor = state.cursor;
-  if (tradesR.ok) {
-    polledBeforeWrite = true;
-    const td = asObj(tradesR.data);
-    syncCursor = asStr(td.asOf) ?? state.cursor;
-    newClosedTrades = asArr(td.trades)
-      .map(asObj)
-      .filter(
-        (t) =>
-          !state.seen.includes(
-            `${asStr(t.venue) ?? "futures"}:${asNum(t.id) ?? t.id}`,
-          ),
-      );
-  }
+  const tradeSync = await pollTrades(client, state, trace);
+  if (tradeSync.walletChanged)
+    return { observation: emptyObservation(state), skip: tradeSync.issue };
+  const { syncCursor, newClosedTrades, polledBeforeWrite } = tradeSync;
+  const positionReads = {
+    futures: completeBook(posR.data, "futures"),
+    pm: false,
+  };
 
   // Watchlist market context.
   const watch: WatchEntry[] = [];
@@ -1780,6 +1771,7 @@ export async function observe(
       if (fb.ok) pmDiscR = fb;
     }
     if (pmPosR.ok) {
+      positionReads.pm = completeBook(pmPosR.data, "pm");
       capitalPmData = pmPosR.data;
       pmPositions = asArr(asObj(pmPosR.data).positions)
         .map(asObj)
@@ -1987,7 +1979,16 @@ export async function observe(
     }
   }
 
+  const riskReadIssue =
+    tradeSync.issue ??
+    (!positionReads.futures
+      ? "incomplete futures positions"
+      : wantPm && !positionReads.pm
+        ? "incomplete PM positions"
+        : undefined);
   const observation: Observation = {
+    positionReads,
+    ...(riskReadIssue ? { riskReadIssue } : {}),
     asOf: syncCursor ?? new Date().toISOString(),
     scopes,
     cashAvailableMusd,
@@ -2024,19 +2025,18 @@ export async function observe(
     universeMovers,
   };
 
-  // Skip only when there is NOTHING actionable: no coin resolved (futures/spot)
-  // AND no PM candidate (pm). A pm-only agent proceeds on its discovered markets.
+  const output = { observation, tradeSync, keyId };
   if (!resolvedAny && pmMarkets.length === 0) {
     return {
-      observation,
+      ...output,
       skip: "no watchlist coin resolved and no PM markets available",
     };
   }
   if (spec.sync.requirePollBeforeWrite && !polledBeforeWrite) {
     return {
-      observation,
+      ...output,
       skip: "poll-before-write required but /trades poll failed",
     };
   }
-  return { observation };
+  return output;
 }

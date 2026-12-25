@@ -709,7 +709,9 @@ async function runCycleCore(
   // Reads build the observation, so its hash cannot exist before they finish.
   // From this point every durable write carries the exact decision-input receipt.
   Object.assign(baseTrace, observationReceipt);
-  reconcileObservation(state, observation);
+  reconcileObservation(state, obs);
+  if (observation.riskReadIssue)
+    log("risk read incomplete: " + observation.riskReadIssue);
 
   capture({
     ...captureBase,
@@ -1845,7 +1847,11 @@ async function runCycleCore(
   );
   state.consecutiveRejectCycles = progressed
     ? 0
-    : live && anyPending && planned.every((p) => p.executionPending === true)
+    : (planned.length > 0 &&
+          planned.every((p) => p.code === "risk_read_incomplete")) ||
+        (live &&
+          anyPending &&
+          planned.every((p) => p.executionPending === true))
       ? state.consecutiveRejectCycles
       : state.consecutiveRejectCycles + 1;
   state.consecutiveExecFailures =

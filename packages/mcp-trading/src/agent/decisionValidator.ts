@@ -247,6 +247,9 @@ export function validateAction(
     );
   }
   const increasesRisk = isRiskIncreasingAction(action);
+  if (increasesRisk && observation.riskReadIssue) {
+    return fail("risk_read_incomplete", observation.riskReadIssue);
+  }
   const entryCondition = checkEntryPredicates(action, spec, observation);
   if (!entryCondition.valid) return entryCondition;
   if (

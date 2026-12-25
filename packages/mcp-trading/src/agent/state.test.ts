@@ -57,7 +57,10 @@ describe("state", () => {
 
   it("accrues today + session realized and tracks the peak", () => {
     const s = newState("r");
-    accrueRealized(s, [{ realizedPnlMusd: 10 }, { realizedPnlMusd: -4 }]);
+    accrueRealized(s, [
+      { closedAt: s.dayKey, realizedPnlMusd: 10 },
+      { closedAt: s.dayKey, realizedPnlMusd: -4 },
+    ]);
     expect(s.realizedPnlMusd).toBe(6);
     expect(s.realizedPnlTodayMusd).toBe(6);
     expect(s.peakRealizedMusd).toBe(6);

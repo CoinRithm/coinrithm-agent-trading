@@ -13,7 +13,6 @@ import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
 import { RunState, AgentSpec } from "./types.js";
 import { dayKey } from "./util.js";
-import { asObj, asNum } from "./extract.js";
 
 // Disable after this many 429s in a session when killSwitch.onRateLimitPressure.
 const RATE_LIMIT_PRESSURE_THRESHOLD = 5;
@@ -106,14 +105,12 @@ export function rollDay(state: RunState): RunState {
 // drawdown) and today's total (for the daily-loss cap). Dedupe by the caller.
 export function accrueRealized(
   state: RunState,
-  closedTrades: Record<string, unknown>[],
+  closedTrades: { closedAt: string; realizedPnlMusd: number }[],
 ): void {
   for (const t of closedTrades) {
-    const pnl = asNum(asObj(t).realizedPnlMusd);
-    if (pnl != null) {
-      state.realizedPnlMusd += pnl;
-      state.realizedPnlTodayMusd += pnl;
-    }
+    state.realizedPnlMusd += t.realizedPnlMusd;
+    if (t.closedAt.slice(0, 10) === state.dayKey)
+      state.realizedPnlTodayMusd += t.realizedPnlMusd;
   }
   if (state.realizedPnlMusd > state.peakRealizedMusd)
     state.peakRealizedMusd = state.realizedPnlMusd;

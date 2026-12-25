@@ -97,7 +97,8 @@ describe("observation tolerates incomplete data without inventing evidence", () 
     expect(observation.pmResolutions).toMatchObject([
       { id: 15, eventTitle: "Resolved fixture", slug: "fixture" },
     ]);
-    expect(observation.newClosedTrades).toEqual([{ id: "10" }]);
+    expect(observation.newClosedTrades).toEqual([]);
+    expect(observation.riskReadIssue).toBe("invalid trade page");
     expect(observation.syncCursor).toBe("previous");
   });
   it("does not turn failed optional feeds into positions or candidates", async () => {

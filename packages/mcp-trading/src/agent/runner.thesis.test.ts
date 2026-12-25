@@ -755,6 +755,68 @@ describe("runCycle: thesis evaluation and exits", () => {
     expect(d.state.theses?.["pm:7"]).toBeDefined(); // surfaced, not forgotten
   });
 
+  it.each([
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "partial",
+    "identity",
+    "walletSwitch",
+  ])(
+    "preserves both rules through %s failure and closes on recovery",
+    async (failure) => {
+      const failed = async () => ({ ok: false, status: 503, data: {} });
+      const read = async () => okData({ positions: [], hasMore: true });
+      const client = baseClient({
+        me: async () =>
+          okData({
+            keyId: failure === "identity" ? 2 : 1,
+            scopes: ["read", "trade:futures"],
+          }),
+        trades: async () =>
+          okData({
+            asOf: new Date().toISOString(),
+            walletId: failure === "walletSwitch" ? 2 : 1,
+            trades: [],
+          }),
+        ...(failure === "partial"
+          ? { futuresPositions: read, pmPositions: read }
+          : { [failure]: failed }),
+      });
+      const d = deps({}, client);
+      d.state.syncKeyId = 1;
+      d.state.syncWalletId = 1;
+      d.spec.venues = ["futures", "pm"];
+      const original = {
+        "futures:52": btcThesis(),
+        "pm:7": btcThesis({
+          venue: "pm",
+          positionId: 7,
+          side: "yes",
+          invalidation: { probabilityBelow: 35 },
+        }),
+      };
+      d.state.theses = structuredClone(original);
+      await runCycle(d);
+      expect(d.state.theses).toEqual(original);
+      const recovered = baseClient({
+        me: async () => okData({ keyId: 1, scopes: ["read", "trade:futures"] }),
+        trades: async () =>
+          okData({ asOf: new Date().toISOString(), walletId: 1, trades: [] }),
+        futuresPositions: async () =>
+          okData({ positions: [heldBtc({ markPrice: 63900 })] }),
+        pmPositions: failed,
+      });
+      d.client = recovered as unknown as CoinRithmClient;
+      const next = await runCycle(d);
+      expect(
+        next.planned.filter((p) => p.code === "thesis_invalidated"),
+      ).toHaveLength(1);
+      expect(d.state.theses?.["pm:7"]).toEqual(original["pm:7"]);
+    },
+  );
+
   it("a thesis whose position is gone is pruned from the state", async () => {
     const d = deps({ live: true }, baseClient());
     d.state.theses = { [thesisKey("futures", 52)]: btcThesis() }; // no such position
