@@ -241,6 +241,35 @@ const solLong = {
   takeProfitPrice: 210,
 };
 
+// 0.1 BTC and 83 LTC, 10 of them already up for sale: 19,938 mUSD together.
+const BTC_OWNED = {
+  coinId: "1",
+  available: 0.1,
+  frozen: 0,
+  avgCostUsd: 96_120.123456789,
+};
+const LTC_OWNED = { coinId: "2", available: 73, frozen: 10, avgCostUsd: 104.5 };
+const ETH_BUY = {
+  id: 33,
+  side: "buy",
+  orderType: "limit",
+  coinId: "1027",
+  limitPrice: 3_100,
+  stopPrice: null,
+  quantity: 0.5,
+  quantityFilled: 0,
+  triggered: null,
+  createdAt: "2026-12-26T09:00:00.000Z",
+};
+const LTC_SELL = {
+  ...ETH_BUY,
+  id: 34,
+  side: "sell",
+  coinId: "2",
+  limitPrice: 131,
+  quantity: 10,
+};
+
 const CASES: Record<string, Case> = {
   "capital policy": {
     edit: (spec) => {
@@ -377,6 +406,36 @@ const CASES: Record<string, Case> = {
             },
           ],
         }),
+    },
+  },
+  // The same book in the words the API really uses. The first prompt never
+  // read `rows`, so it tells this agent that it has no resting orders.
+  "spot holder, live answers": {
+    edit: (spec) => {
+      spec.venues = ["spot"];
+      spec.risk.watchlist = ["BTC", "ETH", "SOL", "LTC", "PUMP"];
+    },
+    reads: {
+      portfolio: async () =>
+        ok({
+          walletId: 42,
+          equity: {
+            totalUsd: 50_000,
+            available: 28_450,
+            frozen: 1_550,
+            frozenPm: 0,
+            frozenFutures: 0,
+            cashTotal: 30_000,
+            spotValuationComplete: true,
+          },
+        }),
+      wallet: async (query?: { coinId?: string }) =>
+        ok({
+          walletId: 42,
+          usdt: { coinId: "825", available: 28_450, frozen: 1_550 },
+          coin: { "1": BTC_OWNED, "2": LTC_OWNED }[query?.coinId ?? ""] ?? null,
+        }),
+      openOrders: async () => ok({ asOf: AS_OF, rows: [ETH_BUY, LTC_SELL] }),
     },
   },
   "futures without a policy": {

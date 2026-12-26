@@ -1857,6 +1857,33 @@
     ]
    }
   },
+  "spot holder, live answers": {
+   "sha256": "3bf6a478790c5382a106f3f6f3c92bc93663fd21cdd48b9bfa6a81276380a316",
+   "compactSha256": "73664725741323ff53a586b3f78130002831b3c3e1a56834737bac97412e82dd",
+   "calls": [
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "trades",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "openOrders"
+   ]
+  },
   "futures without a policy": {
    "sha256": "06313d077dc0d7c91cdec7d45633297a3656d5c5c2f2f249eafa3df1a29c211c",
    "compactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
