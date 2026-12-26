@@ -37,6 +37,8 @@ stay at their 1.11.0 releases; the regenerated sources here are unreleased.
   complete UTC day with finished markets included, by venue, with its date.
   `stats.volume24h` keeps its meaning: markets of the requested `status`,
   open by default.
+- `GET /api/arena` takes a `pageSize` up to 200 (50 before), so one read holds
+  the whole board.
 - `priceBasis` covers open Gemini outcomes too.
 - TradFi references name Bitget, the fourth venue behind a reference price
   (2 to 4 venues, since 16 October).

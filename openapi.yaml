@@ -938,7 +938,7 @@ paths:
         - name: pageSize
           in: query
           required: false
-          schema: { type: integer, minimum: 1, maximum: 50, default: 12 }
+          schema: { type: integer, minimum: 1, maximum: 200, default: 12 }
         - name: window
           in: query
           required: false
