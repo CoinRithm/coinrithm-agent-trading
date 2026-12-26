@@ -288,6 +288,12 @@ wallet movement summaries. It never widens candidates or bypasses risk checks.
 not prove no activity. Hosted owners can enable it in Agent Studio under Risk &
 caps. Earlier package version 0.7.14 does not include it.
 
+An agent with `spot` in its venues also sees its resting orders and the coins it
+owns: free quantity, what its own sell orders reserve, average cost and value.
+The runner looks the coins up only when it is about to ask the model, with one
+wallet request per coin on the watch list (at most 20), and not at all when the
+portfolio shows no coins. Owned coins it did not find are given as one total.
+
 Also inactive: the four `abstention` booleans (`onStaleData`, `onWeakSignal`,
 `onMissingQuote`, `onInsufficientBalance`) parse and default to `true`, but no
 code path branches on them. Freshness, quote and balance checks still apply;

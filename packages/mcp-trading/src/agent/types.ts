@@ -645,6 +645,18 @@ export interface SpotOrder {
   orderType?: string;
   quantity?: number;
   status?: string;
+  limitPrice?: number;
+  stopPrice?: number;
+}
+
+// A coin the agent owns on spot (spotHoldings.ts).
+export interface SpotHolding {
+  symbol: string;
+  coinId: string;
+  quantity: number; // free to sell now
+  inOrders?: number; // reserved by the agent's own resting sell orders
+  avgCostUsd?: number; // average cost per coin
+  valueUsd?: number; // quantity + inOrders at the observed price
 }
 
 export interface PmPosition {
@@ -950,6 +962,11 @@ export interface Observation {
   capitalBook?: CapitalBook;
   openPositions: OpenPosition[]; // open FUTURES positions
   openOrders: SpotOrder[]; // resting SPOT orders
+  // Coins this book owns, for an agent that trades spot. Absent = not read or
+  // unknown, [] = none.
+  spotHoldings?: SpotHolding[];
+  // Value of the owned coins that spotHoldings could not name.
+  spotUnlistedMusd?: number;
   pmPositions: PmPosition[]; // open prediction-market positions
   pmResolutions: PmResolution[]; // recently-settled PM bets (settlement-feedback loop; reflective context, not an action)
   pmMarkets: PmMarket[]; // discovered quote-ready PM candidates (only if pm venue)

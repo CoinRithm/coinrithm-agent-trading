@@ -38,6 +38,7 @@ import { futuresEntryPreflight } from "./futuresEligibility.js";
 import { reconcileObservation } from "./reconcileObservation.js";
 import { createOpportunityReporter } from "./opportunityReporter.js";
 import { enrichWhaleContext, observe, type ObserveOptions } from "./observe.js";
+import { readSpotHoldings } from "./spotHoldings.js";
 import {
   buildDailyRiskBudget,
   buildFuturesCapacity,
@@ -940,6 +941,18 @@ async function runCycleCore(
         .length,
       ...observationReceipt,
     };
+  }
+  if (
+    providerName !== "mechanical" &&
+    !promptV1 &&
+    spec.venues.includes("spot")
+  ) {
+    Object.assign(
+      observation,
+      await readSpotHoldings(client, obs.portfolio, observation, baseTrace),
+    );
+    observationReceipt = buildObservationReceipt(observation);
+    Object.assign(baseTrace, observationReceipt);
   }
   if (
     providerName !== "mechanical" &&

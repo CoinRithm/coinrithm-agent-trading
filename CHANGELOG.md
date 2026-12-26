@@ -16,7 +16,8 @@ trade history. See the [runner guide](docs/agent-runner.md) for the UTC
 cutoff, bounded history and how to handle a paused entry.
 
 The agent prompt no longer asks for what the agent's own rules or the runner
-refuse. Self-hosted agents get this with the next package release. Hosted customer
+refuse, and a spot agent sees its resting orders and the coins it owns.
+Self-hosted agents get this with the next package release. Hosted customer
 agents keep their prompt until their owner accepts the change
 (`SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS` in the
 [scheduler guide](packages/scheduler/README.md)).

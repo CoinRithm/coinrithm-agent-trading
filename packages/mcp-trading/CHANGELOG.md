@@ -31,6 +31,9 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   universe scan is described as gainers only, and an agent that trades only
   prediction markets reads no rules about coin setups and stops. Setup notes
   give the ATR without a stop distance.
+- Agent runner: a spot agent sees its resting orders and the coins it owns, with
+  quantity, average cost and value. Orders were never shown before, because the
+  runner read a field the API does not send, so every `spot_cancel` was refused.
 - `promptV1` on `runCycle` keeps the prompt, answer format and reads of 0.7.21.
   The hosted scheduler sets it for customer agents until their owner accepts
   the change.

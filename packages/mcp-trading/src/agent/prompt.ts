@@ -562,6 +562,35 @@ export function stopBoundLines(positions: readonly OpenPosition[]): string[] {
   return out;
 }
 
+// What the agent has on spot, in words; the lists are in the JSON below. An
+// agent that cannot see them proposes sells of coins it does not own and never
+// cancels an order.
+function spotBookOf(obs: Observation): {
+  lines: string[];
+  orders: number;
+  coins: boolean;
+} {
+  const orders = obs.openOrders?.length ?? 0;
+  const owned = obs.spotHoldings?.length ?? 0;
+  const unlisted = obs.spotUnlistedMusd;
+  const lines: string[] = [];
+  if (orders > 0)
+    lines.push(
+      `You have ${orders} resting spot order${orders === 1 ? "" : "s"} (openOrders). Let an order work, or cancel it with spot_cancel, using its id as orderId.`,
+    );
+  if (owned > 0)
+    lines.push(
+      `spotHoldings lists the coins you own: quantity is the most a spot_order sell can use now, inOrders is reserved by your resting sell orders, avgCostUsd is your average cost per coin and valueUsd what quantity and inOrders are worth now.${unlisted ? ` Another ${unlisted} mUSD of your book is in coins this list does not name.` : ""}`,
+    );
+  else if (unlisted)
+    lines.push(
+      `About ${unlisted} mUSD of your book is in spot coins that are not on this cycle's watch list or could not be read.`,
+    );
+  else if (obs.spotHoldings)
+    lines.push("You own no spot coins, so a spot_order sell would be refused.");
+  return { lines, orders, coins: owned > 0 || unlisted !== undefined };
+}
+
 export function buildUserPrompt(
   obs: Observation,
   journal?: Array<{ at: string; did: string }>,
@@ -715,6 +744,8 @@ export function buildUserPrompt(
       );
     }
   }
+  const spotBook = hasSpot && !v1 ? spotBookOf(obs) : undefined;
+  if (spotBook) lines.push(...spotBook.lines);
   // Flat-state steer: when the agent holds NOTHING, weaker models (Llama 3.1 8B)
   // still emit futures_close / futures_set_sltp / spot_cancel with a hallucinated
   // positionId/orderId — which fails the whole cycle's strict parse (one bad id
@@ -731,12 +762,19 @@ export function buildUserPrompt(
       ...(hasSpot ? ["spot_order"] : []),
       ...(hasPm ? ["pm_open"] : []),
     ];
+    const hasOrders = spotBook !== undefined && spotBook.orders > 0;
     const forbiddenActions = [
       ...(hasFutures ? ["futures_close", "futures_set_sltp"] : []),
-      ...(hasSpot ? ["spot_cancel"] : []),
+      ...(hasSpot && !hasOrders ? ["spot_cancel"] : []),
     ];
+    const noIds =
+      forbiddenActions.length > 0
+        ? ` Do NOT emit any ${forbiddenActions.join(", ")} action (you have no ${hasOrders ? "position id" : "position/order id"} to act on; doing so just wastes the cycle).`
+        : "";
     lines.push(
-      `You currently hold NO open positions${hasPm ? " and NO prediction-market positions" : ""} and NO resting orders — there is NOTHING to manage or close this cycle.${forbiddenActions.length > 0 ? ` Do NOT emit any ${forbiddenActions.join(", ")} action (you have no position/order id to act on; doing so just wastes the cycle).` : ""} ${openingActions.length > 0 ? `Your ONLY moves are to OPEN the best available setup (${openingActions.join(" / ")}) or to skip.` : "No entry action is available this cycle; skip."}`,
+      hasOrders || spotBook?.coins
+        ? `Apart from your spot book you hold NO open position.${noIds} Besides managing that book, your ONLY moves are to OPEN the best available setup (${openingActions.join(" / ")}) or to skip.`
+        : `You currently hold NO open positions${hasPm ? " and NO prediction-market positions" : ""} and NO resting orders — there is NOTHING to manage or close this cycle.${noIds} ${openingActions.length > 0 ? `Your ONLY moves are to OPEN the best available setup (${openingActions.join(" / ")}) or to skip.` : "No entry action is available this cycle; skip."}`,
     );
   }
   // Slice-3 memory: the agent's own recent moves, so it manages with continuity —
@@ -841,6 +879,9 @@ export function buildUserPrompt(
           : {}),
         openPositions: obs.openPositions,
         openOrders: obs.openOrders,
+        ...(spotBook && obs.spotHoldings
+          ? { spotHoldings: obs.spotHoldings }
+          : {}),
         ...(hasPm ? { pmPositions: obs.pmPositions } : {}),
         // Compact display: the model picks a market by its short `ref` and never
         // sees (or mis-copies) the long source/slug/outcomeExternalMarketId — the

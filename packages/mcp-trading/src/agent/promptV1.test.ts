@@ -694,4 +694,39 @@ describe("an agent with the corrected prompt", () => {
     const { request } = await cycle(CASES[name]!, false);
     expect(sha256(request)).not.toBe(recorded.cases[name].sha256);
   });
+
+  it("shows a spot holder its orders and coins, with two reads more", async () => {
+    const { request, calls } = await cycle(
+      CASES["spot holder, live answers"]!,
+      false,
+    );
+    const [, user] = JSON.parse(request).messages;
+    const seen = JSON.parse(user.content.match(/```json\n(.*)\n```/)[1]);
+    expect(seen.openOrders).toMatchObject([
+      { id: 33, symbol: "ETH", side: "buy", limitPrice: 3_100 },
+      { id: 34, symbol: "LTC", side: "sell", limitPrice: 131 },
+    ]);
+    expect(seen.spotHoldings).toEqual([
+      {
+        symbol: "LTC",
+        coinId: "2",
+        quantity: 73,
+        inOrders: 10,
+        avgCostUsd: 104.5,
+        valueUsd: 9_794,
+      },
+      {
+        symbol: "BTC",
+        coinId: "1",
+        quantity: 0.1,
+        avgCostUsd: 96_120.123,
+        valueUsd: 10_144,
+      },
+    ]);
+    expect(calls).toEqual([
+      ...recorded.cases["spot holder, live answers"].calls,
+      "wallet",
+      "wallet",
+    ]);
+  });
 });

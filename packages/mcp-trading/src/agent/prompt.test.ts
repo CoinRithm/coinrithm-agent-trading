@@ -252,6 +252,54 @@ describe("instructions the agent can really follow", () => {
   });
 });
 
+describe("the spot book in the cycle prompt", () => {
+  const order = { id: 34, side: "sell", quantity: 10, status: "open" };
+  const coin = { symbol: "LTC", coinId: "2", quantity: 73, valueUsd: 9_794 };
+  const prompt = (
+    over: Partial<Observation>,
+    venues: AgentSpec["venues"] = ["futures", "spot"],
+  ) => buildUserPrompt(baseObs(over), undefined, { venues });
+  const flat = "there is NOTHING to manage or close this cycle";
+
+  it("never says there is nothing to manage while an order rests", () => {
+    const text = prompt({ openOrders: [order] });
+    expect(text).toContain("You have 1 resting spot order (openOrders).");
+    expect(text).not.toContain(flat);
+    // No futures position: those two stay forbidden, the cancel does not.
+    expect(text).toContain(
+      "Do NOT emit any futures_close, futures_set_sltp action (you have no position id",
+    );
+  });
+
+  it("shows the coins it owns, and what the list leaves out", () => {
+    const text = prompt({ spotHoldings: [coin], spotUnlistedMusd: 250 });
+    expect(text).toContain("spotHoldings lists the coins you own");
+    expect(text).toContain("Another 250 mUSD of your book is in coins");
+    expect(text).toContain(`"spotHoldings":[${JSON.stringify(coin)}]`);
+    expect(text).not.toContain(flat);
+    // No resting order, so nothing to cancel.
+    expect(text).toContain("futures_set_sltp, spot_cancel action");
+  });
+
+  it("tells coins it could not name from none at all and from unknown", () => {
+    expect(prompt({ spotHoldings: [], spotUnlistedMusd: 250 })).toContain(
+      "About 250 mUSD of your book is in spot coins",
+    );
+    const none = prompt({ spotHoldings: [] });
+    expect(none).toContain("You own no spot coins");
+    expect(none).toContain(flat);
+    const unknown = prompt({});
+    expect(unknown).not.toContain("own no spot coins");
+    expect(unknown).not.toContain("spotHoldings");
+  });
+
+  it("says nothing about spot to an agent without that venue", () => {
+    const text = prompt({ spotHoldings: [coin] }, ["futures"]);
+    expect(text).not.toContain("spotHoldings");
+    expect(text).toContain(flat);
+  });
+});
+
 describe("opt-in capital sizing prompt context", () => {
   const policy = {
     version: "equity_fraction_v1" as const,

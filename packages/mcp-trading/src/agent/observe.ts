@@ -78,6 +78,9 @@ export interface ObserveOutput {
   tradeSync?: TradeSync;
   keyId?: number;
   observation: Observation;
+  /** The portfolio answer, for what the runner reads only before it asks a
+   *  model (spotHoldings.ts). */
+  portfolio?: unknown;
   skip?: string;
 }
 
@@ -1332,8 +1335,9 @@ export interface ObserveOptions {
    *  scheduler sets it for agents whose owner has not accepted the wider
    *  accounting, so their decisions, prompts and stops stay as they were. */
   riskReadsV1?: boolean;
-  /** Collect what prompts up to 0.7.21 showed: the first setup notes. Set it as
-   *  RunnerDeps.promptV1, which keeps the text and the reads together. */
+  /** Collect what prompts up to 0.7.21 showed: the first setup notes and no
+   *  resting spot orders. Set it as RunnerDeps.promptV1, which keeps the text
+   *  and the reads together. */
   promptV1?: boolean;
 }
 
@@ -1348,6 +1352,7 @@ export async function observe(
   if (!options.riskReadsV1) return out;
   return {
     observation: withoutRiskReads(out.observation),
+    portfolio: out.portfolio,
     ...(out.skip ? { skip: out.skip } : {}),
     riskReadsV1: true,
   };
@@ -1740,7 +1745,10 @@ async function observeAll(
     const ordR = await client.openOrders(undefined, trace);
     if (ordR.ok) {
       const od = asObj(ordR.data);
-      openOrders = asArr(od.orders ?? od.openOrders)
+      // The API answers `rows`, without a symbol. Versions up to 0.7.21 looked
+      // for other names and never saw an order; the first prompt says so.
+      const rows = options.promptV1 ? undefined : od.rows;
+      openOrders = asArr(od.orders ?? od.openOrders ?? rows)
         .map(asObj)
         .filter((o) => (asStr(o.status) ?? "open") === "open")
         .map((o) => ({
@@ -1751,6 +1759,15 @@ async function observeAll(
           orderType: asStr(o.orderType),
           quantity: asNum(o.quantity),
           status: asStr(o.status) ?? "open",
+          ...(options.promptV1
+            ? {}
+            : {
+                symbol:
+                  asStr(o.symbol) ??
+                  watch.find((w) => w.coinId && w.coinId === o.coinId)?.symbol,
+                limitPrice: asNum(o.limitPrice),
+                stopPrice: asNum(o.stopPrice),
+              }),
         }));
     }
   }
@@ -2067,7 +2084,7 @@ async function observeAll(
     universeMovers,
   };
 
-  const output = { observation, tradeSync, keyId };
+  const output = { observation, tradeSync, keyId, portfolio: portR.data };
   if (!resolvedAny && pmMarkets.length === 0) {
     return {
       ...output,
