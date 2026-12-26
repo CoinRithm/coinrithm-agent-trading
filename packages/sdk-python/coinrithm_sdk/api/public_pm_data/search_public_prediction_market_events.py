@@ -157,9 +157,10 @@ def sync_detailed(
     """Search events across all prediction-market venues
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
-    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx
-    and Gemini. Results remain visible when quality-blocked; inspect
-    `quality` and `decisionSupport` before using a row for a decision. This
+    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
+    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    remain visible when quality-blocked; inspect `quality` and
+    `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
     discovery API.
 
@@ -250,9 +251,10 @@ def sync(
     """Search events across all prediction-market venues
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
-    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx
-    and Gemini. Results remain visible when quality-blocked; inspect
-    `quality` and `decisionSupport` before using a row for a decision. This
+    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
+    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    remain visible when quality-blocked; inspect `quality` and
+    `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
     discovery API.
 
@@ -338,9 +340,10 @@ async def asyncio_detailed(
     """Search events across all prediction-market venues
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
-    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx
-    and Gemini. Results remain visible when quality-blocked; inspect
-    `quality` and `decisionSupport` before using a row for a decision. This
+    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
+    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    remain visible when quality-blocked; inspect `quality` and
+    `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
     discovery API.
 
@@ -429,9 +432,10 @@ async def asyncio(
     """Search events across all prediction-market venues
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
-    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx
-    and Gemini. Results remain visible when quality-blocked; inspect
-    `quality` and `decisionSupport` before using a row for a decision. This
+    Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
+    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    remain visible when quality-blocked; inspect `quality` and
+    `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
     discovery API.
 

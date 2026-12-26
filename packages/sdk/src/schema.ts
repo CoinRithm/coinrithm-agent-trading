@@ -690,7 +690,7 @@ export interface paths {
         };
         /**
          * Cross-venue prediction-market overview
-         * @description Keyless CoinRithm-computed overview across all 12 supported venues.
+         * @description Keyless CoinRithm-computed overview across all 13 supported venues.
          *     Monetary aggregates exclude play-money/points venues. Source-specific
          *     volume windows and completeness are disclosed in the response and at
          *     `/api/prediction-markets/sources/health`; do not assume every venue's
@@ -717,9 +717,10 @@ export interface paths {
         /**
          * Search events across all prediction-market venues
          * @description Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
-         *     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx
-         *     and Gemini. Results remain visible when quality-blocked; inspect
-         *     `quality` and `decisionSupport` before using a row for a decision. This
+         *     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
+         *     Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+         *     remain visible when quality-blocked; inspect `quality` and
+         *     `decisionSupport` before using a row for a decision. This
          *     research endpoint is broader than the authenticated paper-trading
          *     discovery API.
          *
@@ -2267,9 +2268,9 @@ export interface paths {
          *     validated consensus, derived 24h/7d change, 24h range, a 7-day
          *     sparkline and the optional near-real-time `live` overlay.
          *
-         *     A reference price is the median of 2-3 derivatives-venue index
-         *     prices (Binance, Bybit, Gate) that agree within 5%, recorded every
-         *     15 minutes. It is a venue index in the contract's quote asset
+         *     A reference price is the median of 2-4 derivatives-venue index
+         *     prices (Binance, Bybit, Gate, Bitget) that agree within 5%, recorded
+         *     every 15 minutes. It is a venue index in the contract's quote asset
          *     (USDT), not an exchange last trade, and the instrument `unit` is
          *     deliberately unverified. `latest` and the derived fields come from
          *     recorded snapshots; `live` republishes the same median about every
@@ -2720,7 +2721,7 @@ export interface components {
             [key: string]: unknown;
         };
         /** @enum {string} */
-        PublicPmSourceSlug: "polymarket" | "kalshi" | "rothera" | "limitless" | "smarkets" | "manifold" | "metaculus" | "predictit" | "futuur" | "myriad" | "forecastex" | "gemini";
+        PublicPmSourceSlug: "polymarket" | "kalshi" | "rothera" | "limitless" | "smarkets" | "manifold" | "metaculus" | "predictit" | "futuur" | "myriad" | "forecastex" | "gemini" | "hyperliquid-outcomes";
         PublicPmSource: {
             id: components["schemas"]["PublicPmSourceSlug"];
             name: string;
@@ -2741,18 +2742,20 @@ export interface components {
             /** @description Optional source-data truth flag. `true` means a supported source observation validated a usable observed price, including numeric 0; `false` is emitted only for the Rothera explicit writer-null marker and means no usable observed price input. Omitted means unknown, legacy, or unsupported source data. This flag does not claim live pricing, liquidity, or tradability. */
             hasObservedPrice?: boolean;
             /**
-             * @description Polymarket and Kalshi open outcomes only: what `probability` is.
-             *     `unquoted` means never traded and no usable book, so `probability`
-             *     is not a price (a Polymarket wide-book midpoint such as 48 on a
-             *     3/93 book, or a stored 0 on Kalshi). `book_mid` is the order-book
-             *     midpoint (Polymarket: a spread of 10 points or less; Kalshi: the
-             *     venue's quote midpoint). `last_trade` is the last traded price
-             *     (Polymarket uses it when the book is wider than 10 points). Absent
-             *     on other venues, on settled outcomes and on responses served before
-             *     2026-09-29. Like `hasObservedPrice`, it is not an execution quote;
-             *     use the quote endpoint for tradability. A plain string, so a basis
-             *     added later cannot break older clients: treat an unknown value as
-             *     unknown.
+             * @description Polymarket, Kalshi and Gemini open outcomes only: what
+             *     `probability` is. `unquoted` means never traded and no usable book,
+             *     so `probability` is not a price (a Polymarket wide-book midpoint
+             *     such as 48 on a 3/93 book, or a stored 0 on Kalshi). `book_mid` is
+             *     the order-book midpoint (Polymarket and Gemini: a spread of 10
+             *     points or less; Kalshi: the venue's quote midpoint). `last_trade`
+             *     is the last traded price (Polymarket and Gemini use it when the
+             *     book is wider than 10 points). Absent when the number is only an
+             *     estimate from a wide book, on other venues, on settled outcomes and
+             *     on responses from an older server (before 2026-09-29; Gemini
+             *     outcomes carry it since contract 1.13.0). Like `hasObservedPrice`,
+             *     it is not an execution quote; use the quote endpoint for
+             *     tradability. A plain string, so a basis added later cannot break
+             *     older clients: treat an unknown value as unknown.
              */
             priceBasis?: string;
             /** @description Optional bounded provenance for the stored outcome price. Null means the supported source marker was unavailable or explicitly null; it does not prove that the outcome has no price. Timestamps describe source evidence, not current freshness or executable liquidity. */
@@ -3565,7 +3568,8 @@ export interface components {
              *     `pairing`, `bothSidesTraded` and `evidencedSharedOutcomeCount`
              *     fields as event detail `crossSourceMatches`. With the evidence
              *     rule on, a pair counts toward the cluster's `maxOverallGap` only
-             *     when one of its shared rows has `bothSidesTraded: true`.
+             *     when one of its shared rows has `bothSidesTraded: true`, and never
+             *     when its summary carries `gapWithheld`.
              */
             data: ({
                 comparisons?: ({
@@ -3624,6 +3628,20 @@ export interface components {
             comparableBooks?: boolean;
             /** @description Shared rows whose two legs both show trading (`bothSidesTraded` true). Present while the server's trading-evidence rule is on. */
             evidencedSharedOutcomeCount?: number;
+            /**
+             * @description Present only when the server shows no gap between the two events.
+             *     `game_started`: the game is on, and the two prices were read
+             *     minutes apart. `different_measure`: the venues settle on different
+             *     readings of the same thing, such as the highest hourly airport
+             *     temperature against the highest of the day. The outcome rows stay
+             *     listed and shared, but none of them sets the `maxSharedOutcome*`
+             *     headline, so `maxSharedOutcomeDeltaPoints` is 0 without meaning
+             *     that the prices agree. A plain string, so a reason added later
+             *     cannot break older clients: treat an unknown value as withheld for
+             *     a reason you do not know.
+             * @example game_started
+             */
+            gapWithheld?: string;
         } & {
             [key: string]: unknown;
         };
@@ -7605,7 +7623,7 @@ export interface components {
             venueCount: number;
         };
         PublicTradfiReferenceVenueQuote: {
-            /** @description `binance`, `bybit` or `gate`. */
+            /** @description `binance`, `bybit`, `gate` or `bitget`. */
             venue: string;
             symbol: string;
             /** @description The venue's own instrument label. */

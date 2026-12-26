@@ -29,6 +29,16 @@ class PublicPmComparisonSummary:
         comparable_books (bool | Unset):
         evidenced_shared_outcome_count (int | Unset): Shared rows whose two legs both show trading (`bothSidesTraded`
             true). Present while the server's trading-evidence rule is on.
+        gap_withheld (str | Unset): Present only when the server shows no gap between the two events.
+            `game_started`: the game is on, and the two prices were read
+            minutes apart. `different_measure`: the venues settle on different
+            readings of the same thing, such as the highest hourly airport
+            temperature against the highest of the day. The outcome rows stay
+            listed and shared, but none of them sets the `maxSharedOutcome*`
+            headline, so `maxSharedOutcomeDeltaPoints` is 0 without meaning
+            that the prices agree. A plain string, so a reason added later
+            cannot break older clients: treat an unknown value as withheld for
+            a reason you do not know.
     """
 
     overall_delta_points: float | Unset = UNSET
@@ -42,6 +52,7 @@ class PublicPmComparisonSummary:
     book_structure_b: str | Unset = UNSET
     comparable_books: bool | Unset = UNSET
     evidenced_shared_outcome_count: int | Unset = UNSET
+    gap_withheld: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -75,6 +86,8 @@ class PublicPmComparisonSummary:
 
         evidenced_shared_outcome_count = self.evidenced_shared_outcome_count
 
+        gap_withheld = self.gap_withheld
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -100,6 +113,8 @@ class PublicPmComparisonSummary:
             field_dict["comparableBooks"] = comparable_books
         if evidenced_shared_outcome_count is not UNSET:
             field_dict["evidencedSharedOutcomeCount"] = evidenced_shared_outcome_count
+        if gap_withheld is not UNSET:
+            field_dict["gapWithheld"] = gap_withheld
 
         return field_dict
 
@@ -142,6 +157,8 @@ class PublicPmComparisonSummary:
 
         evidenced_shared_outcome_count = d.pop("evidencedSharedOutcomeCount", UNSET)
 
+        gap_withheld = d.pop("gapWithheld", UNSET)
+
         public_pm_comparison_summary = cls(
             overall_delta_points=overall_delta_points,
             max_outcome_delta_points=max_outcome_delta_points,
@@ -154,6 +171,7 @@ class PublicPmComparisonSummary:
             book_structure_b=book_structure_b,
             comparable_books=comparable_books,
             evidenced_shared_outcome_count=evidenced_shared_outcome_count,
+            gap_withheld=gap_withheld,
         )
 
         public_pm_comparison_summary.additional_properties = d

@@ -85,7 +85,7 @@ def sync_detailed(
 ) -> Response[Error | PublicPmOverviewResponse]:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
@@ -128,7 +128,7 @@ def sync(
 ) -> Error | PublicPmOverviewResponse | None:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
@@ -166,7 +166,7 @@ async def asyncio_detailed(
 ) -> Response[Error | PublicPmOverviewResponse]:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
@@ -207,7 +207,7 @@ async def asyncio(
 ) -> Error | PublicPmOverviewResponse | None:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
