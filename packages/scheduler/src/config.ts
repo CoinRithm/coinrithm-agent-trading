@@ -62,6 +62,7 @@ export interface Config {
   // trial alone never changes a BYO agent's transport.
   // Rollback: unset or SCHEDULER_CUSTOMER_SUPER_JSON_CONTENT_BYO_ENABLED=false.
   customerByoSuperJsonContentEnabled: boolean;
+  ownBackupEnabled?: boolean;
   // Shared hosted router only: Nemotron Super reached as a FALLBACK (the
   // agent's configured model is not Super) asks for JSON content. As the
   // second and last attempt it cannot use the same-model content retry.
@@ -322,6 +323,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       "SCHEDULER_CUSTOMER_SUPER_JSON_CONTENT_BYO_ENABLED",
       false,
     ),
+    ownBackupEnabled: boolEnv(env, "AGENT_BYO_BACKUP_ENABLED", false),
     pmPaperV2Houses: readPmHousePolicies(env.SCHEDULER_PM_PAPER_V2_HOUSES_JSON),
     compactPromptTablesEnabled: boolEnv(
       env,

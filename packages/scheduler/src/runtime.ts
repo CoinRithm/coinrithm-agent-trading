@@ -22,6 +22,7 @@ import {
   type DecisionInputRecord,
 } from "@coinrithm/mcp-trading/engine";
 import { decrypt } from "./crypto.js";
+import { withOwnBackup } from "./ownBackup.js";
 import {
   type AgentRow,
   loadStateJson,
@@ -1300,7 +1301,9 @@ export async function runAgentOnce(
     const state = hydrateState(stateRaw, makeRunId(spec));
     deps = {
       client,
-      provider,
+      provider: withOwnBackup(pool, runAgent, config, provider, () =>
+        usesCustomerByoSuperJsonContent(runAgent, config),
+      ),
       spec,
       mergedProse: agent.prose,
       state,

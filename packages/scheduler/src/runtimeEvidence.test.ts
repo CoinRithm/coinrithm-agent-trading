@@ -135,6 +135,70 @@ describe("hosted private input evidence integration", () => {
     vi.unstubAllGlobals();
   });
 
+  it("persists one cycle naming the answering owner route without credentials", async () => {
+    const db = database();
+    const agent = {
+      ...fixtureAgent(),
+      ownerUserId: 19,
+      isHouse: false,
+      brainKeyEnc: encrypt("test-own-first", testKey),
+    };
+    const revision = "09b2669f-58fd-4860-aef2-26259c85efc9";
+    const encrypted = encrypt(
+      JSON.stringify({
+        kind: "backup-v1",
+        agentId: agent.id,
+        userId: 19,
+        revision,
+        route: {
+          provider: "openai",
+          model: "second-model",
+          baseUrl: null,
+          key: "test-own-second",
+        },
+      }),
+      testKey,
+    );
+    const pool = {
+      ...db.pool,
+      query: (q: { text: string } | string, ...args: unknown[]) =>
+        typeof q !== "string" && q.text.includes("agent_backup_routes")
+          ? Promise.resolve({ rows: [{ revision, encrypted }] })
+          : Reflect.apply(db.query, db.pool, [q, ...args]),
+    } as unknown as Pool;
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response("test-own-first", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { content: '{"decision":"skip","actions":[]}' },
+              },
+            ],
+          }),
+        ),
+      );
+    await runAgentOnce(pool, agent, { ...config, ownBackupEnabled: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(db.inserts()).toHaveLength(1);
+    const params = db.inserts()[0]![1] as unknown[];
+    expect(params.slice(21, 24)).toEqual([
+      "openai",
+      "second-model",
+      "provider_fallback",
+    ]);
+    expect(JSON.parse(String(params[24]))).toMatchObject([
+      { model: "test-model", outcome: "failed", status: 503 },
+      { model: "second-model", outcome: "success" },
+    ]);
+    expect(params[16]).toBe("skip");
+    expect(JSON.stringify(params)).not.toMatch(
+      /test-own-first|test-own-second|fake-provider-key/,
+    );
+  });
+
   it.each([
     ["request_budget"],
     ["token_budget"],
