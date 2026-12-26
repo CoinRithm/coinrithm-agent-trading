@@ -190,6 +190,48 @@ test("no control reuse, no substitution, deterministic paired day intervals", as
   assert.equal(r.all.descriptivePairedDayInterval95.length, 2);
   assert.deepEqual(r, await evaluate(rows.reverse(), bars.reverse(), cfg));
 });
+test("a profitable matched subset cannot hide an unmatched losing entry", async () => {
+  const [rows, bars] = fixture();
+  const original = await evaluate(rows, bars, cfg);
+  const r = await evaluate([...rows, cycle(2)], [...bars, ...tape(2, -3)], cfg);
+  assert.deepEqual(r.all, original.all);
+  assert.equal(r.all.meanBps.net, 80.91);
+  const c = r.entryCoverage;
+  assert.equal(c.eligible, 2);
+  assert.equal(c.scored.entries, 2);
+  assert.equal(c.scored.entryUtcDays, 2);
+  assert.equal(c.scored.meanBps.net, -118.91);
+  assert.equal(c.outsidePairs.entries, 1);
+  assert.equal(c.outsidePairs.meanBps.net, -318.73);
+  assert.deepEqual(c.outsideReasons, { no_matched_skip: 1 });
+  assert.deepEqual(c, r.byRosterSlot[0].entryCoverage);
+  assert.equal(r.byRosterSlot[1].entryCoverage.scored.meanBps.net, null);
+});
+test("missing own outcomes stay unknown and lost controls never erase valid returns", async () => {
+  const [rows, bars] = fixture();
+  bars.pop();
+  const r = await evaluate(rows, bars, cfg);
+  assert.equal(r.all.pairs, 0);
+  assert.equal(r.all.meanBps.delta, null);
+  assert.equal(r.entryCoverage.scored.meanBps.net, 80.91);
+  assert.deepEqual(r.entryCoverage.outsideReasons, {
+    control_incomplete_path: 1,
+  });
+  bars[75].fundingBps = null;
+  const lost = await evaluate(
+    [...rows, { ...cycle(3), agent: 102 }],
+    bars,
+    cfg,
+  );
+  assert.deepEqual(lost.entryCoverage.unavailable, {
+    missing_funding: 1,
+    incomplete_path: 1,
+  });
+  assert.equal(lost.entryCoverage.eligible, 2);
+  assert.equal(lost.entryCoverage.scored.entries, 0);
+  assert.equal(lost.entryCoverage.outsidePairs.meanBps.net, null);
+  assert.deepEqual(lost.entryCoverage.outsideReasons, {});
+});
 test("real CLI with synthetic files writes aggregates only and cannot echo malformed input", async () => {
   const fs = await import("node:fs/promises"),
     os = await import("node:os"),
@@ -264,6 +306,23 @@ test("hourly timing compares direction at the next open without claiming net ret
   assert.equal(r.long.meanBps.gross, null);
   assert.doesNotMatch(JSON.stringify(r), /net|fees|funding|slippage|spread/i);
   assert.deepEqual(r, await evaluate(rows.reverse(), bars.reverse(), hourly));
+});
+test("directional coverage does not require a matching history or reopen the holdout", async () => {
+  const [rows, bars] = hours();
+  bars.shift();
+  const r = await evaluate(
+    [...rows, cycle(15), { ...cycle(6), failed: true }],
+    bars,
+    { ...hourly, horizonMinutes: 13 * 60 },
+  );
+  assert.equal(r.exclusions.purged_boundary, 1);
+  assert.equal(r.entryCoverage.eligible, 1);
+  assert.deepEqual(r.entryCoverage.unavailable, { incomplete_path: 1 });
+  const h = await evaluate(rows, bars, hourly);
+  assert.equal(h.all.pairs, 0);
+  assert.equal(h.entryCoverage.outsidePairs.meanBps.gross, 200);
+  assert.deepEqual(h.entryCoverage.outsideReasons, { open_no_prior_path: 1 });
+  assert.doesNotMatch(JSON.stringify(h), /net|fees|funding|slippage|spread/i);
 });
 test("hourly direction rejects costs, invalid horizons, mixed markets and holdout bars", async () => {
   for (const patch of [

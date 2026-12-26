@@ -41,6 +41,44 @@ function random(seed) {
     return Math.floor((state * n) / 4294967296);
   };
 }
+// A matched subset can select on profitability. Keep the unpaired returns
+// separate from timing deltas, and never estimate a missing control.
+function entryCoverage(rows, hourly) {
+  const unavailable = {},
+    outsideReasons = {},
+    scored = [],
+    outside = [];
+  for (const r of rows) {
+    if (typeof r.result === "string") {
+      count(unavailable, r.result);
+      continue;
+    }
+    scored.push(r);
+    if (r.reason) {
+      count(outsideReasons, r.reason);
+      outside.push(r);
+    }
+  }
+  function describe(items) {
+    const meanBps = {};
+    for (const key of hourly
+      ? ["gross", "longGross", "vsLongGross"]
+      : ["gross", "net", "longNet", "vsLong", "doubleFrictionNet"])
+      meanBps[key] = round(average(items.map((r) => r.result[key])));
+    return {
+      entries: items.length,
+      entryUtcDays: new Set(items.map((r) => Math.floor(r.t / day))).size,
+      meanBps,
+    };
+  }
+  return {
+    eligible: rows.length,
+    unavailable,
+    scored: describe(scored),
+    outsidePairs: describe(outside),
+    outsideReasons,
+  };
+}
 function summary(pairs, hourly) {
   const byDay = new Map();
   for (const p of pairs) {
@@ -400,6 +438,8 @@ export async function evaluate(cycles, bars, cfg) {
   }
   const controls = new Map(),
     entries = [],
+    unmatched = [],
+    outcomes = [],
     pairs = [],
     used = new Set();
   records.sort(
@@ -412,6 +452,7 @@ export async function evaluate(cycles, bars, cfg) {
     const vol = volatility(tapes.get(r.coin), r.observed, hourly);
     if (vol === null) {
       reject(r.side ? "open_no_prior_path" : "skip_no_prior_path");
+      if (r.side) unmatched.push({ r, reason: "open_no_prior_path" });
       continue;
     }
     const bucket = JSON.stringify([
@@ -442,6 +483,7 @@ export async function evaluate(cycles, bars, cfg) {
     );
     if (!candidates.length) {
       reject("no_matched_skip");
+      unmatched.push({ r, reason: "no_matched_skip" });
       continue;
     }
     const control = candidates[pick(candidates.length)];
@@ -450,6 +492,12 @@ export async function evaluate(cycles, bars, cfg) {
     const tape = tapes.get(r.coin),
       a = measure(tape, r, r.side, cfg),
       b = measure(tape, control, r.side, cfg);
+    outcomes.push({
+      t: r.entry,
+      agent: r.agent,
+      result: a,
+      reason: typeof b === "string" ? "control_" + b : null,
+    });
     if (typeof a === "string" || typeof b === "string") {
       if (typeof a === "string") reject("entry_" + a);
       if (typeof b === "string") reject("control_" + b);
@@ -466,6 +514,14 @@ export async function evaluate(cycles, bars, cfg) {
         : { controlNet: b.net, delta: a.net - b.net }),
     });
   }
+  // Measure the rest only after all seeded selections have been made.
+  for (const { r, reason } of unmatched)
+    outcomes.push({
+      t: r.entry,
+      agent: r.agent,
+      result: measure(tapes.get(r.coin) ?? new Map(), r, r.side, cfg),
+      reason,
+    });
   return {
     method: hourly ? "house-hourly-direction-v1" : "house-entry-timing-v1",
     partition: "tune",
@@ -483,13 +539,18 @@ export async function evaluate(cycles, bars, cfg) {
     },
     stats,
     exclusions,
+    entryCoverage: entryCoverage(outcomes, hourly),
     all: summary(pairs, hourly),
-    byRosterSlot: agents.map((agent) =>
-      summary(
+    byRosterSlot: agents.map((agent) => ({
+      ...summary(
         pairs.filter((p) => p.agent === agent),
         hourly,
       ),
-    ),
+      entryCoverage: entryCoverage(
+        outcomes.filter((r) => r.agent === agent),
+        hourly,
+      ),
+    })),
     long: summary(
       pairs.filter((x) => x.side === 1),
       hourly,

@@ -8,6 +8,15 @@ Use the approved private server only. Verify each of the five house agent IDs an
 
 Freeze an exclusive UTC midnight end and a training start before reading outcomes. The newest seven days before end stay sealed. The SQL and evaluator both enforce that boundary. Only an authorized operator should run entry-cycles.sql against the verified scheduler database in read-only mode. Supply psql variables roster (a JSON array of five objects with integer id and owner), start and end (UTC). Use -X -qAt -v ON_ERROR_STOP=1 and a private output file. Reject incomplete exports and empty results. Never send input rows in chat. Inspect aggregate coverage first.
 
+## Check what the matched sample leaves out
+
+Read `entryCoverage` first, both overall and for each roster slot. The existing `all` result describes only complete matched pairs. An entry can have a measured loss even when no comparable skip exists. A positive matched result can therefore coexist with losses across the broader sample.
+
+- `eligible` counts fresh executed opens with a validated decision, asset, watch price and time window after the cohort and holdout checks. Earlier exclusions still apply.
+- `scored` includes every eligible entry with a measurable outcome. `unavailable` counts missing own outcomes by reason. These counts sum to `eligible`. Missing outcomes never count as zero returns.
+- `outsidePairs` isolates measured outcomes excluded from the paired comparison. `outsideReasons` distinguishes missing prior history, no suitable skip and unusable control paths. Its counts sum to `outsidePairs.entries`. Together, `all.pairs` and `entryCoverage.outsidePairs.entries` sum to `entryCoverage.scored.entries`. Within a roster slot, use that slot's `pairs` instead of `all.pairs`.
+- Use only matched pairs for differences against skipped decisions. Compare their entry returns with the broader scored sample before drawing conclusions. Disagreement can signal selection effects. The hourly mode measures gross direction only. Neither mode estimates account performance.
+
 ## Separate constrained skips
 
 Run both comparisons on the same export with the same horizon and seed. The default cohort, "all", includes decisions where the agent may have had no capacity. In a second run add `"cohort":"flat-start"` to the JSON options to restrict both sides to enabled agents with positive available cash, no existing futures positions, at most one action and a verified remaining or unlimited daily risk allowance on the same UTC day. Report the exclusions and pair counts alongside the default result, even if this leaves zero pairs.
