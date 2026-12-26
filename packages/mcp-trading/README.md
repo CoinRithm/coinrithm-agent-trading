@@ -16,7 +16,7 @@ order books, and resolved, expiring and surprise markets. Availability and fresh
 vary by source; inspect the returned source-health and observation metadata.
 The catalog covers 13 venues: Polymarket, Kalshi, Smarkets, Limitless, Manifold,
 Metaculus, PredictIt, Rothera, Futuur, Myriad, ForecastEx, Gemini and
-Hyperliquid Outcomes.
+Hyperliquid.
 Point an MCP client that supports Streamable HTTP at the hosted
 endpoint `https://mcp.coinrithm.com/mcp` and call them anonymously — the API
 key is needed for account and trading tools. `instrument_markets` (strike
@@ -307,7 +307,7 @@ carrying the `universe_scan` capability.
 The seventeen `pm_data_*` tools wrap CoinRithm's free public cross-venue dataset
 (all 13 venues: Polymarket, Kalshi, Smarkets, Limitless, Manifold,
 Metaculus, PredictIt, Rothera, Futuur, Myriad, ForecastEx, Gemini,
-Hyperliquid Outcomes). They require no API key, never attach yours, and
+Hyperliquid). They require no API key, never attach yours, and
 are research surfaces: `pm_data_events` list rows carry `referenceProbability`
 (a size-weighted cross-venue consensus on matched questions, weighted by
 open interest or else liquidity); `pm_data_event`

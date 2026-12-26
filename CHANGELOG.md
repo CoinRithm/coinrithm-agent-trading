@@ -28,7 +28,7 @@ agents keep their prompt until their owner accepts the change
 stay at their 1.11.0 releases; the regenerated sources here are unreleased.
 
 - `PublicPmSourceSlug` gains `hyperliquid-outcomes`, the 13th venue
-  (Hyperliquid Outcomes, public on the API since 25 December). The published
+  (Hyperliquid, public on the API since 25 December). The published
   Python SDK 1.10.0 raises `ValueError` on a row of this venue; the
   regenerated source reads it.
 - The summary of a cross-venue comparison may carry `gapWithheld`: the reason

@@ -2917,7 +2917,7 @@ export function registerTools(
         "closed market counts, total volume, 24h volume, and liquidity " +
         "aggregated across all 13 venues (Polymarket, Kalshi, Rothera, " +
         "Limitless, Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, " +
-        "ForecastEx, Gemini, Hyperliquid Outcomes), plus market " +
+        "ForecastEx, Gemini, Hyperliquid), plus market " +
         "highlights in a compact discovery shape. Use pm_data_event for full " +
         "event evidence. Freshness is SOURCE-AWARE — each venue ingests " +
         "independently; per-venue health (freshness tier, lag, stale reason) " +
@@ -2999,7 +2999,7 @@ export function registerTools(
         "Free public search over prediction-market events across ALL 13 " +
         "venues (Polymarket, Kalshi, Rothera, Limitless, Smarkets, " +
         "Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx, Gemini, " +
-        "Hyperliquid Outcomes) — broader than discover_pm_markets, which is " +
+        "Hyperliquid) — broader than discover_pm_markets, which is " +
         "scoped to the paper-tradeable venues. Returns titles, probabilities, " +
         "volume/liquidity, status, and source per event, plus " +
         "up to five outcomes, with current outcomes ahead of terminal result " +

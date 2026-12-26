@@ -718,7 +718,7 @@ export interface paths {
          * Search events across all prediction-market venues
          * @description Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
          *     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
-         *     Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+         *     Gemini and Hyperliquid (slug `hyperliquid-outcomes`). Results
          *     remain visible when quality-blocked; inspect `quality` and
          *     `decisionSupport` before using a row for a decision. This
          *     research endpoint is broader than the authenticated paper-trading

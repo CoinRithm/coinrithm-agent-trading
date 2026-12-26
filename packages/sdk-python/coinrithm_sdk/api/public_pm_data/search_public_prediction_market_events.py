@@ -158,7 +158,7 @@ def sync_detailed(
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
-    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    Gemini and Hyperliquid (slug `hyperliquid-outcomes`). Results
     remain visible when quality-blocked; inspect `quality` and
     `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
@@ -252,7 +252,7 @@ def sync(
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
-    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    Gemini and Hyperliquid (slug `hyperliquid-outcomes`). Results
     remain visible when quality-blocked; inspect `quality` and
     `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
@@ -341,7 +341,7 @@ async def asyncio_detailed(
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
-    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    Gemini and Hyperliquid (slug `hyperliquid-outcomes`). Results
     remain visible when quality-blocked; inspect `quality` and
     `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
@@ -433,7 +433,7 @@ async def asyncio(
 
      Keyless event search across Polymarket, Kalshi, Rothera, Limitless,
     Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx,
-    Gemini and Hyperliquid Outcomes (slug `hyperliquid-outcomes`). Results
+    Gemini and Hyperliquid (slug `hyperliquid-outcomes`). Results
     remain visible when quality-blocked; inspect `quality` and
     `decisionSupport` before using a row for a decision. This
     research endpoint is broader than the authenticated paper-trading
