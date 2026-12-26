@@ -33,6 +33,9 @@ stay at their 1.11.0 releases; the regenerated sources here are unreleased.
   regenerated source reads it.
 - The summary of a cross-venue comparison may carry `gapWithheld`: the reason
   why the server shows no gap for a pair (`game_started`, `different_measure`).
+- The prediction-market overview gains `lastDay`: the volume of the last
+  complete UTC day with finished markets included, by venue, with its date.
+  `stats.volume24h` keeps its meaning, markets that are still open.
 - `priceBasis` covers open Gemini outcomes too.
 - TradFi references name Bitget, the fourth venue behind a reference price
   (2 to 4 venues, since 16 October).

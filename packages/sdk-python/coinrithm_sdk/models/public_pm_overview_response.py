@@ -6,7 +6,10 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
+    from ..models.public_pm_overview_last_day_type_0 import PublicPmOverviewLastDayType0
     from ..models.public_pm_overview_response_by_category_item import PublicPmOverviewResponseByCategoryItem
     from ..models.public_pm_overview_response_by_source_item import PublicPmOverviewResponseBySourceItem
     from ..models.public_pm_overview_response_categories_item_type_1 import PublicPmOverviewResponseCategoriesItemType1
@@ -27,6 +30,10 @@ class PublicPmOverviewResponse:
         by_source (list[PublicPmOverviewResponseBySourceItem]):
         by_category (list[PublicPmOverviewResponseByCategoryItem]):
         updated_at (datetime.datetime):
+        last_day (None | PublicPmOverviewLastDayType0 | Unset): Volume of the last complete UTC day on real-money
+            venues, markets that have since closed included, in the requested currency. The same day for every `status`;
+            `source` narrows it to one venue. Null or absent while the daily series is not available: then no figure for a
+            whole day exists, and `stats.volume24h` (open markets only) does not replace it.
     """
 
     stats: PublicPmOverviewResponseStats
@@ -35,8 +42,10 @@ class PublicPmOverviewResponse:
     by_source: list[PublicPmOverviewResponseBySourceItem]
     by_category: list[PublicPmOverviewResponseByCategoryItem]
     updated_at: datetime.datetime
+    last_day: None | PublicPmOverviewLastDayType0 | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.public_pm_overview_last_day_type_0 import PublicPmOverviewLastDayType0
         from ..models.public_pm_overview_response_categories_item_type_1 import (
             PublicPmOverviewResponseCategoriesItemType1,
         )
@@ -66,6 +75,14 @@ class PublicPmOverviewResponse:
 
         updated_at = self.updated_at.isoformat()
 
+        last_day: dict[str, Any] | None | Unset
+        if isinstance(self.last_day, Unset):
+            last_day = UNSET
+        elif isinstance(self.last_day, PublicPmOverviewLastDayType0):
+            last_day = self.last_day.to_dict()
+        else:
+            last_day = self.last_day
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -78,11 +95,14 @@ class PublicPmOverviewResponse:
                 "updatedAt": updated_at,
             }
         )
+        if last_day is not UNSET:
+            field_dict["lastDay"] = last_day
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.public_pm_overview_last_day_type_0 import PublicPmOverviewLastDayType0
         from ..models.public_pm_overview_response_by_category_item import PublicPmOverviewResponseByCategoryItem
         from ..models.public_pm_overview_response_by_source_item import PublicPmOverviewResponseBySourceItem
         from ..models.public_pm_overview_response_categories_item_type_1 import (
@@ -131,6 +151,23 @@ class PublicPmOverviewResponse:
 
         updated_at = datetime.datetime.fromisoformat(d.pop("updatedAt").replace("Z", "+00:00"))
 
+        def _parse_last_day(data: object) -> None | PublicPmOverviewLastDayType0 | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_public_pm_overview_last_day_type_0 = PublicPmOverviewLastDayType0.from_dict(data)
+
+                return componentsschemas_public_pm_overview_last_day_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | PublicPmOverviewLastDayType0 | Unset, data)
+
+        last_day = _parse_last_day(d.pop("lastDay", UNSET))
+
         public_pm_overview_response = cls(
             stats=stats,
             highlights=highlights,
@@ -138,6 +175,7 @@ class PublicPmOverviewResponse:
             by_source=by_source,
             by_category=by_category,
             updated_at=updated_at,
+            last_day=last_day,
         )
 
         return public_pm_overview_response

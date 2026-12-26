@@ -576,6 +576,8 @@ from .public_pm_outcome_source_observation_type_0 import PublicPmOutcomeSourceOb
 from .public_pm_outcome_source_observation_type_0_basis import PublicPmOutcomeSourceObservationType0Basis
 from .public_pm_outcome_source_observation_type_0_provider import PublicPmOutcomeSourceObservationType0Provider
 from .public_pm_outcome_venue_terms import PublicPmOutcomeVenueTerms
+from .public_pm_overview_last_day_source import PublicPmOverviewLastDaySource
+from .public_pm_overview_last_day_type_0 import PublicPmOverviewLastDayType0
 from .public_pm_overview_response import PublicPmOverviewResponse
 from .public_pm_overview_response_by_category_item import PublicPmOverviewResponseByCategoryItem
 from .public_pm_overview_response_by_source_item import PublicPmOverviewResponseBySourceItem
@@ -1256,6 +1258,8 @@ __all__ = (
     "PublicPmOutcomeSourceObservationType0Basis",
     "PublicPmOutcomeSourceObservationType0Provider",
     "PublicPmOutcomeVenueTerms",
+    "PublicPmOverviewLastDaySource",
+    "PublicPmOverviewLastDayType0",
     "PublicPmOverviewResponse",
     "PublicPmOverviewResponseByCategoryItem",
     "PublicPmOverviewResponseBySourceItem",

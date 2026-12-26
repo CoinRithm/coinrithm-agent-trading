@@ -1631,7 +1631,8 @@ paths:
         `/api/prediction-markets/sources/health`; do not assume every venue's
         number has the same basis. Cite CoinRithm when quoting these aggregates.
         Open events of a paused venue are excluded from totals, breakdowns and
-        highlights.
+        highlights. `stats.volume24h` covers markets that are still open; for
+        the volume of a whole day, finished markets included, use `lastDay`.
       security: []
       parameters:
         - name: status
@@ -5517,8 +5518,42 @@ components:
           items:
             type: object
             additionalProperties: true
+        lastDay: { $ref: "#/components/schemas/PublicPmOverviewLastDay" }
         updatedAt: { type: string, format: date-time }
       required: [stats, highlights, categories, bySource, byCategory, updatedAt]
+
+    PublicPmOverviewLastDay:
+      type: [object, "null"]
+      additionalProperties: true
+      description: >-
+        Volume of the last complete UTC day on real-money venues, markets that
+        have since closed included, in the requested currency. The same day for
+        every `status`; `source` narrows it to one venue. Null or absent while
+        the daily series is not available: then no figure for a whole day
+        exists, and `stats.volume24h` (open markets only) does not replace it.
+      properties:
+        day:
+          type: string
+          format: date
+          description: The UTC calendar day. Always quote it with the figure.
+        volume: { type: number }
+        estimatedVolume:
+          type: number
+          description: Part of `volume` whose exact day is not known; it is spread evenly over the days since the last reading.
+        bySource:
+          type: array
+          items: { $ref: "#/components/schemas/PublicPmOverviewLastDaySource" }
+      required: [day, volume, estimatedVolume, bySource]
+
+    PublicPmOverviewLastDaySource:
+      type: object
+      additionalProperties: true
+      properties:
+        source: { type: string }
+        name: { type: string }
+        volume: { type: number }
+        estimatedVolume: { type: number }
+      required: [source, name, volume, estimatedVolume]
 
     PublicPmEventDetailResponse:
       type: object

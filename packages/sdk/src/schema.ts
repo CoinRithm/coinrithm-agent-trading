@@ -696,7 +696,8 @@ export interface paths {
          *     `/api/prediction-markets/sources/health`; do not assume every venue's
          *     number has the same basis. Cite CoinRithm when quoting these aggregates.
          *     Open events of a paused venue are excluded from totals, breakdowns and
-         *     highlights.
+         *     highlights. `stats.volume24h` covers markets that are still open; for
+         *     the volume of a whole day, finished markets included, use `lastDay`.
          */
         get: operations["getPublicPredictionMarketOverview"];
         put?: never;
@@ -3162,8 +3163,31 @@ export interface components {
             byCategory: {
                 [key: string]: unknown;
             }[];
+            lastDay?: components["schemas"]["PublicPmOverviewLastDay"];
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description Volume of the last complete UTC day on real-money venues, markets that have since closed included, in the requested currency. The same day for every `status`; `source` narrows it to one venue. Null or absent while the daily series is not available: then no figure for a whole day exists, and `stats.volume24h` (open markets only) does not replace it. */
+        PublicPmOverviewLastDay: ({
+            /**
+             * Format: date
+             * @description The UTC calendar day. Always quote it with the figure.
+             */
+            day: string;
+            volume: number;
+            /** @description Part of `volume` whose exact day is not known; it is spread evenly over the days since the last reading. */
+            estimatedVolume: number;
+            bySource: components["schemas"]["PublicPmOverviewLastDaySource"][];
+        } & {
+            [key: string]: unknown;
+        }) | null;
+        PublicPmOverviewLastDaySource: {
+            source: string;
+            name: string;
+            volume: number;
+            estimatedVolume: number;
+        } & {
+            [key: string]: unknown;
         };
         PublicPmEventDetailResponse: {
             event: components["schemas"]["PublicPmEvent"];

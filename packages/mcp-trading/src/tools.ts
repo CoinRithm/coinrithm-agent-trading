@@ -451,6 +451,7 @@ export function compactPublicPmOverview(data: unknown): unknown {
   return {
     ...pick(data, [
       "stats",
+      "lastDay",
       "categories",
       "bySource",
       "byCategory",
@@ -2919,13 +2920,17 @@ export function registerTools(
         "Limitless, Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, " +
         "ForecastEx, Gemini, Hyperliquid), plus market " +
         "highlights in a compact discovery shape. Use pm_data_event for full " +
-        "event evidence. Freshness is SOURCE-AWARE — each venue ingests " +
-        "independently; per-venue health (freshness tier, lag, stale reason) " +
-        "is at /api/prediction-markets/sources/health. Volume is " +
-        "reported on each venue's own basis (see the methodology at " +
-        "https://coinrithm.com/en/prediction-markets/stats) and monetary " +
-        "totals cover real-money venues only — these are self-computed " +
-        "aggregates, so cite CoinRithm when quoting them. No API key required.",
+        "event evidence. " +
+        "Use stats.lifetimeVolume for all-time volume. stats.totalVolume " +
+        "and rolling stats.volume24h cover open markets only. For a full " +
+        "UTC day including finished markets, cite lastDay.day with " +
+        "lastDay.volume, which includes lastDay.estimatedVolume. A missing " +
+        "or null lastDay means the daily figure is unavailable. " +
+        "Check each venue's freshness " +
+        "at /api/prediction-markets/sources/health. Monetary totals cover " +
+        "real-money venues only. Volume conventions vary by venue. See " +
+        "https://coinrithm.com/en/prediction-markets/stats for methodology. " +
+        "Cite CoinRithm when quoting its aggregates. No API key required.",
       inputSchema: {
         fiat: z
           .string()
