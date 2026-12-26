@@ -313,3 +313,52 @@ test("hourly latency rolls forward at the exact boundary and purges the first hi
   });
   assert.equal(purged.exclusions.purged_boundary, 1);
 });
+
+test("flat-start comparison rejects constrained skips, missing evidence and mixed-action cycles", async () => {
+  for (const [data, config] of [
+    [fixture, cfg],
+    [hours, hourly],
+  ]) {
+    const [rows, bars] = data();
+    const settings = { ...config, cohort: "flat-start" };
+    assert.equal(
+      (await evaluate(rows, bars, settings)).exclusions.unverified_capacity,
+      2,
+    );
+    for (const r of rows)
+      Object.assign(r, {
+        cashPositive: true,
+        flat: true,
+        riskAvailable: true,
+        enabled: true,
+        budgetDay: r.asOf.slice(0, 10),
+      });
+    const clean = await evaluate(rows, bars, settings);
+    assert.equal(clean.stats.flatStartCycles, 2);
+    assert.equal(clean.all.pairs, 1);
+    for (const [change, code] of [
+      [{ enabled: false }, "disabled"],
+      [{ cashPositive: false }, "no_cash"],
+      [{ flat: false }, "already_in_market"],
+      [{ flat: null }, "unverified_capacity"],
+      [{ riskAvailable: false }, "daily_cap"],
+      [{ budgetDay: "2000-01-01" }, "unverified_capacity"],
+    ]) {
+      for (const index of [0, 1]) {
+        const sample = rows.map((r, i) =>
+          i === index ? { ...r, ...change } : r,
+        );
+        const result = await evaluate(sample, bars, settings);
+        assert.equal(result.exclusions[code], 1);
+        assert.equal(result.all.pairs, 0);
+        assert.equal((await evaluate(sample, bars, config)).all.pairs, 1);
+      }
+    }
+    rows[0].actions.push({ kind: "futures_close" });
+    assert.equal(
+      (await evaluate(rows, bars, settings)).exclusions.multiple_actions,
+      1,
+    );
+    await assert.rejects(evaluate(rows, bars, { ...settings, cohort: "flat" }));
+  }
+});

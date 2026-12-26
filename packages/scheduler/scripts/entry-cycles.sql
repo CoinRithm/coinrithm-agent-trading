@@ -40,6 +40,26 @@ SELECT jsonb_build_object(
  'asOf',d#>'{account,asOf}','config',d->'configFingerprint','route',route_id,
  'phase',d->'phase','outcome',d->'outcome',
  'decision',decision,'failed',model_failed,'called',llm_call_made,
+ -- Eligibility flags only. Never return amounts, positions or guard history.
+ 'enabled',d#>'{guardState,disabled}'='false'::jsonb,
+ 'cashPositive',CASE WHEN jsonb_typeof(d#>'{account,cashAvailableMusd}')='number'
+                     THEN (d#>>'{account,cashAvailableMusd}')::numeric > 0 END,
+ 'flat',d#>'{counts,futuresPositions,source}'='0'::jsonb
+    AND d#>'{counts,futuresPositions,omitted}'='0'::jsonb
+    AND d#>'{lists,futuresPositions}'='[]'::jsonb,
+ 'budgetDay',d#>'{dailyRiskBudget,utcDay}',
+ 'riskAvailable',CASE WHEN d#>>'{dailyRiskBudget,version}'='coinrithm.daily-risk-budget.v1'
+   AND jsonb_typeof(d#>'{dailyRiskBudget,used}')='number'
+   AND (d#>>'{dailyRiskBudget,used}')::numeric >= 0 THEN
+     CASE WHEN d#>'{dailyRiskBudget,limit}'='null'::jsonb
+          THEN d#>'{dailyRiskBudget,remaining}'='null'::jsonb
+          WHEN jsonb_typeof(d#>'{dailyRiskBudget,limit}')='number'
+           AND jsonb_typeof(d#>'{dailyRiskBudget,remaining}')='number'
+          THEN (d#>>'{dailyRiskBudget,remaining}')::numeric > 0
+           AND (d#>>'{dailyRiskBudget,limit}')::numeric =
+               (d#>>'{dailyRiskBudget,remaining}')::numeric + (d#>>'{dailyRiskBudget,used}')::numeric
+     END
+   END,
  'truncated',coalesce((d#>>'{counts,watch,omitted}')::int,0)>0,
  'watch',coalesce((SELECT jsonb_agg(jsonb_build_object(
    'symbol',w->'symbol','coinId',w->'coinId','price',w->'priceUsd',

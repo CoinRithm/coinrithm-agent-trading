@@ -168,6 +168,8 @@ export async function evaluate(cycles, bars, cfg) {
   const { agents, horizonMinutes, delaySeconds, feeBps, slippageBps } = cfg;
   const market = cfg.market === undefined ? "perpetual" : cfg.market;
   const hourly = market === "paper-hourly";
+  const cohort = cfg.cohort === undefined ? "all" : cfg.cohort;
+  check(cohort === "all" || cohort === "flat-start", "unknown cohort");
   check(hourly || market === "perpetual", "unknown market");
   const step = hourly ? hour : minute;
   const start = timestamp(cfg.start),
@@ -271,6 +273,37 @@ export async function evaluate(cycles, bars, cfg) {
     if (!Number.isSafeInteger(r.route) || r.route < 1) {
       reject("unknown_model_route");
       continue;
+    }
+    if (cohort === "flat-start") {
+      const date = r.asOf.slice(0, 10);
+      if (
+        r.budgetDay !== date ||
+        r.ts.slice(0, 10) !== date ||
+        ![r.enabled, r.cashPositive, r.flat, r.riskAvailable].every(
+          (x) => typeof x === "boolean",
+        )
+      ) {
+        reject("unverified_capacity");
+        continue;
+      }
+      if (!r.enabled || !r.cashPositive || !r.riskAvailable || !r.flat) {
+        reject(
+          !r.enabled
+            ? "disabled"
+            : !r.cashPositive
+              ? "no_cash"
+              : !r.riskAvailable
+                ? "daily_cap"
+                : "already_in_market",
+        );
+        continue;
+      }
+      // A sequence of actions can change capacity within the cycle.
+      if (r.actions.length > 1) {
+        reject("multiple_actions");
+        continue;
+      }
+      count(stats, "flatStartCycles");
     }
     const entry = (Math.floor((ts + delaySeconds * 1000) / step) + 1) * step,
       exit = entry + horizonMinutes * minute;
@@ -441,6 +474,7 @@ export async function evaluate(cycles, bars, cfg) {
       horizonMinutes,
       delaySeconds,
       market,
+      cohort,
       ...(hourly
         ? { basis: "gross direction only", priorHours: 24 }
         : { feeBps, slippageBps }),

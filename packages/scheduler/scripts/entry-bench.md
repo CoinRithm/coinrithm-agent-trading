@@ -8,6 +8,12 @@ Use the approved private server only. Verify each of the five house agent IDs an
 
 Freeze an exclusive UTC midnight end and a training start before reading outcomes. The newest seven days before end stay sealed. The SQL and evaluator both enforce that boundary. Only an authorized operator should run entry-cycles.sql against the verified scheduler database in read-only mode. Supply psql variables roster (a JSON array of five objects with integer id and owner), start and end (UTC). Use -X -qAt -v ON_ERROR_STOP=1 and a private output file. Reject incomplete exports and empty results. Never send input rows in chat. Inspect aggregate coverage first.
 
+## Separate constrained skips
+
+Run both comparisons on the same export with the same horizon and seed. The default cohort, "all", includes decisions where the agent may have had no capacity. In a second run add `"cohort":"flat-start"` to the JSON options to restrict both sides to enabled agents with positive available cash, no existing futures positions, at most one action and a verified remaining or unlimited daily risk allowance on the same UTC day. Report the exclusions and pair counts alongside the default result, even if this leaves zero pairs.
+
+The SQL derives flags without exporting amounts or positions. No open futures positions rules out adding to an existing holding or occupying the last slot. Positive cash alone cannot prove sufficient margin for a particular size. The projection omits some entry filters including venue reference eligibility. Controls remain hypothetical. Neither cohort can identify a causal effect.
+
 ## Perpetual scoring
 
 The CLI reads two JSONL files without database or provider clients. Use Node 22.20+ or 24. From packages/scheduler run the following. All IDs, prices and costs below are illustrative.
