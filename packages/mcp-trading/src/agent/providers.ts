@@ -378,6 +378,11 @@ class MechanicalProvider implements Provider {
   }
 }
 
+// Newer Claude models count their thinking inside this limit, so a smaller one
+// can cut the decision off. Only a configured Anthropic model reads it: every
+// other provider keeps its own default, which the hosted capacity math reserves.
+const ANTHROPIC_DEFAULT_MAX_TOKENS = 4_096;
+
 class AnthropicProvider implements Provider {
   label: string;
   constructor(
@@ -406,7 +411,7 @@ class AnthropicProvider implements Provider {
               },
               body: JSON.stringify({
                 model: this.model,
-                max_tokens: input.maxTokens ?? 1024,
+                max_tokens: input.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS,
                 system: input.system,
                 messages: [{ role: "user", content: input.user }],
               }),

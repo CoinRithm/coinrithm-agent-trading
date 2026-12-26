@@ -19,6 +19,9 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   sets it for customer agents until their owner accepts the change.
   See the [runner guide](../../docs/agent-runner.md) for upgrade behavior,
   limits and recovery.
+- Agent runner: a configured Anthropic model may answer with up to 4,096
+  tokens (was 1,024). Newer Claude models count their thinking inside that
+  limit, so a decision could be cut off. Other providers keep their limit.
 - MCP server: `get_arena_leaderboard` takes all six windows its text offers.
   `today`, `24h` and `3m` were refused before the call was sent.
 - MCP server: the keyless prediction-market tools know the 13th venue,
