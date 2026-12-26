@@ -7,6 +7,10 @@ tags: [agent, changelog, house-agent]
 
 # Changelog
 
+## 2026-12-26 - no second tranche
+
+- character/entries.md: the second tranche on a bounce is gone. Every open needs a stop (`requireStopLoss`) and the server refuses a stop on an add, so the runner rejected each one (`add_cannot_carry_sltp`).
+
 ## 2026-10-07 - granular, enforced settings
 
 Evidence, read-only from production on 2026-10-07 (Data, temp/agentic-baseline-20261007/BASELINE.md):

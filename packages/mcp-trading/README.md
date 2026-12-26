@@ -14,8 +14,9 @@ dataset: odds, cross-venue matches with a size-weighted reference probability,
 a whale-trade tape, market-wide volume statistics, outcome price history and
 order books, and resolved, expiring and surprise markets. Availability and freshness
 vary by source; inspect the returned source-health and observation metadata.
-The catalog covers 12 venues: Polymarket, Kalshi, Smarkets, Limitless, Manifold,
-Metaculus, PredictIt, Rothera, Futuur, Myriad, ForecastEx and Gemini.
+The catalog covers 13 venues: Polymarket, Kalshi, Smarkets, Limitless, Manifold,
+Metaculus, PredictIt, Rothera, Futuur, Myriad, ForecastEx, Gemini and
+Hyperliquid.
 Point an MCP client that supports Streamable HTTP at the hosted
 endpoint `https://mcp.coinrithm.com/mcp` and call them anonymously — the API
 key is needed for account and trading tools. `instrument_markets` (strike
@@ -304,8 +305,9 @@ the one that moved. The self-host runner does this automatically for agents
 carrying the `universe_scan` capability.
 
 The seventeen `pm_data_*` tools wrap CoinRithm's free public cross-venue dataset
-(all 12 venues: Polymarket, Kalshi, Smarkets, Limitless, Manifold,
-Metaculus, PredictIt, Rothera, Futuur, Myriad, ForecastEx, Gemini). They require no API key, never attach yours, and
+(all 13 venues: Polymarket, Kalshi, Smarkets, Limitless, Manifold,
+Metaculus, PredictIt, Rothera, Futuur, Myriad, ForecastEx, Gemini,
+Hyperliquid). They require no API key, never attach yours, and
 are research surfaces: `pm_data_events` list rows carry `referenceProbability`
 (a size-weighted cross-venue consensus on matched questions, weighted by
 open interest or else liquidity); `pm_data_event`
@@ -325,8 +327,8 @@ Bounded outcome summaries may include `hasObservedPrice` and
 usable observed price input, while an omitted `hasObservedPrice` field is
 unknown. `sourceObservation:null` means unavailable provenance, not proof that
 the outcome has no price. Neither field claims live pricing, liquidity or
-tradability. `priceBasis` (Polymarket and Kalshi open outcomes) says what the
-probability is: `book_mid`, `last_trade`, or `unquoted`, which means never
+tradability. `priceBasis` (open Polymarket, Kalshi and Gemini outcomes) says what
+the probability is: `book_mid`, `last_trade`, or `unquoted`, which means never
 traded with no usable book, so the number is not a price.
 Figures are self-computed aggregates on a disclosed per-venue basis — cite
 CoinRithm when quoting them.

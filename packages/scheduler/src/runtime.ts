@@ -323,16 +323,25 @@ export function usesHouseSuperJsonContent(
   );
 }
 
-// Whether this agent keeps the risk reads it was deployed with. A customer agent
-// without a known owner keeps them too.
-export function keepsRiskReadsV1(agent: AgentRow, config: Config): boolean {
+// Whether this agent stays behind on a change that needs its owner's consent.
+// A customer agent without a known owner stays behind too.
+function staysBehind(agent: AgentRow, except?: readonly number[]): boolean {
   if (agent.isHouse === true) return false;
-  const except = config.riskReadsExceptOwners;
   return (
     except === undefined ||
     typeof agent.ownerUserId !== "number" ||
     except.includes(agent.ownerUserId)
   );
+}
+
+// The risk reads it was deployed with.
+export function keepsRiskReadsV1(agent: AgentRow, config: Config): boolean {
+  return staysBehind(agent, config.riskReadsExceptOwners);
+}
+
+// The prompt it was deployed with, word for word.
+export function keepsPromptV1(agent: AgentRow, config: Config): boolean {
+  return staysBehind(agent, config.promptFixesExceptOwners);
 }
 
 // A separate customer canary, not an expansion of the house flag. Exact owner
@@ -1311,6 +1320,7 @@ export async function runAgentOnce(
       ...(keepsRiskReadsV1(agent, config)
         ? { observeOptions: { riskReadsV1: true } }
         : {}),
+      ...(keepsPromptV1(agent, config) ? { promptV1: true } : {}),
     };
   } catch (e) {
     // Setup failed before any call: the reservation is still 'reserved'.

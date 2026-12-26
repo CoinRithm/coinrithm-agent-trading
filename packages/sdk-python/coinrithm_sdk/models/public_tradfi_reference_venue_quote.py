@@ -14,7 +14,7 @@ T = TypeVar("T", bound="PublicTradfiReferenceVenueQuote")
 class PublicTradfiReferenceVenueQuote:
     """
     Attributes:
-        venue (str): `binance`, `bybit` or `gate`.
+        venue (str): `binance`, `bybit`, `gate` or `bitget`.
         symbol (str):
         label (str): The venue's own instrument label.
         asset_class (str):

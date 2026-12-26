@@ -690,6 +690,78 @@ describe("runner lifecycle and failure boundaries", () => {
     expect(client.cancelSpotOrder).toHaveBeenCalledOnce();
     expect(d.state.journal!.at(-1)!.did).toContain("cancelled order#9");
   });
+  it.each([
+    { promptV1: false, plan: { accepted: true, executed: true } },
+    { promptV1: true, plan: { accepted: false, code: "unknown_order" } },
+  ])(
+    "can cancel an order the API lists under rows (first prompt: $promptV1)",
+    async ({ promptV1, plan }) => {
+      const client = baseClient({
+        openOrders: async () =>
+          okData({ rows: [{ id: 9, side: "buy", coinId: "1", quantity: 1 }] }),
+      });
+      const d = deps(
+        { live: true, promptV1 },
+        client,
+        provider({
+          decision: "act",
+          confidence: 0.8,
+          actions: [{ type: "spot_cancel", orderId: 9 }],
+        }),
+      );
+      d.spec.venues = ["spot"];
+      expect((await runCycle(d)).planned[0]).toMatchObject(plan);
+      expect(client.cancelSpotOrder).toHaveBeenCalledTimes(promptV1 ? 0 : 1);
+    },
+  );
+  it("looks up the coins it owns only when a spot agent is about to be asked", async () => {
+    const lookups = async (change: (d: RunnerDeps) => void) => {
+      const wallet = vi.fn(async (_query?: { coinId?: string }) =>
+        okData({
+          usdt: { available: 1000 },
+          coin: { available: 0.01, frozen: 0, avgCostUsd: 60000 },
+        }),
+      );
+      const asked: DecideInput[] = [];
+      const d = deps(
+        {},
+        baseClient({
+          wallet,
+          portfolio: async () =>
+            okData({ equity: { totalUsd: 1670, cashTotal: 1000 } }),
+        }),
+        {
+          label: "fake",
+          decide: async (input) => {
+            asked.push(input);
+            return { ok: true, text: '{"decision":"skip","actions":[]}' };
+          },
+        },
+      );
+      d.spec.venues = ["spot"];
+      change(d);
+      await runCycle(d);
+      return {
+        coins: wallet.mock.calls.flatMap(([query]) => query?.coinId ?? []),
+        shown: asked.some((input) => input.user.includes('"spotHoldings":[{')),
+      };
+    };
+    expect(await lookups(() => {})).toEqual({ coins: ["1"], shown: true });
+    for (const change of [
+      (d: RunnerDeps) => void (d.promptV1 = true),
+      (d: RunnerDeps) => void (d.spec.venues = ["futures"]),
+      (d: RunnerDeps) =>
+        void (d.spec.model = { provider: "mechanical", name: "base-rate" }),
+      // No setup and no position: the gate saves the model call.
+      (d: RunnerDeps) =>
+        void (d.spec.triggerPolicy = {
+          ...d.spec.triggerPolicy!,
+          mode: "event_driven",
+          skipLlmWhenNoTrigger: true,
+        }),
+    ])
+      expect(await lookups(change)).toEqual({ coins: [], shown: false });
+  });
   it("rejects an invented PM reference before quoting or writing", async () => {
     const client = baseClient();
     const d = deps(

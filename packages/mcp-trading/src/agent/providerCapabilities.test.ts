@@ -5,7 +5,7 @@ import {
   restrictPositionIds,
   NVIDIA_BASE_URL,
 } from "./providerCapabilities.js";
-import { DECISION_JSON_SCHEMA } from "./decision.js";
+import { DECISION_JSON_SCHEMA, DECISION_JSON_SCHEMA_V1 } from "./decision.js";
 
 describe("chatShapeFor", () => {
   it("openai provider uses max_completion_tokens and forbids temperature (gpt-5 contract)", () => {
@@ -175,6 +175,12 @@ describe("buildChatBody action exclusion (transport only)", () => {
     expect(
       toolSchema(buildChatBody(nemotron, { ...args, excludeActionTypes: [] })),
     ).toBe(DECISION_JSON_SCHEMA);
+  });
+
+  it("sends the first contract to an agent that keeps the first prompt", () => {
+    expect(
+      toolSchema(buildChatBody(nemotron, { ...args, promptV1: true })),
+    ).toBe(DECISION_JSON_SCHEMA_V1);
   });
 
   it("changes nothing on a route that does not enforce a schema", () => {

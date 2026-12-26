@@ -36,6 +36,13 @@ export function baseSymbol(s: string | undefined): string {
     .replace(/[^A-Z0-9]/g, "");
 }
 
+export interface SetupNoteOptions {
+  /** Write the notes of runner versions up to 0.7.21 (RunnerDeps.promptV1). */
+  promptV1?: boolean;
+  /** The agent's rules let it add to a held position (canAddToFutures). */
+  canAdd?: boolean;
+}
+
 // Classify ONE coin into its setups. Usually one (the trend/breakout read), but a
 // TRENDING coin that is also RSI-extreme emits a SECOND, counter-trend "fade"
 // signal — the same structure is a momentum trade to a trend-follower and a
@@ -45,6 +52,7 @@ function classify(
   w: WatchEntry,
   openPositions: OpenPosition[],
   t: SignalThresholds,
+  opts: SetupNoteOptions,
 ): SetupSignal[] {
   const ind = w.indicators;
   if (!ind) return [];
@@ -65,9 +73,11 @@ function classify(
     );
   if (ind.brokeRecentHigh === true) facts.push("broke 20-bar high");
   if (ind.brokeRecentLow === true) facts.push("broke 20-bar low");
+  // Volatility only. How far a stop sits from it is the strategy's own rule;
+  // the first notes suggested one several times tighter than those rules.
   if (ind.atr14 != null && ind.asOfClose)
     facts.push(
-      `ATR ${((100 * ind.atr14) / ind.asOfClose).toFixed(1)}% (stop ~1.5xATR)`,
+      `ATR ${((100 * ind.atr14) / ind.asOfClose).toFixed(1)}%${opts.promptV1 ? " (stop ~1.5xATR)" : ""}`,
     );
   const note = facts.join(" · ");
 
@@ -157,7 +167,8 @@ function classify(
   // ADDS to a winner (only with free margin), trails, or cuts a loser, instead of
   // pointlessly re-opening the same size into the margin cap (the open_margin_
   // exceeds_cap churn). A winner with room is the one case a same-side "open" is OK
-  // (scaling in); otherwise it's manage-only.
+  // (scaling in), if the agent's rules allow an add at all; otherwise it's
+  // manage-only.
   const wb = baseSymbol(w.symbol);
   const pos = wb
     ? openPositions.find((p) => baseSymbol(p.symbol) === wb)
@@ -170,7 +181,11 @@ function classify(
       u == null
         ? ` [HELD ${held} — manage, do NOT re-open]`
         : u >= 0
-          ? ` [HELD ${held}, +${Math.round(u)}mUSD WINNER — ADD only if you have free margin (scale into strength), else trail the stop; never re-open the same size]`
+          ? ` [HELD ${held}, +${Math.round(u)}mUSD WINNER${
+              opts.promptV1 || opts.canAdd
+                ? " — ADD only if you have free margin (scale into strength), else trail the stop; never re-open the same size]"
+                : ": trail the stop; you cannot add to it, do NOT re-open]"
+            }`
           : ` [HELD ${held}, ${Math.round(u)}mUSD loser — trail or cut; do NOT average down or re-open]`;
     for (const s of out) {
       s.held = held;
@@ -188,10 +203,11 @@ export function scanSetups(
   watch: WatchEntry[],
   openPositions: OpenPosition[] = [],
   thresholds: SignalThresholds = DEFAULT_SIGNAL_THRESHOLDS,
+  opts: SetupNoteOptions = {},
 ): SetupSignal[] {
   const out: SetupSignal[] = [];
   for (const w of watch) {
-    for (const s of classify(w, openPositions, thresholds))
+    for (const s of classify(w, openPositions, thresholds, opts))
       if (s.strength >= thresholds.minStrength) out.push(s);
   }
   return out.sort((a, b) => b.strength - a.strength);

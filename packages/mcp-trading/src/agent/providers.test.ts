@@ -72,6 +72,31 @@ describe("provider completion limit", () => {
     },
   );
 
+  it.each([
+    ["anthropic", "max_tokens", 4096],
+    ["openai", "max_completion_tokens", 1024],
+    ["nvidia", "max_tokens", 1024],
+  ] as const)(
+    "asks %s for %s %i unless the caller sets a limit",
+    async (provider, param, tokens) => {
+      const fetchFn = vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => Response.json({}));
+      const target = providerForRoute(
+        { provider, model: "test-model" },
+        "test-only",
+        fetchFn,
+      );
+      await target.decide({ system: "s", user: "u" });
+      await target.decide({ system: "s", user: "u", maxTokens: 77 });
+      expect(
+        fetchFn.mock.calls.map(
+          ([, init]) => JSON.parse(String(init!.body))[param],
+        ),
+      ).toEqual([tokens, 77]);
+    },
+  );
+
   it.each(["tool_call", "content", "empty"])(
     "rejects incomplete %s output without retrying or exposing its text",
     async (source) => {

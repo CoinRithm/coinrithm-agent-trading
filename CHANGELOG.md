@@ -15,6 +15,34 @@ incomplete position reads. The runner holds new entries if it cannot verify
 trade history. See the [runner guide](docs/agent-runner.md) for the UTC
 cutoff, bounded history and how to handle a paused entry.
 
+The agent prompt no longer asks for what the agent's own rules or the runner
+refuse, and a spot agent sees its resting orders and the coins it owns.
+Self-hosted agents get this with the next package release. Hosted customer
+agents keep their prompt until their owner accepts the change
+(`SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS` in the
+[scheduler guide](packages/scheduler/README.md)).
+
+## API contract 1.13.0 (2026-12-26)
+
+`info.version` is now 1.13.0, an additive minor version. The published SDKs
+stay at their 1.11.0 releases; the regenerated sources here are unreleased.
+
+- `PublicPmSourceSlug` gains `hyperliquid-outcomes`, the 13th venue
+  (Hyperliquid, public on the API since 25 December). The published
+  Python SDK 1.10.0 raises `ValueError` on a row of this venue; the
+  regenerated source reads it.
+- The summary of a cross-venue comparison may carry `gapWithheld`: the reason
+  why the server shows no gap for a pair (`game_started`, `different_measure`).
+- The prediction-market overview gains `lastDay`: the volume of the last
+  complete UTC day with finished markets included, by venue, with its date.
+  `stats.volume24h` keeps its meaning: markets of the requested `status`,
+  open by default.
+- `GET /api/arena` takes a `pageSize` up to 200 (50 before), so one read holds
+  the whole board.
+- `priceBasis` covers open Gemini outcomes too.
+- TradFi references name Bitget, the fourth venue behind a reference price
+  (2 to 4 venues, since 16 October).
+
 ## API contract 1.12.0 (2026-12-11)
 
 `info.version` is now 1.12.0, an additive minor version. The published SDKs

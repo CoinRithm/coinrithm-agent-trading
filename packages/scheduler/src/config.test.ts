@@ -380,6 +380,20 @@ describe("provider capacity config", () => {
       expect(() => read(wrong)).toThrow(/RISK_READS_EXCEPT_OWNERS/);
   });
 
+  it("reads which owners keep the first prompt, and refuses a typo", () => {
+    const read = (value?: string) =>
+      loadConfig({
+        ...baseEnv(),
+        ...(value === undefined
+          ? {}
+          : { SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS: value }),
+      }).promptFixesExceptOwners;
+    expect(read()).toBeUndefined();
+    expect(read("11, 12")).toEqual([11, 12]);
+    expect(read("none")).toEqual([]);
+    expect(() => read("everyone")).toThrow(/PROMPT_FIXES_EXCEPT_OWNERS/);
+  });
+
   it("rejects a malformed explicit API URL", () => {
     expect(() =>
       loadConfig({ ...baseEnv(), COINRITHM_API_URL: "not a url" }),

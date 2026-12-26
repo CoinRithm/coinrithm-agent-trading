@@ -503,6 +503,30 @@ function fixture(body: unknown = { fixture: true }, status = 200) {
 }
 
 describe("MCP tool requests use the declared contract", () => {
+  it("keeps dated volume separate from rolling open-market volume", async () => {
+    const stats = { volume24h: 50 };
+    const point = (volume: number, estimatedVolume: number) => ({
+      day: "2026-12-25",
+      volume,
+      estimatedVolume,
+      bySource: [{ source: "kalshi", name: "Kalshi", volume, estimatedVolume }],
+    });
+    for (const body of [
+      { stats, lastDay: point(420, 20) },
+      { stats, lastDay: point(0, 0) },
+      { stats, lastDay: null },
+      { stats },
+    ]) {
+      const f = fixture(body);
+      const response = await f.call("pm_data_overview", { fiat: "eur" });
+      expect(response.structuredContent.body).toEqual(body);
+      expect(new URL(f.requests[0]!.url).searchParams.get("fiat")).toBe("eur");
+      expect(
+        new Headers(f.requests[0]!.init?.headers).has("authorization"),
+      ).toBe(false);
+    }
+  });
+
   it.each([
     ["get_positions", { venue: "futures" }, "/api/agent/positions/futures"],
     ["get_positions", { venue: "pm" }, "/api/agent/positions/pm"],

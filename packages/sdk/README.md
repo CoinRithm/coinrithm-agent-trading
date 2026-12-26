@@ -226,7 +226,7 @@ const liquidations = await market.GET("/api/market/liquidations", {
 
 What to keep in mind:
 
-- A reference price is the median of 2-3 derivatives-venue index prices in
+- A reference price is the median of 2-4 derivatives-venue index prices in
   USDT, not an exchange last trade. `live` is null whenever the overlay is off,
   invalid or older than `methodology.liveMaxAgeSeconds`; `latest` and the
   derived fields never depend on it.

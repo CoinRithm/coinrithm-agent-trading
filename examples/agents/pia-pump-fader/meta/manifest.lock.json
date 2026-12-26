@@ -1,17 +1,18 @@
 {
-  "configHash": "sha256:f1f4296586df817a262346e0dda7113d9f45d1b319715882842537182ceb439b",
+  "configHash": "sha256:283036886614f25c7230e49a7a057486b2848eb0c8f63ef1a6390e611575a02d",
   "contentHashes": {
-    "agent.md": "sha256:b59daff30a204e7aaf29988973fd7424cc4f0260a33f2b79766f6544e8e02bdd",
+    "agent.md": "sha256:bfc4fad603ab6c160bf4b4a58ff622d3b0c86295d2b8018db951baf814fafaa2",
     "character/abstention.yaml": "sha256:5a3022ee3b58c763d4a3a6dcf0933b548779996f2e08ad963fb4ce0a1d696ec8",
     "character/guards.md": "sha256:dcf298adfc6264d601f5c4d3b320f0c706e9f3f83d312fc1910e85c32b9a993c",
     "character/limits.yaml": "sha256:7313e401743737fae95b708df0cba7fe7647bda6d3b85c9a4a6a9c1b5edff914",
     "character/persona.md": "sha256:906ab1f86feb1d3179ffce6235860c22ab7e3426fa847554d62089aaa976e022",
-    "character/risk.yaml": "sha256:e801165e6fca61dc05a7e7978709f061e46186c57439ac6bad63eebe67ca6caa",
+    "character/risk.yaml": "sha256:ec59077f9b1c5568d83178cd9cd039a4d6cce2e6ca9eb51a4716bca5e78d0938",
     "character/sizing.yaml": "sha256:35c947dba11d3d07f2cadcdba0953d41d1d9551e8c136b0a5e18a373c73f1bc1",
     "character/skills/fade-entry.md": "sha256:2a01ab84278f68a9636a630ae5b211ef48c0f2a9dc6f4c95143ac97d915e3b3d",
     "character/skills/pump-detection.md": "sha256:84f5efd445a9e07bdfe63d444b5fa426d5026e641fa477165ca06043e22cc66a",
     "character/thesis.md": "sha256:45e3df98ce73fed819f0cf55d37f552e1a10337d83da899ac4d90306105c1a16",
-    "functionality/coinrithm.yaml": "sha256:13223af5daab80bf3026dfb93650344ef32854b9c89467cc382041630f9df34f",
+    "character/universe.yaml": "sha256:6b662d89e8e01ea845e481cb76e3c863d2e02b46c563fb0b5dc4bbe2f830dab2",
+    "functionality/coinrithm.yaml": "sha256:3522e7dc3b7056e31ba9e7ac2b9c8c5b5b5c299df22b2ca60814e695a8a66593",
     "journal/notes.md": "sha256:d366ac24e22061801529b947bda2245be83ecb7cf176d4921bc5f1eb3bef013e",
     "runtime.yaml": "sha256:8850d61097139e64b8c5b4b8254ac537f45d17872373f37261689edbba9462db",
     "safety/killSwitch.yaml": "sha256:688349a6ecb27203e94f56ac8473ab663f2ae1718f3127cb0d9d4df55f209ee1"
@@ -25,6 +26,7 @@
     "mergeOrder": [
       "agent.md",
       "runtime.yaml",
+      "character/universe.yaml",
       "character/sizing.yaml",
       "character/risk.yaml",
       "character/limits.yaml",
@@ -55,6 +57,7 @@
       "spec": "agent.md",
       "sync": "agent.md",
       "trigger": "runtime.yaml",
+      "universe": "character/universe.yaml",
       "venues": "agent.md"
     }
   },
@@ -110,6 +113,9 @@
       "maxConcurrentPositions": 2,
       "maxLeverage": 2,
       "perTradeMarginMusd": 600,
+      "pmMaxEdgePoints": 20,
+      "pmMaxOpenPerEvent": 1,
+      "pmMinEntryProbabilityPct": 20,
       "requireStopLoss": true,
       "watchlist": [
         "BTC",
@@ -128,6 +134,19 @@
     "trigger": {
       "cadence": "10m",
       "timezone": "UTC"
+    },
+    "universe": {
+      "excludeSectors": [
+        "pegged-assets"
+      ],
+      "excludeStablecoins": true,
+      "minVolume24hUsd": 1000000,
+      "rank": {
+        "max": 500,
+        "min": 1
+      },
+      "resolveTop": 6,
+      "sort": "gainers_24h"
     },
     "venues": [
       "futures",
@@ -181,6 +200,9 @@
       "maxConcurrentPositions": 2,
       "maxLeverage": 2,
       "perTradeMarginMusd": 600,
+      "pmMaxEdgePoints": 20,
+      "pmMaxOpenPerEvent": 1,
+      "pmMinEntryProbabilityPct": 20,
       "requireStopLoss": true,
       "watchlist": [
         "BTC",
@@ -202,6 +224,19 @@
       "mode": "event_driven",
       "pmEvalCooldownMinutes": 10,
       "skipLlmWhenNoTrigger": true
+    },
+    "universe": {
+      "excludeSectors": [
+        "pegged-assets"
+      ],
+      "excludeStablecoins": true,
+      "minVolume24hUsd": 1000000,
+      "rank": {
+        "max": 500,
+        "min": 1
+      },
+      "resolveTop": 6,
+      "sort": "gainers_24h"
     },
     "venues": [
       "futures",

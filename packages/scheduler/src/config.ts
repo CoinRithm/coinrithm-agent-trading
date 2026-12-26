@@ -74,6 +74,9 @@ export interface Config {
   // A list of owner ids: all customer agents except those owners'. "none": all.
   // An owner on the list moves only after that owner agreed.
   riskReadsExceptOwners?: readonly number[];
+  // The corrected agent prompt (mcp-trading prompt.ts), same rules: house agents
+  // always get it, a customer agent only once this names who stays behind.
+  promptFixesExceptOwners?: readonly number[];
   pmPaperV2Houses?: readonly PmHousePolicy[];
   sharedOwnerTpm: number;
   sharedMinModelIntervalSeconds: number;
@@ -326,6 +329,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       false,
     ),
     riskReadsExceptOwners: ownersEnv(env, "SCHEDULER_RISK_READS_EXCEPT_OWNERS"),
+    promptFixesExceptOwners: ownersEnv(
+      env,
+      "SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS",
+    ),
     sharedOwnerTpm: intEnv(env, "SCHEDULER_SHARED_OWNER_TPM", 25_000, 1),
     sharedMinModelIntervalSeconds: intEnv(
       env,

@@ -349,7 +349,7 @@ with Client(base_url="https://api.coinrithm.com") as client:
 `GetPublicTradfiReferenceWindow.VALUE_0` is `24h` (the default) and `VALUE_1`
 is `7d`. What to keep in mind:
 
-- A reference price is the median of 2-3 derivatives-venue index prices in
+- A reference price is the median of 2-4 derivatives-venue index prices in
   USDT, not an exchange last trade. `live` is `None` whenever the overlay is
   off, invalid or older than `methodology.live_max_age_seconds`; `latest` and
   the derived fields never depend on it.

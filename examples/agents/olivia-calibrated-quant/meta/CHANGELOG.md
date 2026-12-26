@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - exit level for bets on No
+
+- character/exits.md: every bet states `probabilityBelow`, on the odds of the outcome she picked. The old rule asked for `probabilityAbove` on a No. The runner drops that level, because she always holds the outcome she picked, so those bets ran without one.
+
 ## 2026-10-07 - granular, enforced settings
 
 Evidence, read-only from production on 2026-10-07 (Data, temp/agentic-baseline-20261007/BASELINE.md):

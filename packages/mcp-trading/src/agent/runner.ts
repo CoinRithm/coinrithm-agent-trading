@@ -25,6 +25,7 @@ import {
   TakeProfitRepair,
 } from "./types.js";
 import {
+  canAddToFutures,
   usesCapitalSizing,
   prepareCapitalAction,
   validateCapitalAction,
@@ -37,6 +38,7 @@ import { futuresEntryPreflight } from "./futuresEligibility.js";
 import { reconcileObservation } from "./reconcileObservation.js";
 import { createOpportunityReporter } from "./opportunityReporter.js";
 import { enrichWhaleContext, observe, type ObserveOptions } from "./observe.js";
+import { readSpotHoldings } from "./spotHoldings.js";
 import {
   buildDailyRiskBudget,
   buildFuturesCapacity,
@@ -106,6 +108,10 @@ export interface RunnerDeps {
   /** Observation overrides: the bench replay (bench.ts), and riskReadsV1 for
    *  hosted agents that keep the risk accounting they were deployed with. */
   observeOptions?: ObserveOptions;
+  /** Ask the model exactly what runner versions up to 0.7.21 asked: the same
+   *  prompt text, decision contract and reads. The hosted scheduler sets it for
+   *  agents whose owner has not accepted the corrected prompt. */
+  promptV1?: boolean;
 }
 
 // Independent-forecast kill-switch. Default ON: the fleet elicits + submits its
@@ -686,13 +692,11 @@ async function runCycleCore(
   });
 
   // OBSERVE
-  const obs = await observe(
-    client,
-    spec,
-    state,
-    baseTrace,
-    deps.observeOptions,
-  );
+  const promptV1 = deps.promptV1 === true;
+  const obs = await observe(client, spec, state, baseTrace, {
+    ...deps.observeOptions,
+    promptV1,
+  });
   const observation = obs.observation;
   const nowMs = Date.now();
   // Slice 2: attach to each open position the thesis it was opened on (from
@@ -885,6 +889,7 @@ async function runCycleCore(
       observation.watch,
       observation.openPositions,
       signalThresholdsOf(spec),
+      { promptV1, canAdd: canAddToFutures(spec) },
     );
     observationReceipt = buildObservationReceipt(observation);
     Object.assign(baseTrace, observationReceipt);
@@ -936,6 +941,18 @@ async function runCycleCore(
         .length,
       ...observationReceipt,
     };
+  }
+  if (
+    providerName !== "mechanical" &&
+    !promptV1 &&
+    spec.venues.includes("spot")
+  ) {
+    Object.assign(
+      observation,
+      await readSpotHoldings(client, obs.portfolio, observation, baseTrace),
+    );
+    observationReceipt = buildObservationReceipt(observation);
+    Object.assign(baseTrace, observationReceipt);
   }
   if (
     providerName !== "mechanical" &&
@@ -1003,10 +1020,13 @@ async function runCycleCore(
       : {};
     const system = buildSystemPrompt(spec, mergedProse, {
       includeForecast: forecastEnabled,
+      promptV1,
       ...actionAvailability,
     });
     const userOptions = {
+      promptV1,
       venues: spec.venues,
+      requireStopLoss: spec.risk.requireStopLoss,
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),
       ...(usesCapitalSizing(spec) ? { capitalSizing: spec.capitalSizing } : {}),
@@ -1054,6 +1074,7 @@ async function runCycleCore(
       system,
       user,
       ...(compactUser && compactUser !== user ? { compactUser } : {}),
+      ...(promptV1 ? { promptV1 } : {}),
       ...actionAvailability,
       ...positionIdLimit,
     });

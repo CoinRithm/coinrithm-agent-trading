@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAddToFutures,
   deriveCapitalBook,
   prepareCapitalAction,
   validateCapitalAction,
@@ -445,6 +446,23 @@ describe("owned conservative capital basis", () => {
     ).toBe("ready");
   });
 });
+
+// The server refuses a stop on an add; both rules refuse an open without one.
+it.each([
+  { requireStopLoss: false, capitalSizing: undefined, canAdd: true },
+  { requireStopLoss: true, capitalSizing: undefined, canAdd: false },
+  { requireStopLoss: false, capitalSizing: policy, canAdd: false },
+])(
+  "knows whether an agent can add to a futures position: $canAdd",
+  ({ requireStopLoss, capitalSizing, canAdd }) => {
+    const s = spec();
+    s.risk.requireStopLoss = requireStopLoss;
+    expect(canAddToFutures({ ...s, capitalSizing })).toBe(canAdd);
+    expect(canAddToFutures({ ...s, capitalSizing, venues: ["spot"] })).toBe(
+      false,
+    );
+  },
+);
 
 describe("deterministic equity fraction tickets", () => {
   it.each([

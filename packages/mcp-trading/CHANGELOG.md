@@ -3,7 +3,7 @@
 All notable changes to `@coinrithm/mcp-trading` are documented here. The package
 ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (the
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
-versioned separately (see `openapi.yaml` `info.version`, currently `1.12.0`).
+versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
 
 ## Unreleased
 
@@ -19,6 +19,32 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.12.0`).
   sets it for customer agents until their owner accepts the change.
   See the [runner guide](../../docs/agent-runner.md) for upgrade behavior,
   limits and recovery.
+- Agent runner: a configured Anthropic model may answer with up to 4,096
+  tokens (was 1,024). Newer Claude models count their thinking inside that
+  limit, so a decision could be cut off. Other providers keep their limit.
+- Agent runner: the prompt no longer asks for what the agent's own rules or
+  the runner refuse. An add to a held futures position is offered only when the
+  agent's rules let one through (`requireStopLoss` and the capital policy rule
+  it out). A bet's exit level is `probabilityBelow` on the outcome the agent
+  picked, also for a No; `probabilityAbove` still parses. The capital policy's
+  limit on spot buys is stated, `futures_close` has a place for its reason, the
+  universe scan is described as gainers only, and an agent that trades only
+  prediction markets reads no rules about coin setups and stops. Setup notes
+  give the ATR without a stop distance.
+- Agent runner: a spot agent sees its resting orders and the coins it owns, with
+  quantity, average cost and value. Orders were never shown before, because the
+  runner read a field the API does not send, so every `spot_cancel` was refused.
+- `promptV1` on `runCycle` keeps the prompt, answer format and reads of 0.7.21.
+  The hosted scheduler sets it for customer agents until their owner accepts
+  the change.
+- MCP server: `get_arena_leaderboard` takes all six windows its text offers.
+  `today`, `24h` and `3m` were refused before the call was sent.
+- MCP server: the keyless prediction-market tools know the 13th venue,
+  `hyperliquid-outcomes`.
+- Tool texts say what the tools return: `get_market_context` has funding, open
+  interest, positioning, liquidations, depth, chain TVL and macro proxies but
+  no news, `get_candles` has no ready-made indicators, and TradFi references
+  come from two to four venues, Bitget among them.
 
 ## 0.7.21 (2026-11-18)
 

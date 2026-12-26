@@ -20,7 +20,7 @@ import { PM_PAPER_DECISION_JSON_SCHEMA } from "./pmPaperDecision.js";
 //     when the route is fine. `minProbeCompletionTokens` is the floor a
 //     REPRESENTATIVE probe must grant (1024 parsed where 256 came back empty).
 import { ProviderName } from "./types.js";
-import { DECISION_JSON_SCHEMA } from "./decision.js";
+import { DECISION_JSON_SCHEMA, DECISION_JSON_SCHEMA_V1 } from "./decision.js";
 
 export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 export const DECISION_TOOL_NAME = "submit_trading_decision";
@@ -238,6 +238,7 @@ export function buildChatBody(
     excludeActionTypes?: readonly DecisionActionExclusion[];
     allowedPositionIds?: readonly number[];
     decisionContract?: "pm_paper_v2";
+    promptV1?: boolean;
   },
 ): Record<string, unknown> {
   const system = shape.systemHint
@@ -247,7 +248,10 @@ export function buildChatBody(
     ? args.decisionContract === "pm_paper_v2"
       ? PM_PAPER_DECISION_JSON_SCHEMA
       : restrictPositionIds(
-          restrictDecisionSchema(shape.jsonSchema, args.excludeActionTypes),
+          restrictDecisionSchema(
+            args.promptV1 ? DECISION_JSON_SCHEMA_V1 : shape.jsonSchema,
+            args.excludeActionTypes,
+          ),
           args.allowedPositionIds,
         )
     : undefined;

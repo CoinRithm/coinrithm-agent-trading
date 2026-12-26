@@ -210,7 +210,9 @@ decisions. Model-reported confidence is not independent evidence of correctness.
   or reset safety counters.
 - **Hosted agents.** Agents that ran before this change keep their first risk
   reads (closed futures only, counted when first seen) until their owner
-  accepts the new ones. House agents use the new ones.
+  accepts the new ones. The same holds for the corrected prompt: until then
+  such an agent is asked exactly what runner 0.7.21 asked. House agents use
+  the new ones.
 - **Quote-gated.** No open executes without a runner-fetched, eligible, **fresh**
   quote (missing freshness is treated as not-fresh).
 - **Required evidence fails closed.** Failed required reads, invalid decisions
@@ -270,7 +272,7 @@ setups are computed **from indicators**, so an agent without
 `capabilities: [indicators]` on a flat tape has nothing to fire on and
 heartbeats forever without a single model call. Declare at least
 `[indicators]` (the scaffold now does). Optional extras: `universe_scan`
-(each cycle also discovers the market's top 24h movers beyond the watchlist,
+(each cycle also discovers the market's top 24h gainers beyond the watchlist,
 promoted into tradable candidates under the same risk caps and blocklist) and
 `news` (recent high-importance items for the agent's coins, discovered movers
 included). `websearch` is reserved — accepted by the validator but not yet
@@ -285,6 +287,12 @@ wallet movement summaries. It never widens candidates or bypasses risk checks.
 `available`, `partial` and `unavailable` status are explicit; an empty sample does
 not prove no activity. Hosted owners can enable it in Agent Studio under Risk &
 caps. Earlier package version 0.7.14 does not include it.
+
+An agent with `spot` in its venues also sees its resting orders and the coins it
+owns: free quantity, what its own sell orders reserve, average cost and value.
+The runner looks the coins up only when it is about to ask the model, with one
+wallet request per coin on the watch list (at most 20), and not at all when the
+portfolio shows no coins. Owned coins it did not find are given as one total.
 
 Also inactive: the four `abstention` booleans (`onStaleData`, `onWeakSignal`,
 `onMissingQuote`, `onInsufficientBalance`) parse and default to `true`, but no
@@ -511,6 +519,10 @@ The hosted scheduler uses them only for explicitly enrolled PM paper v2 house
 agents whose API key matches a configured house policy. The `coinrithm-agent`
 CLI does not run that cycle, and every other agent keeps the existing decision
 contract.
+
+A host that must not change what a running agent is asked can pass
+`promptV1: true` to `runCycle`: that agent keeps the prompt, answer format and
+reads of version 0.7.21.
 
 ## Market boundaries (`universe`)
 

@@ -18,9 +18,12 @@ import attrs
 from coinrithm_sdk.models import (
     PublicPmComparison,
     PublicPmComparisonOutcome,
+    PublicPmComparisonSummary,
     PublicPmDisagreementsResponse,
     PublicPmEventDetailResponseCrossSourceMatchesItem,
     PublicPmOutcomePairing,
+    PublicPmSource,
+    PublicPmSourceSlug,
 )
 from coinrithm_sdk.types import UNSET
 
@@ -99,3 +102,23 @@ def test_rows_from_an_older_server_leave_new_fields_unset():
     )
     assert row.pairing is UNSET and row.both_sides_traded is UNSET
     assert row.event_a_probability is None
+
+
+def test_a_withheld_gap_names_its_reason():
+    # Contract 1.13.0: with a game on, no shared row sets the headline.
+    served = {"maxSharedOutcomeDeltaPoints": 0, "maxSharedOutcomeLabel": None, "gapWithheld": "game_started"}
+    summary = PublicPmComparisonSummary.from_dict(served)
+    assert summary.gap_withheld == "game_started"
+    assert_typed(summary)
+    assert summary.to_dict() == served
+    # A plain string: a reason the API adds later must not break parsing.
+    later = PublicPmComparisonSummary.from_dict({**served, "gapWithheld": "a_later_reason"})
+    assert later.gap_withheld == "a_later_reason"
+    assert PublicPmComparisonSummary.from_dict({}).gap_withheld is UNSET
+
+
+def test_the_thirteenth_venue_parses():
+    # The SDK built from contract 1.11.0 raised ValueError on every such row.
+    source = PublicPmSource.from_dict({"id": "hyperliquid-outcomes", "name": "Hyperliquid"})
+    assert source.id is PublicPmSourceSlug.HYPERLIQUID_OUTCOMES
+    assert len(PublicPmSourceSlug) == 13

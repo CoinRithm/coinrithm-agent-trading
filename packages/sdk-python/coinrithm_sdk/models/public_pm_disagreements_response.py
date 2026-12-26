@@ -30,7 +30,8 @@ class PublicPmDisagreementsResponse:
             `pairing`, `bothSidesTraded` and `evidencedSharedOutcomeCount`
             fields as event detail `crossSourceMatches`. With the evidence
             rule on, a pair counts toward the cluster's `maxOverallGap` only
-            when one of its shared rows has `bothSidesTraded: true`.
+            when one of its shared rows has `bothSidesTraded: true`, and never
+            when its summary carries `gapWithheld`.
         total (int):
         has_more (bool):
         pagination (PublicPmDisagreementsResponsePagination):

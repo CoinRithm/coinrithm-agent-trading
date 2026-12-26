@@ -70,9 +70,9 @@ def sync_detailed(
     validated consensus, derived 24h/7d change, 24h range, a 7-day
     sparkline and the optional near-real-time `live` overlay.
 
-    A reference price is the median of 2-3 derivatives-venue index
-    prices (Binance, Bybit, Gate) that agree within 5%, recorded every
-    15 minutes. It is a venue index in the contract's quote asset
+    A reference price is the median of 2-4 derivatives-venue index
+    prices (Binance, Bybit, Gate, Bitget) that agree within 5%, recorded
+    every 15 minutes. It is a venue index in the contract's quote asset
     (USDT), not an exchange last trade, and the instrument `unit` is
     deliberately unverified. `latest` and the derived fields come from
     recorded snapshots; `live` republishes the same median about every
@@ -110,9 +110,9 @@ def sync(
     validated consensus, derived 24h/7d change, 24h range, a 7-day
     sparkline and the optional near-real-time `live` overlay.
 
-    A reference price is the median of 2-3 derivatives-venue index
-    prices (Binance, Bybit, Gate) that agree within 5%, recorded every
-    15 minutes. It is a venue index in the contract's quote asset
+    A reference price is the median of 2-4 derivatives-venue index
+    prices (Binance, Bybit, Gate, Bitget) that agree within 5%, recorded
+    every 15 minutes. It is a venue index in the contract's quote asset
     (USDT), not an exchange last trade, and the instrument `unit` is
     deliberately unverified. `latest` and the derived fields come from
     recorded snapshots; `live` republishes the same median about every
@@ -146,9 +146,9 @@ async def asyncio_detailed(
     validated consensus, derived 24h/7d change, 24h range, a 7-day
     sparkline and the optional near-real-time `live` overlay.
 
-    A reference price is the median of 2-3 derivatives-venue index
-    prices (Binance, Bybit, Gate) that agree within 5%, recorded every
-    15 minutes. It is a venue index in the contract's quote asset
+    A reference price is the median of 2-4 derivatives-venue index
+    prices (Binance, Bybit, Gate, Bitget) that agree within 5%, recorded
+    every 15 minutes. It is a venue index in the contract's quote asset
     (USDT), not an exchange last trade, and the instrument `unit` is
     deliberately unverified. `latest` and the derived fields come from
     recorded snapshots; `live` republishes the same median about every
@@ -184,9 +184,9 @@ async def asyncio(
     validated consensus, derived 24h/7d change, 24h range, a 7-day
     sparkline and the optional near-real-time `live` overlay.
 
-    A reference price is the median of 2-3 derivatives-venue index
-    prices (Binance, Bybit, Gate) that agree within 5%, recorded every
-    15 minutes. It is a venue index in the contract's quote asset
+    A reference price is the median of 2-4 derivatives-venue index
+    prices (Binance, Bybit, Gate, Bitget) that agree within 5%, recorded
+    every 15 minutes. It is a venue index in the contract's quote asset
     (USDT), not an exchange last trade, and the instrument `unit` is
     deliberately unverified. `latest` and the derived fields come from
     recorded snapshots; `live` republishes the same median about every

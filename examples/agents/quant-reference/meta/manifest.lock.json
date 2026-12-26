@@ -8,7 +8,7 @@
     "character/sizing.yaml": "sha256:9bf146d88f89c45beaf92648c9484c0345a40b37a48995632bc33f04222b5170",
     "character/skills/range-fade.md": "sha256:1a33e9430216a287486f3712bd2b422ced4effb73297109a84df297759d97cea",
     "character/skills/trend-pullback.md": "sha256:13d5019112ac16732a6917d43df20fc67a61c1ee2bc6167f1851ba870b431af6",
-    "functionality/coinrithm.yaml": "sha256:6c82fa77c5678bfda7c8c714ff2c48756c79bd6d012f921866275671f998c5cb",
+    "functionality/coinrithm.yaml": "sha256:1619e0d8eef441b8c57d1a0821ce39787d22cc305239b995e8c7df585a11cee0",
     "runtime.yaml": "sha256:b7adf8d4e788cf126d99d583d6d09f1e104ff17e98b384ef982c4e3e9c34141f",
     "safety/killSwitch.yaml": "sha256:8908e323f7982be2ec88482d5dc3da84208843da7c71019a0efd3b72bf722ff4"
   },

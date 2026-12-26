@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - held coins are never added to
+
+- character/guards.md: the rule allowed an add to a winner. Every open needs a stop (`requireStopLoss`) and the server refuses a stop on an add, so no add could pass (`add_cannot_carry_sltp`).
+
 ## 2026-10-07 - granular, enforced settings
 
 Evidence, read-only from production on 2026-10-07 (Data, temp/agentic-baseline-20261007/BASELINE.md):

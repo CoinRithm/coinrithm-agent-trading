@@ -50,9 +50,10 @@ exchange.
 - After opening futures, offer to set a stop-loss/take-profit (atomically at
   open, or via `set_futures_sl_tp`). Triggers are side-aware: long needs
   liq < SL < mark < TP; short inverted.
-- Detect server-side events: stops, take-profits, liquidations, and PM
-  settlements fire from a per-minute worker between turns. Poll `get_my_trades`
-  with `updatedSince` set to the previous response's `asOf` to discover them.
+- Detect server-side events between turns: stops, take-profits and liquidations
+  fire from a per-minute worker, PM settlements every few minutes. Poll
+  `get_my_trades` with `updatedSince` set to the previous response's `asOf` to
+  discover them.
 - Use `get_agent_ledger` / `export_agent_ledger` when the user asks for an
   audit trail or reproducible run evidence. Tool results include
   `ledgerEventId` and `ledgerStatus`; public Arena never exposes raw ledger

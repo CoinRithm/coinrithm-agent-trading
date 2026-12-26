@@ -290,7 +290,9 @@ const generatedDecisionProperties = {
   rationale: { type: "string", maxLength: 1200 },
 } as const;
 
-export const DECISION_JSON_SCHEMA = {
+// The contract runner versions up to 0.7.21 sent, for agents that keep the
+// first prompt (RunnerDeps.promptV1).
+export const DECISION_JSON_SCHEMA_V1 = {
   type: "object",
   properties: {
     decision: { enum: ["skip", "act"] },
@@ -319,6 +321,15 @@ export const DECISION_JSON_SCHEMA = {
     },
   ],
 } as const;
+
+// The runner always buys the outcome the model picked, so rising odds never
+// break a bet and a `probabilityAbove` level is dropped at open. The contract
+// no longer offers it; parseDecision still accepts it.
+export const DECISION_JSON_SCHEMA: typeof DECISION_JSON_SCHEMA_V1 = JSON.parse(
+  JSON.stringify(DECISION_JSON_SCHEMA_V1, (key, value) =>
+    key === "probabilityAbove" ? undefined : value,
+  ),
+);
 
 const decisionSchema = z
   .object({
