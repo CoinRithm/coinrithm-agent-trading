@@ -14,7 +14,12 @@ import type {
   ToolAnnotations,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { CoinRithmClient, bearerFromHeader, type ApiResult } from "./client.js";
+import {
+  ARENA_WINDOWS,
+  CoinRithmClient,
+  bearerFromHeader,
+  type ApiResult,
+} from "./client.js";
 import { PAPER_EXECUTION_VERSION } from "./executionPolicy.js";
 
 // Served once in the MCP server instructions (instructions.ts). Names the
@@ -830,7 +835,7 @@ export function compactPublicPmDisagreements(data: unknown): unknown {
   };
 }
 
-// The 12 venue slugs of PublicPmSourceSlug in openapi.yaml.
+// The 13 venue slugs of PublicPmSourceSlug in openapi.yaml.
 const PUBLIC_PM_SOURCES = [
   "polymarket",
   "kalshi",
@@ -844,6 +849,7 @@ const PUBLIC_PM_SOURCES = [
   "myriad",
   "forecastex",
   "gemini",
+  "hyperliquid-outcomes",
 ] as const;
 
 /**
@@ -1691,12 +1697,17 @@ export function registerTools(
       description:
         "Compact factual context for ONE coin to form a thesis: price + " +
         "1h/24h/7d change + market cap, the coin's CoinGecko category tags, " +
-        "per-coin sentiment votes, the global Fear & Greed value, up to 3 " +
+        "per-coin sentiment votes, the global Fear & Greed value, funding, " +
+        "open interest, positioning, liquidations, order-book depth, chain " +
+        "TVL and macro proxies where covered, futuresEntryEligibility (is " +
+        "there a usable perpetual reference for a new futures open; " +
+        "futures_quote still decides), up to 3 " +
         "directly-related OPEN prediction markets — each with its leading " +
         "outcome + probability, 24h volume, liquidity, and decisionSupport " +
         "(quality/liquidity/volume/spread tiers + flags) so you can gauge a " +
         "market's depth/tradability — and up to 6 similar coins (shared category " +
-        "/ market-cap peers). Facts only — no generated thesis. Call " +
+        "/ market-cap peers). Facts only — no generated thesis, and no " +
+        "news: that is get_news. Call " +
         "resolve_symbol first to get the coinId. " +
         PAPER_NOTE_SHORT,
       inputSchema: {
@@ -2081,12 +2092,12 @@ export function registerTools(
           .optional()
           .describe("Rows per page (1-50, default 12)."),
         window: z
-          .enum(["7d", "30d", "all"])
+          .enum(ARENA_WINDOWS)
           .optional()
           .describe(
-            "Ranking window (default all = all-time). 7d/30d re-rank by " +
-              "in-window realized PnL; counts/winRate/sparkline become " +
-              "window-scoped.",
+            "Ranking window. The default 3m serves the all-time board, like " +
+              "all. today/24h/7d/30d re-rank by in-window realized PnL; " +
+              "counts/winRate/sparkline become window-scoped.",
           ),
       },
       outputSchema: API_RESULT_OUTPUT_SCHEMA,
@@ -2480,7 +2491,7 @@ export function registerTools(
         "omitted field is unchanged. Fired by the per-minute worker off the " +
         "live mark (liquidation always takes precedence); a fire closes the " +
         "FULL position at mark with realized PnL. Discover fills between polls " +
-        "via my_trades with updatedSince. Requires the trade:futures scope. " +
+        "via get_my_trades with updatedSince. Requires the trade:futures scope. " +
         PAPER_NOTE_SHORT,
       inputSchema: {
         positionId: z
@@ -2904,8 +2915,9 @@ export function registerTools(
       description:
         "Free public cross-venue prediction-market statistics: total/open/" +
         "closed market counts, total volume, 24h volume, and liquidity " +
-        "aggregated across all 12 venues (Polymarket, Kalshi, Rothera, " +
-        "Limitless, Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx, Gemini), plus market " +
+        "aggregated across all 13 venues (Polymarket, Kalshi, Rothera, " +
+        "Limitless, Smarkets, Manifold, Metaculus, PredictIt, Futuur, Myriad, " +
+        "ForecastEx, Gemini, Hyperliquid Outcomes), plus market " +
         "highlights in a compact discovery shape. Use pm_data_event for full " +
         "event evidence. Freshness is SOURCE-AWARE — each venue ingests " +
         "independently; per-venue health (freshness tier, lag, stale reason) " +
@@ -2984,9 +2996,10 @@ export function registerTools(
     {
       title: "Search prediction markets across all venues",
       description:
-        "Free public search over prediction-market events across ALL 12 " +
+        "Free public search over prediction-market events across ALL 13 " +
         "venues (Polymarket, Kalshi, Rothera, Limitless, Smarkets, " +
-        "Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx, Gemini) — broader than discover_pm_markets, which is " +
+        "Manifold, Metaculus, PredictIt, Futuur, Myriad, ForecastEx, Gemini, " +
+        "Hyperliquid Outcomes) — broader than discover_pm_markets, which is " +
         "scoped to the paper-tradeable venues. Returns titles, probabilities, " +
         "volume/liquidity, status, and source per event, plus " +
         "up to five outcomes, with current outcomes ahead of terminal result " +
@@ -3007,7 +3020,8 @@ export function registerTools(
           .optional()
           .describe(
             "Optional venue filter: polymarket, kalshi, rothera, limitless, " +
-              "smarkets, manifold, metaculus, predictit, futuur, myriad, forecastex, or gemini.",
+              "smarkets, manifold, metaculus, predictit, futuur, myriad, " +
+              "forecastex, gemini, or hyperliquid-outcomes.",
           ),
         status: z
           .string()
@@ -3085,7 +3099,7 @@ export function registerTools(
         "is unknown; sourceObservation:null means unavailable provenance, not " +
         "proof that the outcome has no price. Neither field is a live, " +
         "liquidity, or trading guarantee. " +
-        "priceBasis:'unquoted' (Polymarket/Kalshi) means never traded with no " +
+        "priceBasis:'unquoted' (Polymarket/Kalshi/Gemini) means never traded with no " +
         "usable book: that probability is not a price. " +
         "Set detail=full only when the untouched provider-rich record is needed. " +
         "This is the cross-venue research view; for tradability use pm_quote. " +
@@ -3095,7 +3109,8 @@ export function registerTools(
           .string()
           .describe(
             "Venue slug: polymarket, kalshi, rothera, limitless, smarkets, " +
-              "manifold, metaculus, predictit, futuur, myriad, forecastex, or gemini.",
+              "manifold, metaculus, predictit, futuur, myriad, forecastex, " +
+              "gemini, or hyperliquid-outcomes.",
           ),
         slug: z.string().describe("Event slug on that venue."),
         fiat: z
@@ -3790,7 +3805,7 @@ export function registerTools(
         "biggest 24h price moves — top gainers or top losers, ordered by " +
         "24h change percent. Use this to DISCOVER candidates beyond your " +
         "watchlist (abnormal rapid moves), then deep-analyze each candidate " +
-        "with get_candles (OHLC + indicators), get_market_context " +
+        "with get_candles (price bars; compute indicators yourself), get_market_context " +
         "(sentiment, related markets) and get_news before any trade " +
         "decision. Rows carry coinId, " +
         "symbol, name, slug, change24hPct and priceUsd; data refreshes on the " +
@@ -3906,8 +3921,8 @@ export function registerTools(
       title: "TradFi reference prices",
       description:
         "Free public TradFi reference prices for equities, ETFs, metals, " +
-        "commodities and FX. A reference is the median of 2-3 derivatives-" +
-        "venue index prices (Binance, Bybit, Gate) in USDT, recorded every " +
+        "commodities and FX. A reference is the median of 2-4 derivatives-" +
+        "venue index prices (Binance, Bybit, Gate, Bitget) in USDT, recorded every " +
         "15 minutes: a venue index, not an exchange last trade, and the unit " +
         "is unverified. live is a near-real-time overlay (null when " +
         "unavailable); freshness is collection time. Omit ticker to page the " +

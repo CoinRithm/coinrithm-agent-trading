@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -1395,6 +1397,59 @@ describe("crypto_price", () => {
     expect(
       schema.safeParse({ slug: "bitcoin", candles: "1H", maxPoints: 1 })
         .success,
+    ).toBe(false);
+  });
+});
+
+// The contract lists what the API takes. A value it lists and a tool refuses
+// is a call no model can make: until 2026-12-26 the leaderboard text offered six
+// windows while its schema took three.
+describe("keyless tools take every value the contract lists", () => {
+  const contract = readFileSync(
+    join(__dirname, "..", "..", "..", "openapi.yaml"),
+    "utf-8",
+  );
+  const enumAfter = (anchor: RegExp): string[] => {
+    const start = contract.search(anchor);
+    expect(start, `${anchor} is missing from openapi.yaml`).toBeGreaterThan(-1);
+    const list = contract.slice(start).match(/enum: \[([^\]]+)\]/)!;
+    return list[1]!.split(",").map((value) => value.trim());
+  };
+
+  it("every venue slug of PublicPmSourceSlug", () => {
+    const venues = enumAfter(/^ {4}PublicPmSourceSlug:/m);
+    expect(venues).toHaveLength(13);
+    expect(venues).toContain("hyperliquid-outcomes");
+    for (const tool of ["pm_data_price_history", "pm_data_orderbook"]) {
+      const schema = schemaFor(tool);
+      for (const source of venues) {
+        expect(
+          schema.safeParse({ source, slug: "x" }).success,
+          `${tool} ${source}`,
+        ).toBe(true);
+      }
+    }
+    // These two take any slug, so their text has to name them all.
+    for (const tool of ["pm_data_events", "pm_data_event"]) {
+      const text = registered().get(tool)!.config.inputSchema.source!;
+      for (const source of venues) {
+        expect(text.description, `${tool} ${source}`).toContain(source);
+      }
+    }
+  });
+
+  it("every ranking window of the arena, and the ones its text offers", async () => {
+    const windows = enumAfter(/operationId: getArenaLeaderboard/);
+    const text = registered().get("get_arena_leaderboard")!.config.description!;
+    const offered = [...text.matchAll(/'(\w+)'/g)].map((match) => match[1]);
+    expect(offered).toEqual(windows);
+    for (const window of windows) {
+      const { url } = await call("get_arena_leaderboard", { window }, {});
+      expect(url.pathname).toBe("/api/arena");
+      expect(url.searchParams.get("window")).toBe(window);
+    }
+    expect(
+      schemaFor("get_arena_leaderboard").safeParse({ window: "1y" }).success,
     ).toBe(false);
   });
 });

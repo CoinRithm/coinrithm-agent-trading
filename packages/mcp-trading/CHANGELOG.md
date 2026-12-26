@@ -19,6 +19,14 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   sets it for customer agents until their owner accepts the change.
   See the [runner guide](../../docs/agent-runner.md) for upgrade behavior,
   limits and recovery.
+- MCP server: `get_arena_leaderboard` takes all six windows its text offers.
+  `today`, `24h` and `3m` were refused before the call was sent.
+- MCP server: the keyless prediction-market tools know the 13th venue,
+  `hyperliquid-outcomes`.
+- Tool texts say what the tools return: `get_market_context` has funding, open
+  interest, positioning, liquidations, depth, chain TVL and macro proxies but
+  no news, `get_candles` has no ready-made indicators, and TradFi references
+  come from two to four venues, Bitget among them.
 
 ## 0.7.21 (2026-11-18)
 

@@ -28,6 +28,17 @@ import { retryAfterSeconds } from "./retryAfter.js";
 
 export const DEFAULT_BASE_URL = "https://api.coinrithm.com";
 
+/** Every ranking window GET /api/arena accepts (openapi.yaml, the same list). */
+export const ARENA_WINDOWS = [
+  "today",
+  "24h",
+  "7d",
+  "30d",
+  "3m",
+  "all",
+] as const;
+export type ArenaWindow = (typeof ARENA_WINDOWS)[number];
+
 export function log(...args: unknown[]): void {
   // stderr only — stdout is reserved for the MCP protocol.
   console.error("[coinrithm-mcp]", ...args);
@@ -731,7 +742,7 @@ export class CoinRithmClient {
   getArenaLeaderboard(query?: {
     page?: number;
     pageSize?: number;
-    window?: "7d" | "30d" | "all";
+    window?: ArenaWindow;
   }) {
     return this.publicRequest("/api/arena", query);
   }
