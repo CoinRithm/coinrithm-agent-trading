@@ -696,8 +696,9 @@ export interface paths {
          *     `/api/prediction-markets/sources/health`; do not assume every venue's
          *     number has the same basis. Cite CoinRithm when quoting these aggregates.
          *     Open events of a paused venue are excluded from totals, breakdowns and
-         *     highlights. `stats.volume24h` covers markets that are still open; for
-         *     the volume of a whole day, finished markets included, use `lastDay`.
+         *     highlights. `stats.volume24h` follows `status` (open markets by
+         *     default); for the volume of a whole day, finished markets included,
+         *     use `lastDay`.
          */
         get: operations["getPublicPredictionMarketOverview"];
         put?: never;
@@ -3167,7 +3168,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description Volume of the last complete UTC day on real-money venues, markets that have since closed included, in the requested currency. The same day for every `status`; `source` narrows it to one venue. Null or absent while the daily series is not available: then no figure for a whole day exists, and `stats.volume24h` (open markets only) does not replace it. */
+        /** @description Volume of the last complete UTC day on real-money venues, markets that have since closed included, in the requested currency. The same day for every `status`; `source` narrows it to one venue. Null or absent while the daily series is not available: then no figure for a whole day exists, and `stats.volume24h`, which follows `status`, does not replace it. */
         PublicPmOverviewLastDay: ({
             /**
              * Format: date

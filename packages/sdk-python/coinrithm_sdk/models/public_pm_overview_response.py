@@ -33,7 +33,7 @@ class PublicPmOverviewResponse:
         last_day (None | PublicPmOverviewLastDayType0 | Unset): Volume of the last complete UTC day on real-money
             venues, markets that have since closed included, in the requested currency. The same day for every `status`;
             `source` narrows it to one venue. Null or absent while the daily series is not available: then no figure for a
-            whole day exists, and `stats.volume24h` (open markets only) does not replace it.
+            whole day exists, and `stats.volume24h`, which follows `status`, does not replace it.
     """
 
     stats: PublicPmOverviewResponseStats

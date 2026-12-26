@@ -18,8 +18,8 @@ T = TypeVar("T", bound="PublicPmOverviewLastDayType0")
 class PublicPmOverviewLastDayType0:
     """Volume of the last complete UTC day on real-money venues, markets that have since closed included, in the requested
     currency. The same day for every `status`; `source` narrows it to one venue. Null or absent while the daily series
-    is not available: then no figure for a whole day exists, and `stats.volume24h` (open markets only) does not replace
-    it.
+    is not available: then no figure for a whole day exists, and `stats.volume24h`, which follows `status`, does not
+    replace it.
 
         Attributes:
             day (datetime.date): The UTC calendar day. Always quote it with the figure.

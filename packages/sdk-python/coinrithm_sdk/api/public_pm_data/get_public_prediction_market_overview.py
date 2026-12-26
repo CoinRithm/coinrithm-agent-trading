@@ -91,8 +91,9 @@ def sync_detailed(
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights. `stats.volume24h` covers markets that are still open; for
-    the volume of a whole day, finished markets included, use `lastDay`.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
@@ -135,8 +136,9 @@ def sync(
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights. `stats.volume24h` covers markets that are still open; for
-    the volume of a whole day, finished markets included, use `lastDay`.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
@@ -174,8 +176,9 @@ async def asyncio_detailed(
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights. `stats.volume24h` covers markets that are still open; for
-    the volume of a whole day, finished markets included, use `lastDay`.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
@@ -216,8 +219,9 @@ async def asyncio(
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights. `stats.volume24h` covers markets that are still open; for
-    the volume of a whole day, finished markets included, use `lastDay`.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
