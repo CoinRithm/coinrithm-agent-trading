@@ -3890,6 +3890,38 @@ describe("runner: futures_open withheld from schema routes when capacity is spen
     expect(client.openFutures).not.toHaveBeenCalled();
   });
 
+  describe("answer length (spec.decisionMaxTokens, opt-in)", () => {
+    const sent = async (
+      value: unknown,
+      provider: "nvidia" | "anthropic" = "nvidia",
+    ) => {
+      const r = recording({ decision: "skip", actions: [] });
+      const d = deps({}, withHeld(), r.prov);
+      d.spec.model = { provider, name: "m" };
+      (d.spec as { decisionMaxTokens?: unknown }).decisionMaxTokens = value;
+      await runCycle(d);
+      return r.inputs[0];
+    };
+
+    it("sends nothing unless the spec holds one of the choices", async () => {
+      for (const value of [undefined, null, "4096", 0, 1024, 100_000])
+        expect(await sent(value)).not.toHaveProperty("maxTokens");
+    });
+
+    it("sends the chosen length and leaves the prompt alone", async () => {
+      const plain = await sent(undefined);
+      const longer = await sent(4_096);
+      expect(longer.maxTokens).toBe(4_096);
+      expect(longer.system).toBe(plain.system);
+      expect(longer.user).toBe(plain.user);
+    });
+
+    it("never makes an Anthropic answer shorter than it is today", async () => {
+      expect(await sent(2_048, "anthropic")).not.toHaveProperty("maxTokens");
+      expect((await sent(8_192, "anthropic")).maxTokens).toBe(8_192);
+    });
+  });
+
   describe("position id limit (spec.constrainPositionIds, opt-in)", () => {
     const LIMITED = "position ids limited to";
     const limitedLines = (log: ReturnType<typeof vi.fn>) =>

@@ -581,6 +581,23 @@ describe("hosted provider lifecycle", () => {
     },
   );
 
+  it("passes a longer answer limit only for an agent on its owner's own key", async () => {
+    const own = byoFixture();
+    own.agent.spec = { ...own.agent.spec, decisionMaxTokens: 4_096 };
+    await runAgentOnce(pool, own.agent, own.config);
+    const shared = customerFixture();
+    shared.agent.spec = { ...shared.agent.spec, decisionMaxTokens: 4_096 };
+    shared.config.routerEnabled = false;
+    await runAgentOnce(pool, shared.agent, shared.config);
+    const specs = vi
+      .mocked(engine.selectProvider)
+      .mock.calls.map((call) => call[0]);
+    expect(specs[0]).toHaveProperty("decisionMaxTokens", 4_096);
+    expect(specs[1]).not.toHaveProperty("decisionMaxTokens");
+    // The stored setting itself is not touched.
+    expect(shared.agent.spec).toHaveProperty("decisionMaxTokens", 4_096);
+  });
+
   it("retains strict malformed rejection and the same two-attempt fallback chain", async () => {
     const { agent, config } = customerFixture();
     config.lightningFallbackEnabled = true; // remains house-only

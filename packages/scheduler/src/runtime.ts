@@ -22,6 +22,7 @@ import {
   type DecisionInputRecord,
 } from "@coinrithm/mcp-trading/engine";
 import { decrypt } from "./crypto.js";
+import { withOwnBackup } from "./ownBackup.js";
 import {
   type AgentRow,
   loadStateJson,
@@ -1267,6 +1268,9 @@ export async function runAgentOnce(
         baseUrl: runAgent.modelBaseUrl ?? undefined,
       },
     };
+    // Longer answers are for the owner's own key only: the shared model's token
+    // budget and a paid call's reservation both count on the default length.
+    if (!runAgent.brainKeyEnc || paid) delete spec.decisionMaxTokens;
     // A reserved paid brain calls its model directly with the platform key.
     if (paid) metered = paidProviderFor(pool, agent.id, paid, spec);
     // Ordinary BYO/direct agents keep the identical 3-argument call; only an
@@ -1297,7 +1301,9 @@ export async function runAgentOnce(
     const state = hydrateState(stateRaw, makeRunId(spec));
     deps = {
       client,
-      provider,
+      provider: withOwnBackup(pool, runAgent, config, provider, () =>
+        usesCustomerByoSuperJsonContent(runAgent, config),
+      ),
       spec,
       mergedProse: agent.prose,
       state,
