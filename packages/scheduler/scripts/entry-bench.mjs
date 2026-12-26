@@ -1,0 +1,431 @@
+// Offline, private, house-only timing diagnostic. No network, model or trading client.
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
+import { pathToFileURL } from "node:url";
+import process from "node:process";
+
+const minute = 60000,
+  day = 1440 * minute;
+const valid = Number.isFinite;
+const positive = (x) => valid(x) && x > 0;
+function timestamp(s) {
+  if (
+    typeof s !== "string" ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+]00:00)$/.test(s)
+  )
+    return NaN;
+  const t = Date.parse(s);
+  return valid(t) && new Date(t).toISOString().slice(0, 19) === s.slice(0, 19)
+    ? t
+    : NaN;
+}
+const average = (a) =>
+  a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const round = (x) => (valid(x) ? Number(x.toFixed(5)) : null);
+const coinKey = (r) => JSON.stringify([r.coinId, r.symbol]);
+const validCoin = (r) =>
+  [r.coinId, r.symbol].every(
+    (x) => typeof x === "string" && /^[a-zA-Z0-9._-]{1,32}$/.test(x),
+  );
+function check(ok, code) {
+  if (!ok) throw new Error(code);
+}
+function count(obj, key) {
+  obj[key] = (obj[key] ?? 0) + 1;
+}
+function random(seed) {
+  let state = seed >>> 0;
+  return (n) => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return Math.floor((state * n) / 4294967296);
+  };
+}
+function summary(pairs) {
+  const byDay = new Map();
+  for (const p of pairs) {
+    const k = Math.floor(p.t / day);
+    if (!byDay.has(k)) byDay.set(k, []);
+    byDay.get(k).push(p.delta);
+  }
+  const clusters = [...byDay.values()],
+    pick = random(74635);
+  const boot = [];
+  if (clusters.length >= 5) {
+    for (let i = 0; i < 1000; i++) {
+      let total = 0,
+        n = 0;
+      for (let j = 0; j < clusters.length; j++) {
+        const block = clusters[pick(clusters.length)];
+        for (const delta of block) {
+          total += delta;
+          n++;
+        }
+      }
+      boot.push(total / n);
+    }
+    boot.sort((a, b) => a - b);
+  }
+  const means = {};
+  for (const k of [
+    "gross",
+    "net",
+    "controlGross",
+    "controlNet",
+    "delta",
+    "longNet",
+    "vsLong",
+    "fees",
+    "spread",
+    "slippage",
+    "funding",
+    "doubleFrictionNet",
+  ])
+    means[k] = round(average(pairs.map((p) => p[k])));
+  return {
+    pairs: pairs.length,
+    entryUtcDays: clusters.length,
+    meanBps: means,
+    descriptivePairedDayInterval95: boot.length
+      ? [round(boot[25]), round(boot[974])]
+      : null,
+  };
+}
+
+// Requiring a value in every minute makes missing funding coverage distinct
+// from a verified minute without a funding event. Each rate is in basis points
+// of entry notional, positive when longs pay. No assumed spread or free fills.
+function score(tape, trade, side, cfg) {
+  const first = tape.get(trade.entry),
+    last = tape.get(trade.exit);
+  let funding = 0;
+  for (let t = trade.entry; t <= trade.exit; t += minute) {
+    const bar = tape.get(t);
+    if (!bar) return "incomplete_path";
+    if (t > trade.entry) {
+      if (!valid(bar.fundingBps)) return "missing_funding";
+      funding += bar.fundingBps;
+    }
+  }
+  if (![first, last].every((b) => valid(b.spreadBps) && b.spreadBps >= 0))
+    return "missing_spread";
+  const ratio = last.mid / first.mid;
+  const gross = side * 10000 * (ratio - 1);
+  const fees = cfg.feeBps * (1 + ratio);
+  const spread = (first.spreadBps + last.spreadBps * ratio) / 2;
+  const slippage = cfg.slippageBps * (1 + ratio);
+  const friction = fees + spread + slippage;
+  const net = gross - friction - side * funding;
+  const longNet = side * gross - friction - funding;
+  return {
+    gross,
+    net,
+    longNet,
+    vsLong: net - longNet,
+    fees,
+    spread,
+    slippage,
+    funding: side * funding,
+    doubleFrictionNet: net - friction,
+  };
+}
+
+// Use only the 60 returns completed before the recorded observation.
+// Mid prices are sampled at the beginning of each UTC minute.
+function volatility(tape, at) {
+  let sum = 0;
+  const t = Math.floor(at / minute) * minute;
+  for (let i = 0; i < 60; i++) {
+    const a = tape?.get(t - i * minute),
+      b = tape?.get(t - (i + 1) * minute);
+    if (!a || !b) return null;
+    sum += Math.log(a.mid / b.mid) ** 2;
+  }
+  return Math.sqrt(sum);
+}
+
+export async function evaluate(cycles, bars, cfg) {
+  const { agents, horizonMinutes, delaySeconds, feeBps, slippageBps } = cfg;
+  const start = timestamp(cfg.start),
+    cutoff = timestamp(cfg.end) - 7 * day;
+  check(
+    valid(start) &&
+      valid(cutoff) &&
+      start < cutoff &&
+      cutoff % day === 0 &&
+      cfg.mode === "tune",
+    "invalid or unsealed partition",
+  );
+  check(
+    Array.isArray(agents) &&
+      agents.length === 5 &&
+      new Set(agents).size === 5 &&
+      agents.every((a) => Number.isSafeInteger(a) && a > 0),
+    "invalid house roster",
+  );
+  check(
+    Number.isInteger(horizonMinutes) &&
+      horizonMinutes >= 1 &&
+      horizonMinutes <= 2880 &&
+      Number.isInteger(delaySeconds) &&
+      delaySeconds >= 0 &&
+      delaySeconds <= 600,
+    "invalid time assumptions",
+  );
+  check(
+    [feeBps, slippageBps].every((x) => valid(x) && x >= 0 && x <= 1000),
+    "explicit per-side costs required",
+  );
+  const stats = {},
+    exclusions = {},
+    records = [],
+    ids = new Set(),
+    wanted = new Set();
+  const reject = (k) => count(exclusions, k);
+  for await (const r of cycles) {
+    check(
+      r.house === true && agents.includes(r.agent),
+      "non-house or unapproved agent",
+    );
+    const ts = timestamp(r.ts);
+    check(
+      valid(ts) && ts >= start && ts < cutoff,
+      "cycle outside training partition",
+    );
+    check(
+      typeof r.cycle === "string" && /^\d+$/.test(r.cycle) && !ids.has(r.cycle),
+      "duplicate or invalid cycle",
+    );
+    ids.add(r.cycle);
+    count(stats, "cycles");
+    check(
+      r.version === "coinrithm.decision-input.v1" &&
+        r.visibility === "private" &&
+        r.completeness === "partial" &&
+        Array.isArray(r.actions) &&
+        Array.isArray(r.watch),
+      "unexpected projection",
+    );
+    if (
+      r.projection != null &&
+      !/^coinrithm\.decision-input-projection\.v[23]$/.test(r.projection)
+    )
+      throw new Error("unknown projection");
+    count(
+      stats,
+      r.projection?.endsWith("v3") ? "v3" : r.projection ? "v2" : "v1",
+    );
+    if (r.truncated) count(stats, "truncatedWatch");
+    const observed = timestamp(r.asOf);
+    if (
+      r.outcome !== "returned" ||
+      r.phase !== "decision_input" ||
+      r.failed !== false ||
+      r.called !== true
+    ) {
+      reject("not_model_decision");
+      continue;
+    }
+    if (
+      !/^sha256:[a-f0-9]{64}$/.test(r.config ?? "") ||
+      !valid(observed) ||
+      observed > ts ||
+      observed < start ||
+      ts - observed > 10 * minute
+    ) {
+      reject("invalid_context");
+      continue;
+    }
+    const entry =
+        (Math.floor((ts + delaySeconds * 1000) / minute) + 1) * minute,
+      exit = entry + horizonMinutes * minute;
+    if (exit >= cutoff) {
+      reject("purged_boundary");
+      continue;
+    }
+    const base = {
+      agent: r.agent,
+      config: r.config,
+      projection: r.projection ?? "v1",
+      cycle: r.cycle,
+      observed,
+      entry,
+      exit,
+    };
+    const add = (w, side) => {
+      if (!validCoin(w) || !positive(w.price)) {
+        reject("invalid_asset");
+        return;
+      }
+      const source = timestamp(w.at);
+      if (
+        w.status !== "fresh" ||
+        (w.ageSeconds != null &&
+          (!valid(w.ageSeconds) || w.ageSeconds < 0 || w.ageSeconds > 120)) ||
+        !valid(source) ||
+        source > observed ||
+        observed - source > 2 * minute
+      ) {
+        reject("unverified_price_time");
+        return;
+      }
+      records.push({ ...base, coin: coinKey(w), side });
+      wanted.add(coinKey(w));
+    };
+    if (r.decision === "skip" && r.actions.length === 0) {
+      count(stats, "modelSkips");
+      for (const w of r.watch)
+        if (r.watch.filter((x) => x.symbol === w.symbol).length === 1)
+          add(w, 0);
+    } else
+      for (const a of r.actions) {
+        if (a.kind !== "futures_open") continue;
+        count(stats, "plannedOpens");
+        if (
+          r.decision !== "act" ||
+          a.accepted !== true ||
+          a.executed !== true ||
+          a.replayed === true
+        ) {
+          reject("not_fresh_fill");
+          continue;
+        }
+        count(stats, "executedOpens");
+        const ws = r.watch.filter((w) => w.symbol === a.symbol);
+        if (ws.length !== 1 || !["long", "short"].includes(a.side)) {
+          reject("ambiguous_or_missing_watch");
+          continue;
+        }
+        add(ws[0], a.side === "long" ? 1 : -1);
+      }
+  }
+  check(ids.size > 0, "empty input or unverified roster");
+  const tapes = new Map();
+  for await (const b of bars) {
+    const t = timestamp(b.t);
+    check(
+      valid(t) &&
+        t % minute === 0 &&
+        t < cutoff &&
+        validCoin(b) &&
+        positive(b.mid) &&
+        b.market === "perpetual",
+      "invalid bar or holdout exposure",
+    );
+    const k = coinKey(b);
+    if (!wanted.has(k)) continue;
+    if (!tapes.has(k)) tapes.set(k, new Map());
+    const tape = tapes.get(k);
+    check(!tape.has(t), "duplicate minute");
+    tape.set(t, {
+      mid: b.mid,
+      spreadBps: b.spreadBps,
+      fundingBps: b.fundingBps,
+    });
+  }
+  const controls = new Map(),
+    entries = [],
+    pairs = [],
+    used = new Set();
+  records.sort(
+    (a, b) =>
+      a.entry - b.entry ||
+      a.cycle.localeCompare(b.cycle) ||
+      a.coin.localeCompare(b.coin),
+  );
+  for (const r of records) {
+    const vol = volatility(tapes.get(r.coin), r.observed);
+    if (vol === null) {
+      reject(r.side ? "open_no_prior_path" : "skip_no_prior_path");
+      continue;
+    }
+    const bucket = JSON.stringify([
+      r.agent,
+      r.config,
+      r.projection,
+      r.coin,
+      Math.floor((r.observed % day) / (4 * 3600000)),
+    ]);
+    const item = { ...r, bucket, vol };
+    if (r.side) entries.push(item);
+    else {
+      if (!controls.has(bucket)) controls.set(bucket, []);
+      controls.get(bucket).push(item);
+    }
+  }
+  const pick = random(74632);
+  for (const r of entries) {
+    // No look-ahead on control outcomes. Pick once, without replacement,
+    // before examining either path. Never redraw a pair that lost coverage.
+    const candidates = (controls.get(r.bucket) ?? []).filter(
+      (x) =>
+        !used.has(x.cycle) &&
+        Math.abs(x.entry - r.entry) > horizonMinutes * minute &&
+        Math.abs(x.vol - r.vol) <= 0.25 * r.vol,
+    );
+    if (!candidates.length) {
+      reject("no_matched_skip");
+      continue;
+    }
+    const control = candidates[pick(candidates.length)];
+    used.add(control.cycle);
+    count(stats, "matchedBeforeCoverage");
+    const tape = tapes.get(r.coin),
+      a = score(tape, r, r.side, cfg),
+      b = score(tape, control, r.side, cfg);
+    if (typeof a === "string" || typeof b === "string") {
+      if (typeof a === "string") reject("entry_" + a);
+      if (typeof b === "string") reject("control_" + b);
+      continue;
+    }
+    pairs.push({
+      ...a,
+      t: r.entry,
+      side: r.side,
+      controlNet: b.net,
+      controlGross: b.gross,
+      delta: a.net - b.net,
+    });
+  }
+  return {
+    method: "house-entry-timing-v1",
+    partition: "tune",
+    cutoffExclusive: new Date(cutoff).toISOString(),
+    assumptions: {
+      horizonMinutes,
+      delaySeconds,
+      feeBps,
+      slippageBps,
+      seed: 74632,
+      flatBps: 0,
+    },
+    stats,
+    exclusions,
+    all: summary(pairs),
+    long: summary(pairs.filter((x) => x.side === 1)),
+    short: summary(pairs.filter((x) => x.side === -1)),
+  };
+}
+async function* lines(path) {
+  const input = createReadStream(path, { encoding: "utf8" });
+  const stream = createInterface({ input, crlfDelay: Infinity });
+  for await (const line of stream) if (line.trim()) yield JSON.parse(line);
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  try {
+    const [options, cycles, prices] = process.argv.slice(2);
+    const report = await evaluate(
+      lines(cycles),
+      lines(prices),
+      JSON.parse(options),
+    );
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+  } catch {
+    process.stderr.write(
+      "Invalid or out-of-scope input. Check house roster, projection, partition and minute data.\n",
+    );
+    process.exitCode = 1;
+  }
+}

@@ -1,0 +1,42 @@
+-- Operator only. Run psql -X -qAt -v ON_ERROR_STOP=1 with the verified
+-- house roster and UTC boundaries. One JSON object per line, private output.
+-- No carryover of customer cycles, account balances, raw prompts or prose.
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '45s';
+SET LOCAL TIME ZONE 'UTC';
+WITH roster AS (
+  SELECT * FROM jsonb_to_recordset(:'roster'::jsonb) AS a(id bigint, owner bigint)
+), allowed AS (
+  SELECT a.id FROM agent_runtime.agents a
+  JOIN roster r ON r.id=a.id AND r.owner=a.owner_user_id
+  WHERE a.is_house IS TRUE
+), cycles AS (
+  SELECT c.id,c.agent_id,c.ts,c.decision,c.actions,c.model_failed,c.llm_call_made,
+         c.decision_input_record AS d
+  FROM agent_runtime.agent_cycles c JOIN allowed a ON a.id=c.agent_id
+  WHERE (SELECT count(*)=5 AND count(DISTINCT id)=5 FROM allowed)
+    AND (SELECT count(*)=5 FROM roster)
+    AND c.ts >= :'start'::timestamptz AND c.ts < :'end'::timestamptz - interval '7 days'
+    AND c.decision_input_record_expires_at > statement_timestamp()
+    AND c.decision_input_record IS NOT NULL
+)
+SELECT jsonb_build_object(
+ 'house',true,'agent',agent_id,'cycle',id::text,'ts',ts,
+ 'version',d->'version','projection',d->'projectionVersion',
+ 'visibility',d->'visibility','completeness',d->'completeness',
+ 'asOf',d#>'{account,asOf}','config',d->'configFingerprint',
+ 'phase',d->'phase','outcome',d->'outcome',
+ 'decision',decision,'failed',model_failed,'called',llm_call_made,
+ 'truncated',coalesce((d#>>'{counts,watch,omitted}')::int,0)>0,
+ 'watch',coalesce((SELECT jsonb_agg(jsonb_build_object(
+   'symbol',w->'symbol','coinId',w->'coinId','price',w->'priceUsd',
+   'status',w#>'{freshness,status}','at',w#>'{freshness,asOf}',
+   'ageSeconds',w#>'{freshness,ageSeconds}'))
+   FROM jsonb_array_elements(d#>'{lists,watch}') w),'[]'::jsonb),
+ 'actions',coalesce((SELECT jsonb_agg(jsonb_build_object(
+   'kind',p#>'{action,type}','symbol',p#>'{action,symbol}',
+   'side',p#>'{action,side}','accepted',p->'accepted',
+   'executed',p->'executed','replayed',p->'executionReplayed'))
+   FROM jsonb_array_elements(actions) p),'[]'::jsonb)
+) FROM cycles ORDER BY ts,id;
+COMMIT;
