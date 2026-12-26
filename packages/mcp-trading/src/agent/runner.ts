@@ -23,6 +23,7 @@ import {
   CapitalSizingAdjustment,
   LastRejection,
   TakeProfitRepair,
+  chosenDecisionMaxTokens,
 } from "./types.js";
 import {
   canAddToFutures,
@@ -1070,9 +1071,13 @@ async function runCycleCore(
         `position ids limited to [${positionIdLimit.allowedPositionIds.join(", ")}] on schema-enforcing routes`,
       );
     }
+    const maxTokens = chosenDecisionMaxTokens(spec);
+    if (maxTokens !== undefined)
+      log(`answer limit ${maxTokens} tokens (own setting)`);
     const res = await provider.decide({
       system,
       user,
+      ...(maxTokens !== undefined ? { maxTokens } : {}),
       ...(compactUser && compactUser !== user ? { compactUser } : {}),
       ...(promptV1 ? { promptV1 } : {}),
       ...actionAvailability,

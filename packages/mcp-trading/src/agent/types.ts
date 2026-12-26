@@ -317,6 +317,30 @@ export interface AgentSpec {
   // futures_set_sltp (providerCapabilities.restrictPositionIds). Prompts,
   // parsing and validation do not change.
   constrainPositionIds?: boolean;
+  // Opt-in, own model key only: the longest answer the model may write, in
+  // tokens (DECISION_MAX_TOKENS_CHOICES). Omitted = the provider's default. The
+  // scheduler drops it for agents on the shared model, whose budget reserves
+  // the default.
+  decisionMaxTokens?: number;
+}
+
+export const DECISION_MAX_TOKENS_CHOICES: readonly number[] = [
+  2_048, 4_096, 8_192,
+];
+
+// Anthropic already gets this much without the setting.
+const ANTHROPIC_DEFAULT_DECISION_TOKENS = 4_096;
+
+/** The answer limit an agent opted in to, or undefined for the default. A
+ *  value outside the choices, or one below the default, changes nothing. */
+export function chosenDecisionMaxTokens(spec: AgentSpec): number | undefined {
+  const chosen = spec.decisionMaxTokens;
+  if (chosen === undefined || !DECISION_MAX_TOKENS_CHOICES.includes(chosen))
+    return undefined;
+  return spec.model?.provider === "anthropic" &&
+    chosen < ANTHROPIC_DEFAULT_DECISION_TOKENS
+    ? undefined
+    : chosen;
 }
 
 /** Declared market boundaries; see universe.ts for semantics and defaults. */

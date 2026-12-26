@@ -1267,6 +1267,9 @@ export async function runAgentOnce(
         baseUrl: runAgent.modelBaseUrl ?? undefined,
       },
     };
+    // Longer answers are for the owner's own key only: the shared model's token
+    // budget and a paid call's reservation both count on the default length.
+    if (!runAgent.brainKeyEnc || paid) delete spec.decisionMaxTokens;
     // A reserved paid brain calls its model directly with the platform key.
     if (paid) metered = paidProviderFor(pool, agent.id, paid, spec);
     // Ordinary BYO/direct agents keep the identical 3-argument call; only an
