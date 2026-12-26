@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
 import process from "node:process";
 
 const minute = 60000,
-  day = 1440 * minute;
+  hour = 60 * minute,
+  day = 24 * hour;
 const valid = Number.isFinite;
 const positive = (x) => valid(x) && x > 0;
 function timestamp(s) {
@@ -40,7 +41,7 @@ function random(seed) {
     return Math.floor((state * n) / 4294967296);
   };
 }
-function summary(pairs) {
+function summary(pairs, hourly) {
   const byDay = new Map();
   for (const p of pairs) {
     const k = Math.floor(p.t / day);
@@ -66,20 +67,22 @@ function summary(pairs) {
     boot.sort((a, b) => a - b);
   }
   const means = {};
-  for (const k of [
-    "gross",
-    "net",
-    "controlGross",
-    "controlNet",
-    "delta",
-    "longNet",
-    "vsLong",
-    "fees",
-    "spread",
-    "slippage",
-    "funding",
-    "doubleFrictionNet",
-  ])
+  for (const k of hourly
+    ? ["gross", "controlGross", "delta", "longGross", "vsLongGross"]
+    : [
+        "gross",
+        "net",
+        "controlGross",
+        "controlNet",
+        "delta",
+        "longNet",
+        "vsLong",
+        "fees",
+        "spread",
+        "slippage",
+        "funding",
+        "doubleFrictionNet",
+      ])
     means[k] = round(average(pairs.map((p) => p[k])));
   return {
     pairs: pairs.length,
@@ -129,15 +132,33 @@ function score(tape, trade, side, cfg) {
   };
 }
 
-// Use only the 60 returns completed before the recorded observation.
-// Mid prices are sampled at the beginning of each UTC minute.
-function volatility(tape, at) {
+// Paper reference only. Hourly rollups may use a later first tick, so
+// never use the still-forming observation hour to match on volatility.
+function directional(tape, trade, side) {
+  for (let t = trade.entry; t <= trade.exit; t += hour) {
+    const bar = tape.get(t);
+    if (!bar) return "incomplete_path";
+    if (bar.volumeMissingVenues !== 0) return "uncertain_coverage";
+  }
+  const longGross =
+    10000 * (tape.get(trade.exit).mid / tape.get(trade.entry).mid - 1);
+  const gross = side * longGross;
+  return { gross, longGross, vsLongGross: gross - longGross };
+}
+
+function volatility(tape, at, hourly) {
   let sum = 0;
-  const t = Math.floor(at / minute) * minute;
-  for (let i = 0; i < 60; i++) {
-    const a = tape?.get(t - i * minute),
-      b = tape?.get(t - (i + 1) * minute);
-    if (!a || !b) return null;
+  const step = hourly ? hour : minute;
+  const t = Math.floor(at / step) * step - (hourly ? hour : 0);
+  for (let i = 0; i < (hourly ? 24 : 60); i++) {
+    const a = tape?.get(t - i * step),
+      b = tape?.get(t - (i + 1) * step);
+    if (
+      !a ||
+      !b ||
+      (hourly && (a.volumeMissingVenues !== 0 || b.volumeMissingVenues !== 0))
+    )
+      return null;
     sum += Math.log(a.mid / b.mid) ** 2;
   }
   return Math.sqrt(sum);
@@ -145,6 +166,10 @@ function volatility(tape, at) {
 
 export async function evaluate(cycles, bars, cfg) {
   const { agents, horizonMinutes, delaySeconds, feeBps, slippageBps } = cfg;
+  const market = cfg.market === undefined ? "perpetual" : cfg.market;
+  const hourly = market === "paper-hourly";
+  check(hourly || market === "perpetual", "unknown market");
+  const step = hourly ? hour : minute;
   const start = timestamp(cfg.start),
     cutoff = timestamp(cfg.end) - 7 * day;
   check(
@@ -171,10 +196,18 @@ export async function evaluate(cycles, bars, cfg) {
       delaySeconds <= 600,
     "invalid time assumptions",
   );
-  check(
-    [feeBps, slippageBps].every((x) => valid(x) && x >= 0 && x <= 1000),
-    "explicit per-side costs required",
-  );
+  if (hourly) {
+    check(
+      horizonMinutes % 60 === 0 &&
+        feeBps === undefined &&
+        slippageBps === undefined,
+      "direction only requires whole hours and no costs",
+    );
+  } else
+    check(
+      [feeBps, slippageBps].every((x) => valid(x) && x >= 0 && x <= 1000),
+      "explicit per-side costs required",
+    );
   const stats = {},
     exclusions = {},
     records = [],
@@ -235,8 +268,11 @@ export async function evaluate(cycles, bars, cfg) {
       reject("invalid_context");
       continue;
     }
-    const entry =
-        (Math.floor((ts + delaySeconds * 1000) / minute) + 1) * minute,
+    if (!Number.isSafeInteger(r.route) || r.route < 1) {
+      reject("unknown_model_route");
+      continue;
+    }
+    const entry = (Math.floor((ts + delaySeconds * 1000) / step) + 1) * step,
       exit = entry + horizonMinutes * minute;
     if (exit >= cutoff) {
       reject("purged_boundary");
@@ -245,6 +281,7 @@ export async function evaluate(cycles, bars, cfg) {
     const base = {
       agent: r.agent,
       config: r.config,
+      route: r.route,
       projection: r.projection ?? "v1",
       cycle: r.cycle,
       observed,
@@ -302,25 +339,31 @@ export async function evaluate(cycles, bars, cfg) {
   const tapes = new Map();
   for await (const b of bars) {
     const t = timestamp(b.t);
+    const price = hourly ? b.openUsd : b.mid;
     check(
       valid(t) &&
-        t % minute === 0 &&
+        t % step === 0 &&
         t < cutoff &&
         validCoin(b) &&
-        positive(b.mid) &&
-        b.market === "perpetual",
+        positive(price) &&
+        b.market === market,
       "invalid bar or holdout exposure",
     );
     const k = coinKey(b);
     if (!wanted.has(k)) continue;
     if (!tapes.has(k)) tapes.set(k, new Map());
     const tape = tapes.get(k);
-    check(!tape.has(t), "duplicate minute");
-    tape.set(t, {
-      mid: b.mid,
-      spreadBps: b.spreadBps,
-      fundingBps: b.fundingBps,
-    });
+    check(!tape.has(t), "duplicate bar");
+    tape.set(
+      t,
+      hourly
+        ? { mid: price, volumeMissingVenues: b.volumeMissingVenues }
+        : {
+            mid: price,
+            spreadBps: b.spreadBps,
+            fundingBps: b.fundingBps,
+          },
+    );
   }
   const controls = new Map(),
     entries = [],
@@ -333,7 +376,7 @@ export async function evaluate(cycles, bars, cfg) {
       a.coin.localeCompare(b.coin),
   );
   for (const r of records) {
-    const vol = volatility(tapes.get(r.coin), r.observed);
+    const vol = volatility(tapes.get(r.coin), r.observed, hourly);
     if (vol === null) {
       reject(r.side ? "open_no_prior_path" : "skip_no_prior_path");
       continue;
@@ -341,6 +384,7 @@ export async function evaluate(cycles, bars, cfg) {
     const bucket = JSON.stringify([
       r.agent,
       r.config,
+      r.route,
       r.projection,
       r.coin,
       Math.floor((r.observed % day) / (4 * 3600000)),
@@ -353,6 +397,7 @@ export async function evaluate(cycles, bars, cfg) {
     }
   }
   const pick = random(74632);
+  const measure = hourly ? directional : score;
   for (const r of entries) {
     // No look-ahead on control outcomes. Pick once, without replacement,
     // before examining either path. Never redraw a pair that lost coverage.
@@ -370,8 +415,8 @@ export async function evaluate(cycles, bars, cfg) {
     used.add(control.cycle);
     count(stats, "matchedBeforeCoverage");
     const tape = tapes.get(r.coin),
-      a = score(tape, r, r.side, cfg),
-      b = score(tape, control, r.side, cfg);
+      a = measure(tape, r, r.side, cfg),
+      b = measure(tape, control, r.side, cfg);
     if (typeof a === "string" || typeof b === "string") {
       if (typeof a === "string") reject("entry_" + a);
       if (typeof b === "string") reject("control_" + b);
@@ -379,30 +424,46 @@ export async function evaluate(cycles, bars, cfg) {
     }
     pairs.push({
       ...a,
+      agent: r.agent,
       t: r.entry,
       side: r.side,
-      controlNet: b.net,
       controlGross: b.gross,
-      delta: a.net - b.net,
+      ...(hourly
+        ? { delta: a.gross - b.gross }
+        : { controlNet: b.net, delta: a.net - b.net }),
     });
   }
   return {
-    method: "house-entry-timing-v1",
+    method: hourly ? "house-hourly-direction-v1" : "house-entry-timing-v1",
     partition: "tune",
     cutoffExclusive: new Date(cutoff).toISOString(),
     assumptions: {
       horizonMinutes,
       delaySeconds,
-      feeBps,
-      slippageBps,
+      market,
+      ...(hourly
+        ? { basis: "gross direction only", priorHours: 24 }
+        : { feeBps, slippageBps }),
       seed: 74632,
       flatBps: 0,
     },
     stats,
     exclusions,
-    all: summary(pairs),
-    long: summary(pairs.filter((x) => x.side === 1)),
-    short: summary(pairs.filter((x) => x.side === -1)),
+    all: summary(pairs, hourly),
+    byRosterSlot: agents.map((agent) =>
+      summary(
+        pairs.filter((p) => p.agent === agent),
+        hourly,
+      ),
+    ),
+    long: summary(
+      pairs.filter((x) => x.side === 1),
+      hourly,
+    ),
+    short: summary(
+      pairs.filter((x) => x.side === -1),
+      hourly,
+    ),
   };
 }
 async function* lines(path) {
@@ -424,7 +485,7 @@ if (
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   } catch {
     process.stderr.write(
-      "Invalid or out-of-scope input. Check house roster, projection, partition and minute data.\n",
+      "Invalid or out-of-scope input. Check house roster, projection, partition and price data.\n",
     );
     process.exitCode = 1;
   }

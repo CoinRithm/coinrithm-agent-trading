@@ -6,16 +6,29 @@ SET LOCAL statement_timeout = '45s';
 SET LOCAL TIME ZONE 'UTC';
 WITH roster AS (
   SELECT * FROM jsonb_to_recordset(:'roster'::jsonb) AS a(id bigint, owner bigint)
+), house(handle, owner) AS (
+  -- Keep aligned with HOUSE_ROSTER in src/houseRollout.ts. Also require
+  -- independently verified immutable agent IDs supplied by the operator.
+  VALUES ('mia-trend-rider',57), ('contrarian-carl',58),
+         ('leo-breakout-hunter',59), ('olivia-calibrated-quant',60),
+         ('sam-risk-managed-swinger',61)
 ), allowed AS (
   SELECT a.id FROM agent_runtime.agents a
   JOIN roster r ON r.id=a.id AND r.owner=a.owner_user_id
-  WHERE a.is_house IS TRUE
+  JOIN house h ON h.handle=a.handle AND h.owner=r.owner
+  WHERE a.is_house IS TRUE AND a.model_provider <> 'mechanical'
 ), cycles AS (
   SELECT c.id,c.agent_id,c.ts,c.decision,c.actions,c.model_failed,c.llm_call_made,
+         CASE WHEN nullif(btrim(c.effective_provider),'') IS NOT NULL
+                AND nullif(btrim(c.effective_model),'') IS NOT NULL
+              THEN dense_rank() OVER (ORDER BY c.effective_provider,c.effective_model)
+         END AS route_id,
          c.decision_input_record AS d
   FROM agent_runtime.agent_cycles c JOIN allowed a ON a.id=c.agent_id
   WHERE (SELECT count(*)=5 AND count(DISTINCT id)=5 FROM allowed)
     AND (SELECT count(*)=5 FROM roster)
+    AND :'end'::timestamptz <= statement_timestamp()
+    AND :'end'::timestamptz = date_trunc('day', :'end'::timestamptz)
     AND c.ts >= :'start'::timestamptz AND c.ts < :'end'::timestamptz - interval '7 days'
     AND c.decision_input_record_expires_at > statement_timestamp()
     AND c.decision_input_record IS NOT NULL
@@ -24,7 +37,7 @@ SELECT jsonb_build_object(
  'house',true,'agent',agent_id,'cycle',id::text,'ts',ts,
  'version',d->'version','projection',d->'projectionVersion',
  'visibility',d->'visibility','completeness',d->'completeness',
- 'asOf',d#>'{account,asOf}','config',d->'configFingerprint',
+ 'asOf',d#>'{account,asOf}','config',d->'configFingerprint','route',route_id,
  'phase',d->'phase','outcome',d->'outcome',
  'decision',decision,'failed',model_failed,'called',llm_call_made,
  'truncated',coalesce((d#>>'{counts,watch,omitted}')::int,0)>0,

@@ -22,6 +22,7 @@ function cycle(i, side = "long") {
   return {
     cycle: String(i + 1),
     agent: 101,
+    route: 1,
     house: true,
     ts: iso(t + 15000),
     asOf: iso(t),
@@ -68,6 +69,10 @@ function fixture() {
 test("a time-matched long includes both fills, spread, funding and no-trade baseline", async () => {
   const r = await evaluate(...fixture(), cfg);
   assert.equal(r.all.pairs, 1);
+  assert.deepEqual(
+    r.byRosterSlot.map((s) => s.pairs),
+    [1, 0, 0, 0, 0],
+  );
   const m = r.all.meanBps;
   assert.equal(m.gross, 100);
   assert.equal(m.fees, 10.05);
@@ -128,6 +133,7 @@ test("rejected, replayed, missing, stale, future and ambiguous evidence never fa
     (r) => (r.called = false),
     (r) => (r.outcome = "runtime_error"),
     (r) => (r.config = null),
+    (r) => (r.route = null),
     (r) => (r.phase = "observed"),
   ]) {
     const [rows, bars] = fixture();
@@ -158,9 +164,10 @@ test("the newest seven days remain sealed and delayed outcomes crossing the boun
   const delayed = await evaluate(...fixture(), { ...cfg, delaySeconds: 60 });
   assert.equal(delayed.exclusions.entry_incomplete_path, 1);
 });
-test("different agents, regimes, coin IDs or configurations never match", async () => {
+test("different agents, model routes, regimes, coin IDs or configurations never match", async () => {
   for (const edit of [
     (r) => (r.agent = 102),
+    (r) => (r.route = 2),
     (r) => (r.config = "sha256:" + "b".repeat(64)),
     (r, b) => (b[125].mid = 80),
     (r) => (r.watch[0].coinId = "2"),
@@ -215,4 +222,94 @@ test("real CLI with synthetic files writes aggregates only and cannot echo malfo
     for (const f of files) await fs.rm(f, { force: true });
     await fs.rmdir(dir);
   }
+});
+
+const hourly = {
+  agents: cfg.agents,
+  start: cfg.start,
+  end: cfg.end,
+  mode: "tune",
+  market: "paper-hourly",
+  horizonMinutes: 240,
+  delaySeconds: 5,
+};
+function hourTape(i, move = 0) {
+  return Array.from({ length: 31 }, (_, j) => ({
+    ...asset,
+    market: "paper-hourly",
+    volumeMissingVenues: 0,
+    t: iso(base + day * i + (j - 25) * 60 * min),
+    openUsd: j === 30 ? 100 + move : 100,
+  }));
+}
+function hours() {
+  return [
+    [cycle(0, "short"), cycle(2, null)],
+    [...hourTape(0, -2), ...hourTape(2, 1)],
+  ];
+}
+test("hourly timing compares direction at the next open without claiming net returns", async () => {
+  const [rows, bars] = hours();
+  bars[25].openUsd = 800; // current hour does not enter volatility or the entry price
+  const r = await evaluate(rows, bars, hourly);
+  assert.equal(r.method, "house-hourly-direction-v1");
+  assert.equal(r.all.pairs, 1);
+  assert.deepEqual(r.short.meanBps, {
+    gross: 200,
+    controlGross: -100,
+    delta: 300,
+    longGross: -200,
+    vsLongGross: 400,
+  });
+  assert.equal(r.long.meanBps.gross, null);
+  assert.doesNotMatch(JSON.stringify(r), /net|fees|funding|slippage|spread/i);
+  assert.deepEqual(r, await evaluate(rows.reverse(), bars.reverse(), hourly));
+});
+test("hourly direction rejects costs, invalid horizons, mixed markets and holdout bars", async () => {
+  for (const patch of [
+    { feeBps: 0 },
+    { slippageBps: 1 },
+    { horizonMinutes: 90 },
+    { market: "spot" },
+  ])
+    await assert.rejects(evaluate(...hours(), { ...hourly, ...patch }));
+  const [rows, bars] = hours();
+  for (const extra of [
+    tape(0)[0],
+    bars[0],
+    { ...bars[0], t: iso(base + min) },
+    { ...bars[0], openUsd: 0 },
+    { ...bars[0], t: iso(base + 17 * day) },
+  ])
+    await assert.rejects(evaluate(rows, [...bars, extra], hourly));
+  await assert.rejects(evaluate(rows, bars, cfg));
+});
+test("hourly windows require every prior and outcome observation plus known volume coverage", async () => {
+  for (const [alter, reason] of [
+    [(a) => a.shift(), "open_no_prior_path"],
+    [(a) => (a[24].volumeMissingVenues = null), "open_no_prior_path"],
+    [(a) => (a[26].volumeMissingVenues = 1), "entry_uncertain_coverage"],
+    [(a) => delete a[61].volumeMissingVenues, "control_uncertain_coverage"],
+    [(a) => a.splice(27, 1), "entry_incomplete_path"],
+    [(a) => a.pop(), "control_incomplete_path"],
+  ]) {
+    const [rows, bars] = hours();
+    alter(bars);
+    const r = await evaluate(rows, bars, hourly);
+    assert.equal(r.all.pairs, 0);
+    assert.equal(r.exclusions[reason], 1);
+  }
+});
+test("hourly latency rolls forward at the exact boundary and purges the first hidden exit", async () => {
+  const [rows, bars] = hours();
+  rows[0].ts = iso(base + 60 * min - 5000);
+  rows[0].asOf = rows[0].ts;
+  rows[0].watch[0].at = rows[0].ts;
+  const r = await evaluate(rows, bars, hourly);
+  assert.equal(r.exclusions.entry_incomplete_path, 1);
+  const purged = await evaluate([cycle(15)], [], {
+    ...hourly,
+    horizonMinutes: 13 * 60,
+  });
+  assert.equal(purged.exclusions.purged_boundary, 1);
 });
