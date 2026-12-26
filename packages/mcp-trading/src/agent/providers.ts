@@ -117,6 +117,9 @@ export interface DecideInput {
   // Transport only, like excludeActionTypes.
   allowedPositionIds?: readonly number[];
   decisionContract?: "pm_paper_v2";
+  // The agent keeps the first prompt (RunnerDeps.promptV1): a schema-enforcing
+  // route sends the decision contract that belongs to it.
+  promptV1?: boolean;
 }
 
 export interface DecideRouteAttempt {
@@ -539,6 +542,7 @@ class OpenAiCompatProvider implements Provider {
                 excludeActionTypes: input.excludeActionTypes,
                 allowedPositionIds: input.allowedPositionIds,
                 decisionContract: input.decisionContract,
+                promptV1: input.promptV1,
               }),
             ),
           });

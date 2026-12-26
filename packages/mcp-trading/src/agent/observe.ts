@@ -65,7 +65,11 @@ import {
   pmSettlementRuleOf,
   pmOutcomeRuleOf,
 } from "./pmContext.js";
-import { deriveCapitalBook, usesCapitalSizing } from "./capitalSizing.js";
+import {
+  canAddToFutures,
+  deriveCapitalBook,
+  usesCapitalSizing,
+} from "./capitalSizing.js";
 import { completeBook, pollTrades, type TradeSync } from "./riskReads.js";
 import { pollTradesV1, withoutRiskReads } from "./riskReadsV1.js";
 
@@ -1317,7 +1321,8 @@ function emptyObservation(state: RunState, scopes: string[] = []): Observation {
   };
 }
 
-/** Bench-only observation overrides; live callers pass none. */
+/** Observation overrides: the replay bench, and hosted agents that keep what
+ *  they were deployed with. Self-hosted agents pass none. */
 export interface ObserveOptions {
   /** Read the curated PM board (depth 30, churn removed, calibration read)
    *  even for a mechanical spec, so a bench baseline sees the recorded
@@ -1327,6 +1332,9 @@ export interface ObserveOptions {
    *  scheduler sets it for agents whose owner has not accepted the wider
    *  accounting, so their decisions, prompts and stops stay as they were. */
   riskReadsV1?: boolean;
+  /** Collect what prompts up to 0.7.21 showed: the first setup notes. Set it as
+   *  RunnerDeps.promptV1, which keeps the text and the reads together. */
+  promptV1?: boolean;
 }
 
 export async function observe(
@@ -2046,7 +2054,10 @@ async function observeAll(
     // model acts on these instead of re-deciding "is there a setup?" from scratch.
     // openPositions are passed so setups on a held symbol are tagged "manage,
     // don't re-open".
-    setups: scanSetups(watch, openPositions, signalThresholdsOf(spec)),
+    setups: scanSetups(watch, openPositions, signalThresholdsOf(spec), {
+      promptV1: options.promptV1,
+      canAdd: canAddToFutures(spec),
+    }),
     marketMood,
     ...(macro ? { macro } : {}),
     ...(stablecoinSupply ? { stablecoinSupply } : {}),

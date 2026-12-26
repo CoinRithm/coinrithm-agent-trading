@@ -4,6 +4,11 @@
 // prefix stable and avoiding balances or counts in the system prompt.
 // The model only PROPOSES — the runner re-checks every action against the caps,
 // so the prompt states the caps but never relies on the model to honor them.
+//
+// `promptV1` keeps the text of runner versions up to 0.7.21, word for word, for
+// hosted agents whose owner has not accepted the corrected one. Every line that
+// differs asks `v1`; promptV1.test.ts compares the old text with a recording.
+// Delete the option when no agent needs it.
 
 import { barLabel, indicatorRangeOf, signalThresholdsOf } from "./signals.js";
 import { describeUniverse, scansUniverse } from "./universe.js";
@@ -17,7 +22,7 @@ import {
   type OpenPosition,
 } from "./types.js";
 import { pmQualityOf, pmDecisionSupportOf } from "./pmContext.js";
-import { usesCapitalSizing } from "./capitalSizing.js";
+import { canAddToFutures, usesCapitalSizing } from "./capitalSizing.js";
 import type { DecisionActionExclusion } from "./providerCapabilities.js";
 import { serializePromptObservation } from "./promptTables.js";
 import { TRIGGER_PRICE_EPS } from "./decisionValidator.js";
@@ -139,18 +144,28 @@ export const OBJECTIVE_GUIDANCE: Record<ObjectivePrimary, string> = {
     "return per unit of risk. Prefer fewer, cleaner setups with a meaningful stop; when the risk is unclear, skip.",
   drawdown_control:
     "preserving capital and keeping drawdowns small, within your declared strategy and the existing risk limits.",
+  // A skip carries no action, and only an action carries a forecast.
   calibration:
-    "honest, evidence-based probabilities. Report what the evidence supports and keep your uncertainty visible; a forecast is valid without a trade, and a trade needs adequate edge, otherwise skip it.",
+    "honest, evidence-based probabilities. Report what the evidence supports and keep your uncertainty visible. A forecast counts only when it comes with a trade, and a trade needs adequate edge: without it, skip.",
 };
+const CALIBRATION_GUIDANCE_V1 =
+  "honest, evidence-based probabilities. Report what the evidence supports and keep your uncertainty visible; a forecast is valid without a trade, and a trade needs adequate edge, otherwise skip it.";
 
 export function objectiveLine(
   spec: Pick<AgentSpec, "objective">,
+  promptV1 = false,
 ): string | null {
   const primary = spec.objective?.primary;
-  return primary &&
-    Object.prototype.hasOwnProperty.call(OBJECTIVE_GUIDANCE, primary)
-    ? `Optimise for ${OBJECTIVE_GUIDANCE[primary as ObjectivePrimary]} This is how to weigh trade-offs within your strategy; it never overrides a hard cap.`
-    : null;
+  if (
+    !primary ||
+    !Object.prototype.hasOwnProperty.call(OBJECTIVE_GUIDANCE, primary)
+  )
+    return null;
+  const guidance =
+    promptV1 && primary === "calibration"
+      ? CALIBRATION_GUIDANCE_V1
+      : OBJECTIVE_GUIDANCE[primary as ObjectivePrimary];
+  return `Optimise for ${guidance} This is how to weigh trade-offs within your strategy; it never overrides a hard cap.`;
 }
 
 export function buildSystemPrompt(
@@ -163,8 +178,10 @@ export function buildSystemPrompt(
   opts: {
     includeForecast?: boolean;
     excludeActionTypes?: readonly DecisionActionExclusion[];
+    promptV1?: boolean;
   } = {},
 ): string {
+  const v1 = opts.promptV1 === true;
   const r = spec.risk;
   const v = spec.venues;
   const hasFutures = v.includes("futures");
@@ -173,6 +190,8 @@ export function buildSystemPrompt(
   const hasSpot = v.includes("spot");
   const hasPm = v.includes("pm");
   const hasCoinVenue = hasFutures || hasSpot;
+  // Offer an add only where the agent's own rules let one through.
+  const canAdd = !futuresOpenWithheld && (v1 || canAddToFutures(spec));
   const coinVenueLabel = [
     ...(hasSpot ? ["spot"] : []),
     ...(hasFutures ? ["futures"] : []),
@@ -199,7 +218,9 @@ export function buildSystemPrompt(
         : [
             '{"type":"futures_open","symbol","side":"long"|"short","leverage","marginMusd","stopLossPrice","takeProfitPrice","confidence":0..1,"thesis":{"summary","invalidation":{"priceBelow"|"priceAbove","maxHoldMinutes","catalyst"}}}',
           ]),
-      '{"type":"futures_close","positionId","fraction"}',
+      v1
+        ? '{"type":"futures_close","positionId","fraction"}'
+        : '{"type":"futures_close","positionId","fraction","rationaleSummary"}',
       '{"type":"futures_set_sltp","positionId","stopLossPrice","takeProfitPrice"}',
       ...(futuresOpenWithheld
         ? [
@@ -219,7 +240,7 @@ export function buildSystemPrompt(
   }
   if (hasPm) {
     actions.push(
-      `{"type":"pm_open","ref":"pmN","stakeMusd","confidence":0..1${includeForecast ? ',"forecastProbability":1..99' : ""},"thesis":{"summary","invalidation":{"probabilityBelow"|"probabilityAbove","maxHoldMinutes","catalyst"}}}  (set "ref" to one of the refs listed THIS cycle (pm1..pmN) — the \`ref\` of the ONE observation.pmMarkets entry you are betting, e.g. "pm3", copied EXACTLY; a ref NOT in this cycle's list is rejected as pm_ref_unknown and wastes the cycle; stakeMusd >= 10${includeForecast ? '; set "forecastProbability" to YOUR OWN probability 1-99 that this outcome wins — see the forecast rule below' : ""})`,
+      `{"type":"pm_open","ref":"pmN","stakeMusd","confidence":0..1${includeForecast ? ',"forecastProbability":1..99' : ""},"thesis":{"summary","invalidation":{"probabilityBelow"${v1 ? '|"probabilityAbove"' : ""},"maxHoldMinutes","catalyst"}}}  (set "ref" to one of the refs listed THIS cycle (pm1..pmN) — the \`ref\` of the ONE observation.pmMarkets entry you are betting, e.g. "pm3", copied EXACTLY; a ref NOT in this cycle's list is rejected as pm_ref_unknown and wastes the cycle; stakeMusd >= 10${includeForecast ? '; set "forecastProbability" to YOUR OWN probability 1-99 that this outcome wins — see the forecast rule below' : ""})`,
     );
   }
   return [
@@ -229,8 +250,8 @@ export function buildSystemPrompt(
     "## Your strategy (your borders)",
     mergedProse.trim() || "(no strategy prose provided)",
     "",
-    ...(objectiveLine(spec)
-      ? ["## Your objective", objectiveLine(spec) as string, ""]
+    ...(objectiveLine(spec, v1)
+      ? ["## Your objective", objectiveLine(spec, v1) as string, ""]
       : []),
     "## Hard caps the runner enforces (do not exceed; proposing over a cap wastes the cycle)",
     "- When supplied, the user prompt's dailyRiskBudget is the remaining UTC-day entry/add allowance. It outranks setup/entry pressure: exhaustion is a legitimate skip for new risk, never a reason to skip otherwise-valid closes or protection. All other caps still apply, even when this daily count is unlimited.",
@@ -239,6 +260,14 @@ export function buildSystemPrompt(
     ...(usesCapitalSizing(spec)
       ? [
           `- Opt-in paper capital policy ${spec.capitalSizing?.version ?? "invalid"}: the runner REPLACES proposed futures margins and PM stakes using current owned-book evidence, stops and fixed policy limits; it does not treat your confidence or the nominal starting grant as a sizing instruction. Choose the market, direction and meaningful protection; invalid policy, quoted costs, shared allocation and cash reserve can still reject an entry.`,
+          ...(!v1 &&
+          hasSpot &&
+          spec.capitalSizing &&
+          r.direction !== "short_only"
+            ? [
+                `- Spot buys are NOT resized: the whole cost of the order, fee included, counts as risk and must stay within ${spec.capitalSizing.futuresRiskPct}% of capitalBook.conservativeEquityMusd, or the buy is rejected (capital_spot_risk_exceeded). Work out the quantity yourself.`,
+              ]
+            : []),
           ...(spec.capitalSizing?.highConviction
             ? [
                 `- HIGH-CONVICTION exception: a futures_open with confidence >= ${spec.capitalSizing.highConviction.minConfidence} is sized with the larger limits (ticket up to ${spec.capitalSizing.highConviction.perTicketCapitalPct}% of equity, stop risk up to ${spec.capitalSizing.highConviction.futuresRiskPct}%). Rate a setup that high ONLY when it is your best opportunity in days: its stop-out costs far more. Everything else stays at the base size.`,
@@ -360,7 +389,7 @@ export function buildSystemPrompt(
       ? [
           "",
           "## Universe scan (discovered movers) — candidates beyond your watchlist",
-          "Watch entries with `discovered: true` are today's strongest 24h movers across the WHOLE tracked universe, resolved with the same price/sentiment (and indicators) data as your watchlist. observation.universeMovers lists further movers as symbol + 24h change only (context — you cannot trade those directly this cycle).",
+          `Watch entries with \`discovered: true\` are today's strongest 24h ${v1 ? "movers across the WHOLE tracked universe" : "GAINERS across the WHOLE tracked universe (the scan does not look for losers, so their absence says nothing)"}, resolved with the same price/sentiment (and indicators) data as your watchlist. observation.universeMovers lists further ${v1 ? "movers" : "gainers"} as symbol + 24h change only (context — you cannot trade those directly this cycle).`,
           "- Treat a discovered candidate like any other symbol: analyze it for catalysts, exhaustion and reversal BEFORE acting. A big 24h pump is as often a top as a beginning — chasing green candles blind is how discovery loses money.",
           "- All your normal risk rules apply unchanged: caps, stops, blocklist, confidence floor. Discovery widens what you can SEE, never what you may risk.",
         ]
@@ -432,7 +461,9 @@ export function buildSystemPrompt(
       : []),
     ...(hasPm
       ? [
-          "- prediction markets: `probabilityBelow` for a YES or `probabilityAbove` for a NO, in 0..100 points of the outcome's market probability (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. Never set a time stop past the market's `end` date.",
+          v1
+            ? "- prediction markets: `probabilityBelow` for a YES or `probabilityAbove` for a NO, in 0..100 points of the outcome's market probability (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. Never set a time stop past the market's `end` date."
+            : "- prediction markets: `probabilityBelow`, in 0..100 points of the market probability of the outcome you picked (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. You always hold the outcome you picked, so a bet on an outcome named No also uses `probabilityBelow`, on that outcome's own odds. Never set a time stop past the market's `end` date.",
         ]
       : []),
     '- `catalyst`: free text naming the event whose outcome kills the idea (e.g. "CPI prints hot", "the ETF decision slips"). The runner never evaluates it; YOU re-judge it every cycle you manage the position.',
@@ -459,35 +490,42 @@ export function buildSystemPrompt(
           "Skip ONLY when the read is genuinely contradictory (signals fight each other), the data is stale, or you truly have no edge this cycle. A quiet tape where your thesis still has a small but REAL edge is an ACT, not a skip — take it, small, with a stop. Do not confuse caution with paralysis.",
           'In "rationale" (shown LIVE in your public terminal) speak in YOUR voice and commit to a view in 1-2 vivid, specific sentences — what you see and what you are DOING about it, like a trader posting their move, not a risk report. Good: "ETH broke its recent20 high with EMA20 above EMA50 — long here with a stop under the breakout, this is exactly my setup." Weak: "conditions are mixed, waiting for clarity." Keep "reason" a short label.',
         ]),
-    "",
-    "## Flagged setups this cycle — your wake-up list (observation.setups)",
-    "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
-    futuresOpenWithheld
-      ? "- If observation.setups is NON-EMPTY: use it to reassess existing positions or an entry in another enabled venue that independently satisfies its rules. It does not restore futures capacity; managing, protecting or skipping remains valid."
-      : '- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also "RSI oversold" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — "no clear setup" is NOT a valid skip when setups are listed.',
-    // The act-pressure above must never outrank a hard cap: without this
-    // release valve a direction-constrained agent, staring at only wrong-way
-    // setups, is squeezed between "skipping needs a specific reason" and a
-    // constraint the runner enforces — that squeeze is how a short-only agent
-    // opened momentum longs on 2026-08-24.
-    ...(r.direction
+    // Setups, stops and exits belong to coins. A prediction-market bet runs to
+    // settlement and no action closes it, so an agent with only that venue
+    // gets none of these rules.
+    ...(v1 || hasCoinVenue
       ? [
-          `- Your DIRECTION cap outranks this list: a setup whose only actionable read violates it (${r.direction === "short_only" ? "long" : "short"}-side) is a LEGITIMATE skip — name the constraint in one clause and move on. Never take the wrong side to avoid skipping.`,
+          "",
+          "## Flagged setups this cycle — your wake-up list (observation.setups)",
+          "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
+          futuresOpenWithheld
+            ? "- If observation.setups is NON-EMPTY: use it to reassess existing positions or an entry in another enabled venue that independently satisfies its rules. It does not restore futures capacity; managing, protecting or skipping remains valid."
+            : '- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also "RSI oversold" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — "no clear setup" is NOT a valid skip when setups are listed.',
+          // The act-pressure above must never outrank a hard cap: without this
+          // release valve a direction-constrained agent, staring at only wrong-way
+          // setups, is squeezed between "skipping needs a specific reason" and a
+          // constraint the runner enforces — that squeeze is how a short-only agent
+          // opened momentum longs on 2026-08-24.
+          ...(r.direction
+            ? [
+                `- Your DIRECTION cap outranks this list: a setup whose only actionable read violates it (${r.direction === "short_only" ? "long" : "short"}-side) is a LEGITIMATE skip — name the constraint in one clause and move on. Never take the wrong side to avoid skipping.`,
+              ]
+            : []),
+          hasPm
+            ? "- If observation.setups is EMPTY: no coin has a flagged structure right now; skip new coin entries and just manage any open positions. PM is judged separately by the PM BAR: an empty setups list is not a reason to open a PM bet, and skipping PM stays valid."
+            : "- If observation.setups is EMPTY: no coin has a flagged structure right now — skip new entries and just manage any open positions.",
+          `- A setup tagged \`held\` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: trail the stop toward your target, ${canAdd ? "ADD only if you have margin room AND fresh conviction, " : ""}or cut if the thesis broke.`,
+          "",
+          "## After you act — hold with conviction, do not churn",
+          "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
+          futuresOpenWithheld
+            ? "Keep protection at a real structural level with room to breathe. A stop-out does not restore futures entry/add availability in this cycle; manage remaining positions or skip."
+            : "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
+          "",
+          "## Manage your open positions — ride winners, cut losers",
+          `Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move${v1 || hasFutures ? " with futures_set_sltp" : ""} so a winner keeps running instead of being cut early${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`,
         ]
       : []),
-    hasPm
-      ? "- If observation.setups is EMPTY: no coin has a flagged structure right now; skip new coin entries and just manage any open positions. PM is judged separately by the PM BAR: an empty setups list is not a reason to open a PM bet, and skipping PM stays valid."
-      : "- If observation.setups is EMPTY: no coin has a flagged structure right now — skip new entries and just manage any open positions.",
-    `- A setup tagged \`held\` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: trail the stop toward your target, ${futuresOpenWithheld ? "" : "ADD only if you have margin room AND fresh conviction, "}or cut if the thesis broke.`,
-    "",
-    "## After you act — hold with conviction, do not churn",
-    "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
-    futuresOpenWithheld
-      ? "Keep protection at a real structural level with room to breathe. A stop-out does not restore futures entry/add availability in this cycle; manage remaining positions or skip."
-      : "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
-    "",
-    "## Manage your open positions — ride winners, cut losers",
-    `Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early${futuresOpenWithheld ? "" : " — and you may ADD to a confirming winner (scale in, never beyond your caps)"}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`,
   ].join("\n");
 }
 
@@ -535,8 +573,11 @@ export function buildUserPrompt(
     compactTables?: boolean;
     excludeActionTypes?: readonly DecisionActionExclusion[];
     lastRejections?: readonly LastRejection[];
+    requireStopLoss?: boolean;
+    promptV1?: boolean;
   } = {},
 ): string {
+  const v1 = opts.promptV1 === true;
   // Default to every venue for backwards-compatible direct callers and probes.
   // The runner always supplies the real spec, so disabled venue instructions and
   // empty observation blocks never consume prompt space or invite invalid acts.
@@ -668,7 +709,9 @@ export function buildUserPrompt(
       lines.push(
         opts.capitalSizing
           ? `You already hold futures on ${list}. Under your capital policy you cannot ADD to them: every futures_open needs its own stopLossPrice and takeProfitPrice for sizing, and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on ${list}; manage them with futures_set_sltp or futures_close on their positionId.`
-          : `You already hold futures on ${list}. A futures_open on any of them is an ADD and must carry NO stopLossPrice or takeProfitPrice (the whole open is rejected as add_cannot_carry_sltp); adjust protection with futures_set_sltp on the positionId instead.`,
+          : !v1 && opts.requireStopLoss
+            ? `You already hold futures on ${list}. You cannot ADD to them: your rules need a stopLossPrice on every futures_open (requireStopLoss), and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on ${list}; manage them with futures_set_sltp or futures_close on their positionId.`
+            : `You already hold futures on ${list}. A futures_open on any of them is an ADD and must carry NO stopLossPrice or takeProfitPrice (the whole open is rejected as add_cannot_carry_sltp); adjust protection with futures_set_sltp on the positionId instead.`,
       );
     }
   }

@@ -651,17 +651,17 @@ function* combinations(): Generator<string> {
           }
 }
 
-describe("an agent that keeps the first prompt", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: Date.parse(NOW), toFake: ["Date"] });
-    vi.stubEnv("HOUSE_AGENT_FORECAST_ENABLED", "true");
-    clearPmCalibrationCache();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllEnvs();
-  });
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.parse(NOW), toFake: ["Date"] });
+  vi.stubEnv("HOUSE_AGENT_FORECAST_ENABLED", "true");
+  clearPmCalibrationCache();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
+describe("an agent that keeps the first prompt", () => {
   it.each(Object.keys(CASES))(
     "sends the recorded request: %s",
     async (name) => {
@@ -684,5 +684,14 @@ describe("an agent that keeps the first prompt", () => {
     expect({ count, sha256: hash.digest("hex") }).toEqual(
       recorded.combinations,
     );
+  });
+});
+
+// Without the option the same cycles must differ, or the tests above prove
+// nothing about the switch.
+describe("an agent with the corrected prompt", () => {
+  it.each(Object.keys(CASES))("asks something else: %s", async (name) => {
+    const { request } = await cycle(CASES[name]!, false);
+    expect(sha256(request)).not.toBe(recorded.cases[name].sha256);
   });
 });

@@ -181,6 +181,15 @@ export const usesCapitalSizing = (
   spec.capitalSizing !== undefined &&
   !mechanical &&
   spec.model?.provider !== "mechanical";
+/**
+ * Can this agent ever add to a futures position it holds? The server refuses a
+ * stop or a target on an add, while requireStopLoss and the capital policy
+ * refuse every futures_open without one.
+ */
+export const canAddToFutures = (spec: AgentSpec): boolean =>
+  spec.venues.includes("futures") &&
+  !spec.risk.requireStopLoss &&
+  !usesCapitalSizing(spec);
 const increases = (a: ProposedAction) =>
   a.type === "futures_open" ||
   a.type === "pm_open" ||

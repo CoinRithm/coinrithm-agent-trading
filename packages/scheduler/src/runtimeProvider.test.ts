@@ -903,6 +903,30 @@ describe("hosted provider lifecycle", () => {
     },
   );
 
+  // The promise to customers: their agents are asked what they were always
+  // asked. mcp-trading promptV1.test.ts proves what the option does.
+  it.each([
+    // Unset: only house agents get the corrected prompt.
+    [undefined, true, null, false],
+    [undefined, false, 11, true],
+    // A list: every customer agent except those owners'.
+    [[11], false, 11, true],
+    [[11], false, 12, false],
+    [[11], false, null, true],
+    [[], false, 11, false],
+  ] as const)(
+    "keeps the first prompt for held customers only (%j, house %s, owner %s)",
+    async (except, isHouse, ownerUserId, kept) => {
+      const { agent, config } = fixture();
+      config.promptFixesExceptOwners = except;
+      agent.isHouse = isHouse;
+      agent.ownerUserId = ownerUserId;
+      await runAgentOnce(pool, agent, config);
+      const deps = vi.mocked(engine.runCycle).mock.calls[0]![0];
+      expect(deps.promptV1).toBe(kept ? true : undefined);
+    },
+  );
+
   it("reserves one owner quota across keys and reconciles both leases to actual usage", async () => {
     const { agent, config } = fixture();
     config.sharedPoolPolicyEnabled = true;

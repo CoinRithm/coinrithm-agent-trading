@@ -22,6 +22,18 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
 - Agent runner: a configured Anthropic model may answer with up to 4,096
   tokens (was 1,024). Newer Claude models count their thinking inside that
   limit, so a decision could be cut off. Other providers keep their limit.
+- Agent runner: the prompt no longer asks for what the agent's own rules or
+  the runner refuse. An add to a held futures position is offered only when the
+  agent's rules let one through (`requireStopLoss` and the capital policy rule
+  it out). A bet's exit level is `probabilityBelow` on the outcome the agent
+  picked, also for a No; `probabilityAbove` still parses. The capital policy's
+  limit on spot buys is stated, `futures_close` has a place for its reason, the
+  universe scan is described as gainers only, and an agent that trades only
+  prediction markets reads no rules about coin setups and stops. Setup notes
+  give the ATR without a stop distance.
+- `promptV1` on `runCycle` keeps the prompt, answer format and reads of 0.7.21.
+  The hosted scheduler sets it for customer agents until their owner accepts
+  the change.
 - MCP server: `get_arena_leaderboard` takes all six windows its text offers.
   `today`, `24h` and `3m` were refused before the call was sent.
 - MCP server: the keyless prediction-market tools know the 13th venue,
