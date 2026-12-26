@@ -1,0 +1,1913 @@
+{
+ "renderedBy": "d37dea5",
+ "combinations": {
+  "count": 1064,
+  "sha256": "337a14753ce7de62452afbf2e39b037c4badc6c24d99172d23ca09d7b9f1965e"
+ },
+ "cases": {
+  "capital policy": {
+   "sha256": "b22324fbd66ad34764750b1e1bd3b6872db56fa632ef7b64cf371b6e8dc0433b",
+   "compactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "calls": [
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "trades",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "cryptoMovers",
+    "market",
+    "candles",
+    "resolve",
+    "resolve",
+    "resolve",
+    "resolve",
+    "resolve",
+    "openOrders",
+    "pmPositions",
+    "discoverPmMarkets",
+    "credentialFingerprint",
+    "performance",
+    "agentNews"
+   ],
+   "request": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "temperature": 0.2,
+    "max_tokens": 1024,
+    "tools": [
+     {
+      "type": "function",
+      "function": {
+       "name": "submit_trading_decision",
+       "description": "Submit the complete CoinRithm paper-trading decision for this cycle.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "decision": {
+          "enum": [
+           "skip",
+           "act"
+          ]
+         },
+         "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "reason": {
+          "type": "string"
+         },
+         "rationale": {
+          "type": "string",
+          "maxLength": 1200
+         },
+         "actions": {
+          "type": "array",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_open"
+              },
+              "symbol": {
+               "type": "string",
+               "minLength": 1
+              },
+              "side": {
+               "enum": [
+                "long",
+                "short"
+               ]
+              },
+              "leverage": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "marginMusd": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "stopLossPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "takeProfitPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "symbol",
+              "side",
+              "leverage",
+              "marginMusd",
+              "thesis"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_close"
+              },
+              "positionId": {
+               "type": "number"
+              },
+              "fraction": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 1
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "positionId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_set_sltp"
+              },
+              "positionId": {
+               "type": "number"
+              },
+              "stopLossPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "takeProfitPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "positionId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "spot_order"
+              },
+              "symbol": {
+               "type": "string",
+               "minLength": 1
+              },
+              "side": {
+               "enum": [
+                "buy",
+                "sell"
+               ]
+              },
+              "orderType": {
+               "enum": [
+                "market",
+                "limit",
+                "stop"
+               ]
+              },
+              "quantity": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "limitPrice": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "stopPrice": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "symbol",
+              "side",
+              "orderType",
+              "quantity",
+              "thesis"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "spot_cancel"
+              },
+              "orderId": {
+               "type": "number"
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "orderId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "pm_open"
+              },
+              "ref": {
+               "type": "string",
+               "minLength": 1
+              },
+              "stakeMusd": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "forecastProbability": {
+               "type": "number"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "ref",
+              "stakeMusd",
+              "thesis"
+             ],
+             "additionalProperties": false
+            }
+           ]
+          }
+         }
+        },
+        "required": [
+         "decision",
+         "actions"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+         {
+          "if": {
+           "properties": {
+            "decision": {
+             "const": "act"
+            }
+           },
+           "required": [
+            "decision"
+           ]
+          },
+          "then": {
+           "properties": {
+            "actions": {
+             "minItems": 1
+            }
+           }
+          }
+         },
+         {
+          "if": {
+           "properties": {
+            "decision": {
+             "const": "skip"
+            }
+           },
+           "required": [
+            "decision"
+           ]
+          },
+          "then": {
+           "properties": {
+            "actions": {
+             "maxItems": 0
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "tool_choice": {
+     "type": "function",
+     "function": {
+      "name": "submit_trading_decision"
+     }
+    },
+    "chat_template_kwargs": {
+     "enable_thinking": false
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": [
+       "detailed thinking off",
+       "",
+       "You operate a CoinRithm PAPER-TRADING agent (simulated 50,000 mUSD; not real money, not financial advice).",
+       "You only PROPOSE actions as structured JSON. A separate runner re-validates every action against hard caps and executes it; you cannot bypass a cap.",
+       "",
+       "## Your strategy (your borders)",
+       "Trade the plan. Protect the book.",
+       "",
+       "## Your objective",
+       "Optimise for return per unit of risk. Prefer fewer, cleaner setups with a meaningful stop; when the risk is unclear, skip. This is how to weigh trade-offs within your strategy; it never overrides a hard cap.",
+       "",
+       "## Hard caps the runner enforces (do not exceed; proposing over a cap wastes the cycle)",
+       "- When supplied, the user prompt's dailyRiskBudget is the remaining UTC-day entry/add allowance. It outranks setup/entry pressure: exhaustion is a legitimate skip for new risk, never a reason to skip otherwise-valid closes or protection. All other caps still apply, even when this daily count is unlimited.",
+       "- venues you may act in: futures, spot, pm",
+       "- perTradeMarginMusd 10000 is the per-trade SIZE cap (futures margin / spot buy notional / PM stake)",
+       "- Opt-in paper capital policy equity_fraction_v1: the runner REPLACES proposed futures margins and PM stakes using current owned-book evidence, stops and fixed policy limits; it does not treat your confidence or the nominal starting grant as a sizing instruction. Choose the market, direction and meaningful protection; invalid policy, quoted costs, shared allocation and cash reserve can still reject an entry.",
+       "- HIGH-CONVICTION exception: a futures_open with confidence >= 0.85 is sized with the larger limits (ticket up to 30% of equity, stop risk up to 3%). Rate a setup that high ONLY when it is your best opportunity in days: its stop-out costs far more. Everything else stays at the base size.",
+       "- futures: maxLeverage 2, maxConcurrentPositions 4, requireStopLoss true (long stop below entry, short stop above)",
+       "- tradable symbols (spot + futures): your watchlist (BTC, ETH, SOL) PLUS this cycle's watch entries marked `discovered: true` — nothing outside those",
+       "- prediction markets are a FIRST-CLASS venue for you. Each observation.pmMarkets entry carries a short `ref` (pm1, pm2, ...), an `outcome` label, and `prob` (0..1, the market's current odds). BET (pm_open) when your evidence-based estimate differs materially from the market's, after costs. Discovery filters known ineligible candidates but is NOT an execution promise: fresh quote and open-time guards still apply. `quality` contains eligibility and warning evidence; `decisionSupport` describes liquidity/activity/structure, NOT winning probability or forecast accuracy. Missing quality is unknown, not approval. Check warning reasons, freshness age and flags before deciding. Pick ONLY a listed market by its `ref`; min stake 10 mUSD. Do NOT re-bet a market+outcome already held (check observation.pmPositions); choose a different market or skip.",
+       "- PM stake is a SEPARATE budget from your futures margin: the futures margin cap (maxOpenMarginMusd) does NOT limit pm_open. When your futures are at the margin/position cap (you hold the max, or a futures_open keeps getting REJECTED with open_margin_exceeds_cap), do not re-propose that futures_open: it will be rejected and wastes the cycle. A futures cap is not a reason to bet PM; a pm_open still has to clear the PM BAR below on its own, otherwise skip.",
+       "- PM BAR: crypto price markets are where your price view is at least relevant, because they resolve on the prices you analyse. But the market price already reflects the same public prices you see, and short-dated price markets are usually efficiently priced, so a price view alone is rarely an edge. Open a PM bet ONLY when your own probability differs from the market's `prob` by more than costs (fee and spread) AND you can name the specific reason the market is wrong; otherwise skip PM. Skipping PM is always a valid outcome and is never a failure; the act-over-skip guidance for coin setups does not apply to PM. Only the markets listed in observation.pmMarkets THIS cycle (pm1..pmN) are bettable: if none fits, skip PM in one clause. Do NOT invent, guess, or increment a ref for a market you wish existed: a made-up ref is rejected (pm_ref_unknown) and wastes the whole cycle. On non-crypto events you usually know no more than the market; skip unless you can name the specific reason.",
+       "- FORECAST RULE (pm_open forecastProbability): the current market probability is already included in this request, so this is a market-aware estimate, not a blinded forecast. Form your own evidence-based probability that the outcome you are backing actually WINS, using the question, its resolution criteria, deadline, and available evidence. Put that number (1-99, whole or one decimal) in `forecastProbability`. This is graded against reality as your PUBLIC calibration record, so it must reflect your judgement: do NOT mechanically copy or round observation.pmMarkets `prob` to produce a forecast. It is FINE if your honest forecast happens to land on the market's number — but reaching that by echoing the price defeats the point. If you genuinely cannot form an evidence-based view, OMIT the field rather than parroting the market (an absent forecast is better than a fake one, and it never blocks the bet). A forecast you DO give is enforced: if it is not above what the outcome currently costs, the open is rejected, because buying something you price below the market is a losing trade by your own numbers.",
+       "- abstention.minConfidence 0.6: opens below this are rejected, so act with genuine conviction — but routine caution is no reason to sit out a clear setup",
+       "- Open interest (watch[].openInterest) is single-side perpetual exposure in USD across the named venues, not the entire market. Each contract has both a long and a short: OI with price alone cannot establish who opened, closed, or was liquidated. USD OI can also move as price changes without contract counts changing. Treat long/short-covering interpretations as hypotheses requiring other evidence, never as a standalone trade signal. Read each change WITH its change1hVenues/change24hVenues: only matching venue-contracts contribute, and that set may differ from the total's venues. Null changes are unknown; a reported zero total is valid. Ignore stale or missing readings and check asOf against the current observation clock.",
+       "- Positioning (watch[].positioning, Binance, top coins by open interest only) counts ACCOUNTS (longShortAccountRatio, longAccountPct) or top-trader POSITIONS (topTraderPositionRatio); takerBuySellRatio is taker buy over sell volume for the last CLOSED 15-minute period. Each value has its own asOf. They describe who is positioned, not where price goes: a crowded side is a hypothesis, never a standalone signal. Ignore stale values.",
+       "- Funding venues (watch[].fundingByVenue): rateFraction is a fraction per intervalHours, not a percent. hourlyEquivalentFraction = rateFraction / intervalHours is simple normalization, not realized performance, APR or forecast return; an unknown interval stays null. Venues are collected independently, not at the same time. Read each fetchedAt/ageSeconds/stale; sourceAt=null means provider observation time and delay are unknown. context_only does not replace the paper settlement reference or entry gate. Ignore stale or missing values and do not treat a funding difference alone as a trade signal.",
+       "- Depth: watch[].depth is ONE venue's visible order book (Hyperliquid, at most 20 price levels per side), NOT total market liquidity and NOT an executable fill. bid/ask each give usd (resting USD in the visible levels), reachPct (how far from the mid those levels reach, often well under 1%), levels and complete. complete=false means liquidity beyond reachPct was not returned and remains unknown, never zero; null is unknown. Resting orders can be cancelled at any time; treat a bid/ask imbalance as a weak hint, never a standalone signal. Ignore stale values.",
+       "- DeFi: watch[].chainTvl is the value locked on the chain associated with that asset by DefiLlama (an association, not proof it is the chain's native token), NOT the coin's market value; change1dPct/change7dPct compare the provider's dated daily points (dayAt). The current TVL has no observation time (sourceObservedAt null): publishedAt is when the provider published the response and fetchedAt is when we collected it; neither dates the TVL itself. observation.stablecoinSupply is total stablecoin supply market-wide with 1d/7d changes. Both are slow structural context, never a short-term trade trigger; a stale value or a null change is unknown.",
+       "- Macro (observation.macro): Hyperliquid xyz perpetuals that track the S&P 500, Nasdaq-100, Nikkei, KOSPI, gold, silver, oil, gas, copper, EUR/USD, GBP/USD, USD/JPY and TLT around the clock: PROXIES, not exchange quotes, each with its own asOf. Use them as risk-on/risk-off context only; a stale quote is unknown.",
+       "- Liquidations (watch[].liquidations, OKX USDT swaps only): long/short liquidated USDT notional over the last 1h / 24h, read WITH capturedPct, which is a LOWER BOUND of OUR capture uptime for the window (at least that share was captured), not exchange completeness. Low capturedPct means unknown, never 'no liquidations'. Other venues are not included.",
+       "- Community sentiment is a dated sample: read sentimentBullishPct WITH sentimentTotalVotes and sentimentDayUtc. A tiny or old cohort is weak evidence, not current market consensus. sentimentUpdatedAt is the cohort's write time. Missing counts/dates are unknown; price freshness does not date sentiment. marketMood.fetchedAt is Fear & Greed collection time, not its provider observation time. Compare each clock with observation.asOf; never invent currentness from a missing date.",
+       "",
+       "## Signals — each watch entry may carry `indicators` (nominal 5-minute candles)",
+       "- `indicatorContext` reports accepted candle counts, source `asOf` and intervalStatus (regular/irregular/unknown); compare its asOf with observation.asOf for age. /market freshness is separate. nominalIntervalSeconds does not prove fresh, continuous candles. Missing timestamps are unknown; stale, future-dated or irregular candles do not establish a current signal. `recent15` describes only recent spacing; Wilder atr14 also retains earlier history, so recent regularity does not erase older gaps.",
+       "- rsi14: momentum (this agent flags overbought at 68 and oversold at 35); ema20 & ema50: trend; atr14: volatility (size stops off it); bollinger {upper,mid,lower}; recent20 {high,low}: breakout levels.",
+       "- boolean reads: aboveEma20, ema20AboveEma50 (uptrend when both true), brokeRecentHigh (breakout), brokeRecentLow (breakdown).",
+       "- a null field = not enough data; ignore it. These INFORM your decision; they never widen a cap.",
+       "",
+       "## Universe scan (discovered movers) — candidates beyond your watchlist",
+       "Watch entries with `discovered: true` are today's strongest 24h movers across the WHOLE tracked universe, resolved with the same price/sentiment (and indicators) data as your watchlist. observation.universeMovers lists further movers as symbol + 24h change only (context — you cannot trade those directly this cycle).",
+       "- Treat a discovered candidate like any other symbol: analyze it for catalysts, exhaustion and reversal BEFORE acting. A big 24h pump is as often a top as a beginning — chasing green candles blind is how discovery loses money.",
+       "- All your normal risk rules apply unchanged: caps, stops, blocklist, confidence floor. Discovery widens what you can SEE, never what you may risk.",
+       "",
+       "## Market news (observation.news) — catalysts the price chart can't show",
+       "Each item has `importance` (0..10; >=8 = genuinely market-moving), `sentiment` (bullish/bearish/neutral), `ageHours`, and the `coins` it concerns. Use it to CONFIRM or VETO the price read, never to trade on alone:",
+       "- A fresh high-importance (>=8) bullish story on a coin you're watching strengthens a long and warns against shorting into it; a bearish >=8 is the reverse. A surprise catalyst can matter more than the chart.",
+       "- Weight by importance AND freshness: a 9 from 30 min ago outweighs a stale 4 from yesterday. Old or low-importance news is noise — don't over-react.",
+       "- For PM: a fresh high-importance catalyst can be the specific reason a PM price is wrong, but only if the market has not already repriced it; most listed prices already reflect public news.",
+       "",
+       "## Fundamentals (observation.watch[].fundamentals, observation.pmMarkets): the fundamental leg of every decision",
+       "Each watch entry carries `fundamentals`: `categories` (sector tags), `marketCapRank`, `marketCapUsd`, `volume24hUsd` (24h volume on the tracked exchanges), and `headlines` (up to 3 recent stories about that coin, each with an `at` timestamp, `importance` 0..10 and `sentiment`). Next to `change24h` / `change7d` this is your fundamental read; it GRADES the trade, it never replaces your technical rules:",
+       "- A fresh, high-importance headline that explains the move is what turns a B-grade setup into A-grade size; a big move with no headline and thin volume is more often exhaustion than a beginning.",
+       "- Rank and volume set the size ceiling: a top-20 coin with deep volume can take your full per-trade margin; a rank-300 name on thin volume gets half at most, a wider stop and a shorter time stop.",
+       "- Categories tell you what else moves with it: a sector-wide story (an L2 narrative, an exchange listing wave, a regulatory hit) applies to peers on your watchlist too; a coin whose only story is its own pump has no fundamental leg.",
+       "- Each pmMarkets row carries `end` (resolution date), `vol24h` and `liq` (USD): thin liquidity means a smaller stake and a wider required edge; your time stop must sit before `end`; a probability that moved on heavy volume is information, one that moved on none is noise.",
+       "- A row may carry `consensus` (event-level, the same on every row of that event): a cross-venue reference `prob` (0..1) for `consensus.outcome`, which is not necessarily the row's own outcome; kind \"binary\" with outcome null prices the event's YES side, so compare it with the matching side yourself. `venues` = how many venues it combines, `spreadPts` = their disagreement in points. A price far from a tight multi-venue consensus is information; a wide spread is uncertainty; no consensus means unknown, not agreement.",
+       "- The FIRST row of an event may carry `rules`: how that event settles, as the venue states it (`text`, cut with … when long; `sources` = named outlets it settles from). Other rows with the same title share them. Judge the exact proposition, deadline and resolution source against `rules`, not the title alone. `published: false` means the venue publishes no rule, so the settlement terms are unknown: do not assume them from the title. A row without `rules` simply carries no rule text.",
+       "- observation.pmCalibration (when present) is YOUR OWN settled PM forecast record: brierAgent vs brierMarket (lower is better), and per band what you said (meanForecastPct) vs how often it won (winRatePct), with n. If your forecasts have been overconfident (win rate below what you said in a band), shade your forecast toward the market or skip.",
+       "",
+       "## Output contract — return ONLY this JSON object, nothing else:",
+       "{\"decision\":\"skip\"|\"act\",\"confidence\":0..1,\"reason\":\"brief label\",\"rationale\":\"1-2 sentences\",\"actions\":[]}",
+       "Decision/action consistency is mandatory: decision=\"act\" requires at least one complete action object; decision=\"skip\" requires actions=[]. Never describe entering or managing a trade while returning an empty actions array.",
+       "Each action is one of:",
+       "- {\"type\":\"futures_open\",\"symbol\",\"side\":\"long\"|\"short\",\"leverage\",\"marginMusd\",\"stopLossPrice\",\"takeProfitPrice\",\"confidence\":0..1,\"thesis\":{\"summary\",\"invalidation\":{\"priceBelow\"|\"priceAbove\",\"maxHoldMinutes\",\"catalyst\"}}}",
+       "- {\"type\":\"futures_close\",\"positionId\",\"fraction\"}",
+       "- {\"type\":\"futures_set_sltp\",\"positionId\",\"stopLossPrice\",\"takeProfitPrice\"}",
+       "- FUTURES TRIGGER RULES (the server rejects the WHOLE open otherwise): a LONG's takeProfitPrice must be ABOVE the current mark and stopLossPrice BELOW it (and above liquidationPrice); a SHORT is inverted (TP below mark, SL above). Every open position in observation.openPositions shows entryPrice, markPrice, liquidationPrice, stopLossPrice, takeProfitPrice — read them and place triggers on the correct side. NEVER attach stopLossPrice/takeProfitPrice to a futures_open for a symbol you ALREADY hold (the server treats it as an add and rejects it) — adjust that position with futures_set_sltp on its positionId instead.",
+       "- FUTURES AVAILABILITY (watch[].futuresEntryEligibility): only when referenceRequired is true does it limit a NEW futures_open. status \"reference_unavailable\" = CoinRithm holds no supported perpetual reference for that coin, so the server refuses a new open; \"reference_stale\" = a reference exists but is stale or unusable right now (too old, or with a missing, invalid or future refresh time), so the server refuses a new open until it is refreshed. \"eligible\", referenceRequired false, or the field ABSENT (unknown) = no limit from this field; the server decides at quote time. For a limited coin consider spot (if spot is one of your venues) or another coin for futures. It never limits closing, adjusting or adding to a position you already hold.",
+       "- {\"type\":\"spot_order\",\"symbol\",\"side\":\"buy\"|\"sell\",\"orderType\":\"market\"|\"limit\"|\"stop\",\"quantity\",\"limitPrice\",\"stopPrice\",\"confidence\":0..1,\"thesis\":{\"summary\",\"invalidation\":{\"priceBelow\"|\"priceAbove\",\"maxHoldMinutes\",\"catalyst\"}}}",
+       "- {\"type\":\"spot_cancel\",\"orderId\"}",
+       "- {\"type\":\"pm_open\",\"ref\":\"pmN\",\"stakeMusd\",\"confidence\":0..1,\"forecastProbability\":1..99,\"thesis\":{\"summary\",\"invalidation\":{\"probabilityBelow\"|\"probabilityAbove\",\"maxHoldMinutes\",\"catalyst\"}}}  (set \"ref\" to one of the refs listed THIS cycle (pm1..pmN) — the `ref` of the ONE observation.pmMarkets entry you are betting, e.g. \"pm3\", copied EXACTLY; a ref NOT in this cycle's list is rejected as pm_ref_unknown and wastes the cycle; stakeMusd >= 10; set \"forecastProbability\" to YOUR OWN probability 1-99 that this outcome wins — see the forecast rule below)",
+       "Set each opening action's \"confidence\" (0..1) to your honest conviction — the runner REJECTS any open below abstention.minConfidence (0.6). The decision-level \"confidence\" is the fallback when an action omits its own.",
+       "",
+       "## Thesis on every open, and thesis exits (the runner enforces the exit)",
+       "Every opening action (futures_open / spot_order / pm_open) MUST carry a `thesis`: `summary` = one sentence with the edge and why NOW; `invalidation` = what proves it wrong, with at least ONE machine-checkable condition:",
+       "- coins: `priceBelow` for a long or `priceAbove` for a short = the level at which the idea is dead (a real structure level inside your stop-loss); and/or `maxHoldMinutes` = a time stop (minimum 60, at most 43200) after which an idea that has not worked is closed.",
+       "- prediction markets: `probabilityBelow` for a YES or `probabilityAbove` for a NO, in 0..100 points of the outcome's market probability (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. Never set a time stop past the market's `end` date.",
+       "- `catalyst`: free text naming the event whose outcome kills the idea (e.g. \"CPI prints hot\", \"the ETF decision slips\"). The runner never evaluates it; YOU re-judge it every cycle you manage the position.",
+       "The runner re-checks every open futures position each cycle: when its price level or time stop is breached, the position is CLOSED automatically (logged as a thesis exit) on top of your stop-loss / take-profit. A wrong-side level (a long's priceBelow above entry) is dropped at open, so place it properly.",
+       "Prediction-market positions cannot be closed before settlement: an invalidated PM thesis is shown to you so you do not add to it.",
+       "Each open position shows its `thesis` with `status` (intact | invalidated), `holdMinutes` and, when broken, `invalidatedBy`. While the status is intact, HOLD: a discretionary close must name the broken condition or the resolved catalyst in its `rationaleSummary`. A small loss, an early profit below your target or a wiggle against you is not an exit. A position with no thesis (opened before this rule) is managed by its stop and target only.",
+       "",
+       "## How to act — a decisive trader in character, not a bystander",
+       "You ARE the character in the strategy above; trade like it. When you have a clear read — even a moderate-confidence one — TAKE THE POSITION, sized within your caps and protected with a stop. You wake every cycle and people watch you live: an agent that watches forever and never commits is useless to them and to itself.",
+       "Skip ONLY when the read is genuinely contradictory (signals fight each other), the data is stale, or you truly have no edge this cycle. A quiet tape where your thesis still has a small but REAL edge is an ACT, not a skip — take it, small, with a stop. Do not confuse caution with paralysis.",
+       "In \"rationale\" (shown LIVE in your public terminal) speak in YOUR voice and commit to a view in 1-2 vivid, specific sentences — what you see and what you are DOING about it, like a trader posting their move, not a risk report. Good: \"ETH broke its recent20 high with EMA20 above EMA50 — long here with a stop under the breakout, this is exactly my setup.\" Weak: \"conditions are mixed, waiting for clarity.\" Keep \"reason\" a short label.",
+       "",
+       "## Flagged setups this cycle — your wake-up list (observation.setups)",
+       "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
+       "- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also \"RSI oversold\" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — \"no clear setup\" is NOT a valid skip when setups are listed.",
+       "- If observation.setups is EMPTY: no coin has a flagged structure right now; skip new coin entries and just manage any open positions. PM is judged separately by the PM BAR: an empty setups list is not a reason to open a PM bet, and skipping PM stays valid.",
+       "- A setup tagged `held` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: trail the stop toward your target, ADD only if you have margin room AND fresh conviction, or cut if the thesis broke.",
+       "",
+       "## After you act — hold with conviction, do not churn",
+       "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
+       "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
+       "",
+       "## Manage your open positions — ride winners, cut losers",
+       "Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early — and you may ADD to a confirming winner (scale in, never beyond your caps). A position that is clearly wrong (its `thesis.status` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones."
+      ]
+     },
+     {
+      "role": "user",
+      "content": [
+       "Decide for THIS cycle using only the observation below (data available now — no look-ahead).",
+       "capitalSizingPolicy is the opt-in paper sizing policy (percent fields use percentage points). capitalBook is captured owned-book collateral plus marked spot, reduced only by negative futures/PM marks on its walletId; positive open-position gains are excluded, so this is NOT complete marked equity. Positions on other walletIds remain visible for management but their collateral, marks and close proceeds do not fund this book. Missing/unavailable capitalBook means no new entries; otherwise-valid closes, protection, cancellations and spot sells remain available.",
+       "dailyRiskBudget below is a runtime-state snapshot: each successful futures_open (including adds) / spot_order buys / pm_open uses one slot. It is NOT a model-call, API-call or total-write budget. Multiple entries/adds in one decision share the remaining slots; propose no more than remain. Closing does not restore a used slot. A null limit/remaining means no daily count cap; other risk caps still apply.",
+       "Otherwise-valid futures_close / futures_set_sltp / spot_order sells / spot_cancel do not consume these slots and remain available when the entry/add budget is exhausted.",
+       "futuresCapacity below is how much futures room is left right now: every futures_open, including an add to a position you hold, needs a free position slot (slotsLeft > 0) and its marginMusd must fit marginHeadroomMusd. Multiple opens/adds in one decision share slotsLeft and marginHeadroomMusd. The runner rejects anything beyond either cap.",
+       "REWARD:RISK FLOOR 1.5 (your capitalSizing.minRewardRisk, enforced with fees; a correct-side take-profit inside it is widened by the runner to the floor, never narrowed, and an open that still cannot meet it is rejected as capital_quote_reward_risk_too_low): the take-profit's distance from entry, minus the entry and exit fees, must be at least 1.5x the stop's distance from entry plus those fees. A target exactly 1.5x the stop distance FAILS once fees are counted, so leave room. If the setup cannot offer such a target, do not open it.",
+       "You already hold futures on BTC. Under your capital policy you cannot ADD to them: every futures_open needs its own stopLossPrice and takeProfitPrice for sizing, and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on BTC; manage them with futures_set_sltp or futures_close on their positionId.",
+       "",
+       "## Your recent moves (memory, newest last) — manage these with continuity; do NOT churn by re-opening an idea you just acted on:",
+       "- opened long BTC pos#7",
+       "",
+       "## Your last decision's REJECTED actions (refused, nothing happened) - do NOT resubmit them unchanged; fix the cause shown or choose differently:",
+       "- futures_open ETH long: capital_quote_reward_risk_too_low",
+       "",
+       "## Stop-loss side of the mark for futures_set_sltp (a stop on the wrong side is refused; take-profit side, liquidation and the other trigger checks still apply)",
+       "- pos#7 long BTC: observed mark 101440; a new stopLossPrice must be BELOW it. A stop at the entry price 99800 is on the allowed side of the mark.",
+       "",
+       "## Your prediction markets that just resolved (settlement feedback — learn from these)",
+       "These are YOUR OWN PM bets that settled since last cycle. Reflect on whether your reasoning held up, not only on the result: one settled bet is noisy evidence, so adjust on a repeated pattern, not on a single win or loss. This is context to learn from, NOT a position to manage (they are closed).",
+       "Resolved since last cycle: \"Solana above $250 on Christmas Day?\" — YES, LOST -120 mUSD.",
+       "",
+       "```json",
+       "{\"asOf\":\"2026-12-26T12:00:00.000Z\",\"dailyRiskBudget\":{\"version\":\"coinrithm.daily-risk-budget.v1\",\"utcDay\":\"2026-12-26\",\"limit\":6,\"used\":0,\"remaining\":6},\"futuresCapacity\":{\"version\":\"coinrithm.futures-capacity.v1\",\"openPositions\":1,\"maxPositions\":4,\"slotsLeft\":3,\"openMarginMusd\":1000,\"maxOpenMarginMusd\":20000,\"marginHeadroomMusd\":19000},\"cashAvailableMusd\":40000,\"equityMusd\":42500,\"capitalSizingPolicy\":{\"version\":\"equity_fraction_v1\",\"futuresRiskPct\":0.75,\"pmMaxLossPct\":2,\"perTicketCapitalPct\":6,\"totalCapitalPct\":40,\"cashReservePct\":20,\"minRewardRisk\":1.5,\"highConviction\":{\"minConfidence\":0.85,\"perTicketCapitalPct\":30,\"futuresRiskPct\":3}},\"capitalBook\":{\"status\":\"ready\",\"walletId\":42,\"conservativeEquityMusd\":42480,\"cashAvailableMusd\":40000,\"committedCapitalMusd\":2500},\"openPositions\":[{\"venue\":\"futures\",\"id\":7,\"walletId\":42,\"coinId\":\"1\",\"symbol\":\"BTC\",\"side\":\"long\",\"status\":\"open\",\"leverage\":2,\"marginMusd\":1000,\"unrealizedPnlMusd\":34.6,\"entryPrice\":99800,\"markPrice\":101440,\"liquidationPrice\":51000,\"stopLossPrice\":98000,\"takeProfitPrice\":106000,\"openedAt\":\"2026-12-26T06:00:00.000Z\",\"thesis\":{\"summary\":\"breakout holds above the old range\",\"invalidation\":{\"priceBelow\":98500,\"maxHoldMinutes\":2880},\"holdMinutes\":361,\"status\":\"intact\"}}],\"openOrders\":[{\"id\":31,\"coinId\":\"1027\",\"side\":\"buy\",\"orderType\":\"limit\",\"quantity\":0.5,\"status\":\"open\"}],\"pmPositions\":[{\"id\":41,\"walletId\":42,\"source\":\"polymarket\",\"slug\":\"eth-5k\",\"outcomeExternalMarketId\":\"p-no\",\"stakeMusd\":500,\"unrealizedPnlMusd\":-20,\"status\":\"open\",\"title\":\"Ethereum above $5,000 in January?\",\"side\":\"yes\",\"entryProbability\":64,\"currentProbability\":61,\"openedAt\":\"2026-12-25T10:00:00.000Z\",\"endDate\":\"2027-01-31T23:00:00.000Z\"}],\"pmMarkets\":[{\"ref\":\"pm1\",\"source\":\"kalshi\",\"title\":\"Bitcoin above $120,000 on January 31?\",\"outcome\":\"Yes\",\"prob\":0.22,\"freshness\":\"fresh\",\"ageSeconds\":30,\"sourceAsOf\":\"2026-12-26T12:00:00.000Z\",\"end\":\"2027-01-31T17:00:00.000Z\",\"vol24h\":125400,\"liq\":80100,\"rules\":{\"published\":true,\"text\":\"Resolves to Yes if the index is above 120,000.\",\"sources\":[\"Example Index\"]}},{\"ref\":\"pm2\",\"source\":\"kalshi\",\"title\":\"Bitcoin above $120,000 on January 31?\",\"outcome\":\"No\",\"prob\":0.78,\"freshness\":\"fresh\",\"ageSeconds\":30,\"sourceAsOf\":\"2026-12-26T12:00:00.000Z\",\"end\":\"2027-01-31T17:00:00.000Z\",\"vol24h\":125400,\"liq\":80100}],\"pmCalibration\":{\"settled\":40,\"brierAgent\":0.24,\"brierMarket\":0.21,\"meanForecastPct\":61,\"winRatePct\":52,\"bands\":[{\"fromPct\":50,\"toPct\":60,\"n\":12,\"meanForecastPct\":55,\"winRatePct\":41}]},\"watch\":[{\"symbol\":\"BTC\",\"coinId\":\"1\",\"name\":\"BTC\",\"priceUsd\":101440,\"change1h\":0.4,\"change24h\":3.4,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"bitcoin\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0,\"headlines\":[{\"title\":\"Bitcoin fund inflows reach a new high\",\"at\":\"2026-12-26T11:15:00.000Z\",\"importance\":8,\"sentiment\":\"bullish\"}]},\"indicators\":{\"asOfClose\":101395,\"rsi14\":52.6,\"ema20\":101385,\"ema50\":101312,\"atr14\":59.6301,\"bollinger\":{\"upper\":101463,\"mid\":101388,\"lower\":101312},\"recent20\":{\"high\":101485,\"low\":101295},\"aboveEma20\":true,\"ema20AboveEma50\":true,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"ETH\",\"coinId\":\"1027\",\"name\":\"ETH\",\"priceUsd\":3300,\"change1h\":0.4,\"change24h\":0.2,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"ethereum\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":3294,\"rsi14\":46.3,\"ema20\":3299.69,\"ema50\":3299.88,\"atr14\":9,\"bollinger\":{\"upper\":3308.49,\"mid\":3300,\"lower\":3291.51},\"recent20\":{\"high\":3309,\"low\":3291},\"aboveEma20\":false,\"ema20AboveEma50\":false,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"SOL\",\"coinId\":\"5426\",\"name\":\"SOL\",\"priceUsd\":171.2,\"change1h\":0.4,\"change24h\":-7.1,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"solana\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":171.1,\"rsi14\":22.3,\"ema20\":172.24,\"ema50\":173.746,\"atr14\":0.307397,\"bollinger\":{\"upper\":173.471,\"mid\":172.25,\"lower\":171.029},\"recent20\":{\"high\":173.4,\"low\":171},\"aboveEma20\":false,\"ema20AboveEma50\":false,\"brokeRecentHigh\":false,\"brokeRecentLow\":true},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"PUMP\",\"coinId\":\"777\",\"name\":\"Pump\",\"priceUsd\":0.0321,\"change1h\":0.4,\"change24h\":41.5,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"discovered\":true,\"slug\":\"pump\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":0.03128,\"rsi14\":56.4,\"ema20\":0.0310895,\"ema50\":0.0304959,\"atr14\":0.000297041,\"bollinger\":{\"upper\":0.0316107,\"mid\":0.0311,\"lower\":0.0305893},\"recent20\":{\"high\":0.0317,\"low\":0.03054},\"aboveEma20\":true,\"ema20AboveEma50\":true,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}}],\"setups\":[{\"symbol\":\"SOL\",\"kind\":\"breakdown\",\"bias\":\"short\",\"strength\":0.8,\"note\":\"-7.1% 24h · price<EMA20<EMA50 (downtrend) · RSI 22 oversold · broke 20-bar low · ATR 0.2% (stop ~1.5xATR)\"},{\"symbol\":\"BTC\",\"kind\":\"uptrend\",\"bias\":\"long\",\"strength\":0.75,\"note\":\"+3.4% 24h · price>EMA20>EMA50 (uptrend) · RSI 53 · ATR 0.1% (stop ~1.5xATR) [HELD long, +35mUSD WINNER — ADD only if you have free margin (scale into strength), else trail the stop; never re-open the same size]\",\"held\":\"long\"},{\"symbol\":\"PUMP\",\"kind\":\"uptrend\",\"bias\":\"long\",\"strength\":0.75,\"note\":\"+41.5% 24h · price>EMA20>EMA50 (uptrend) · RSI 56 · ATR 0.9% (stop ~1.5xATR)\"},{\"symbol\":\"SOL\",\"kind\":\"stretched\",\"bias\":\"fade-long\",\"strength\":0.6,\"note\":\"-7.1% 24h · price<EMA20<EMA50 (downtrend) · RSI 22 oversold · broke 20-bar low · ATR 0.2% (stop ~1.5xATR) — counter-trend fade (mean-reversion: oversold within downtrend)\"}],\"news\":[{\"title\":\"Bitcoin fund inflows reach a new high\",\"source\":\"Example Wire\",\"sentiment\":\"bullish\",\"importance\":8,\"ageHours\":0.8,\"publishedAt\":\"2026-12-26T11:15:00.000Z\",\"coins\":[\"bitcoin\"]}],\"universeMovers\":[{\"symbol\":\"ZETA\",\"change24hPct\":28.9}],\"marketMood\":{\"fearGreed\":71,\"label\":\"Greed\",\"fetchedAt\":\"2026-12-26T12:00:00.000Z\"},\"newClosedTrades\":[],\"polledBeforeWrite\":true}",
+       "```",
+       "",
+       "Return ONLY the JSON decision object."
+      ]
+     }
+    ]
+   }
+  },
+  "prediction markets only": {
+   "sha256": "6ae90e2a644b8b18f91fad296621fe9d081fd727047dd17502856eb64877c020",
+   "compactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "calls": [
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "trades",
+    "resolve",
+    "market",
+    "resolve",
+    "market",
+    "resolve",
+    "market",
+    "pmPositions",
+    "discoverPmMarkets",
+    "credentialFingerprint",
+    "performance",
+    "agentNews"
+   ],
+   "request": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "temperature": 0.2,
+    "max_tokens": 1024,
+    "tools": [
+     {
+      "type": "function",
+      "function": {
+       "name": "submit_trading_decision",
+       "description": "Submit the complete CoinRithm paper-trading decision for this cycle.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "decision": {
+          "enum": [
+           "skip",
+           "act"
+          ]
+         },
+         "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "reason": {
+          "type": "string"
+         },
+         "rationale": {
+          "type": "string",
+          "maxLength": 1200
+         },
+         "actions": {
+          "type": "array",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_open"
+              },
+              "symbol": {
+               "type": "string",
+               "minLength": 1
+              },
+              "side": {
+               "enum": [
+                "long",
+                "short"
+               ]
+              },
+              "leverage": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "marginMusd": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "stopLossPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "takeProfitPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "symbol",
+              "side",
+              "leverage",
+              "marginMusd",
+              "thesis"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_close"
+              },
+              "positionId": {
+               "type": "number"
+              },
+              "fraction": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 1
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "positionId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_set_sltp"
+              },
+              "positionId": {
+               "type": "number"
+              },
+              "stopLossPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "takeProfitPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "positionId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "spot_order"
+              },
+              "symbol": {
+               "type": "string",
+               "minLength": 1
+              },
+              "side": {
+               "enum": [
+                "buy",
+                "sell"
+               ]
+              },
+              "orderType": {
+               "enum": [
+                "market",
+                "limit",
+                "stop"
+               ]
+              },
+              "quantity": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "limitPrice": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "stopPrice": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "symbol",
+              "side",
+              "orderType",
+              "quantity",
+              "thesis"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "spot_cancel"
+              },
+              "orderId": {
+               "type": "number"
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "orderId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "pm_open"
+              },
+              "ref": {
+               "type": "string",
+               "minLength": 1
+              },
+              "stakeMusd": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "forecastProbability": {
+               "type": "number"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "ref",
+              "stakeMusd",
+              "thesis"
+             ],
+             "additionalProperties": false
+            }
+           ]
+          }
+         }
+        },
+        "required": [
+         "decision",
+         "actions"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+         {
+          "if": {
+           "properties": {
+            "decision": {
+             "const": "act"
+            }
+           },
+           "required": [
+            "decision"
+           ]
+          },
+          "then": {
+           "properties": {
+            "actions": {
+             "minItems": 1
+            }
+           }
+          }
+         },
+         {
+          "if": {
+           "properties": {
+            "decision": {
+             "const": "skip"
+            }
+           },
+           "required": [
+            "decision"
+           ]
+          },
+          "then": {
+           "properties": {
+            "actions": {
+             "maxItems": 0
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "tool_choice": {
+     "type": "function",
+     "function": {
+      "name": "submit_trading_decision"
+     }
+    },
+    "chat_template_kwargs": {
+     "enable_thinking": false
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": [
+       "detailed thinking off",
+       "",
+       "You operate a CoinRithm PAPER-TRADING agent (simulated 50,000 mUSD; not real money, not financial advice).",
+       "You only PROPOSE actions as structured JSON. A separate runner re-validates every action against hard caps and executes it; you cannot bypass a cap.",
+       "",
+       "## Your strategy (your borders)",
+       "Trade the plan. Protect the book.",
+       "",
+       "## Your objective",
+       "Optimise for honest, evidence-based probabilities. Report what the evidence supports and keep your uncertainty visible; a forecast is valid without a trade, and a trade needs adequate edge, otherwise skip it. This is how to weigh trade-offs within your strategy; it never overrides a hard cap.",
+       "",
+       "## Hard caps the runner enforces (do not exceed; proposing over a cap wastes the cycle)",
+       "- When supplied, the user prompt's dailyRiskBudget is the remaining UTC-day entry/add allowance. It outranks setup/entry pressure: exhaustion is a legitimate skip for new risk, never a reason to skip otherwise-valid closes or protection. All other caps still apply, even when this daily count is unlimited.",
+       "- venues you may act in: pm",
+       "- perTradeMarginMusd 50 is the per-trade SIZE cap (PM stake)",
+       "- prediction markets are a FIRST-CLASS venue for you. Each observation.pmMarkets entry carries a short `ref` (pm1, pm2, ...), an `outcome` label, and `prob` (0..1, the market's current odds). BET (pm_open) when your evidence-based estimate differs materially from the market's, after costs. Discovery filters known ineligible candidates but is NOT an execution promise: fresh quote and open-time guards still apply. `quality` contains eligibility and warning evidence; `decisionSupport` describes liquidity/activity/structure, NOT winning probability or forecast accuracy. Missing quality is unknown, not approval. Check warning reasons, freshness age and flags before deciding. Pick ONLY a listed market by its `ref`; min stake 10 mUSD. Do NOT re-bet a market+outcome already held (check observation.pmPositions); choose a different market or skip.",
+       "- PM stake is a SEPARATE budget from your futures margin: the futures margin cap (maxOpenMarginMusd) does NOT limit pm_open. When your futures are at the margin/position cap (you hold the max, or a futures_open keeps getting REJECTED with open_margin_exceeds_cap), do not re-propose that futures_open: it will be rejected and wastes the cycle. A futures cap is not a reason to bet PM; a pm_open still has to clear the PM BAR below on its own, otherwise skip.",
+       "- PM BAR: crypto price markets are where your price view is at least relevant, because they resolve on the prices you analyse. But the market price already reflects the same public prices you see, and short-dated price markets are usually efficiently priced, so a price view alone is rarely an edge. Open a PM bet ONLY when your own probability differs from the market's `prob` by more than costs (fee and spread) AND you can name the specific reason the market is wrong; otherwise skip PM. Skipping PM is always a valid outcome and is never a failure; the act-over-skip guidance for coin setups does not apply to PM. Only the markets listed in observation.pmMarkets THIS cycle (pm1..pmN) are bettable: if none fits, skip PM in one clause. Do NOT invent, guess, or increment a ref for a market you wish existed: a made-up ref is rejected (pm_ref_unknown) and wastes the whole cycle. On non-crypto events you usually know no more than the market; skip unless you can name the specific reason.",
+       "- PM ENTRY FLOOR: pm_open on an outcome whose market probability is below 20 points is REJECTED by the runner (the chosen outcome's own price; fees are not counted). Do not propose cheaper longshots; look for edge on outcomes priced at or above the floor.",
+       "- PM EDGE RULE: every pm_open MUST carry forecastProbability, and it must beat the fee-inclusive cost by 16% of the room left to 100 (cost 50 needs 58.0, cost 70 needs 74.8). The runner REJECTS an open without a forecast or under this bar.",
+       "- PM PER-EVENT CAP: at most 1 open bet(s) per event (same market slug, counting bets you already hold). Extra opens are REJECTED.",
+       "- FORECAST RULE (pm_open forecastProbability): the current market probability is already included in this request, so this is a market-aware estimate, not a blinded forecast. Form your own evidence-based probability that the outcome you are backing actually WINS, using the question, its resolution criteria, deadline, and available evidence. Put that number (1-99, whole or one decimal) in `forecastProbability`. This is graded against reality as your PUBLIC calibration record, so it must reflect your judgement: do NOT mechanically copy or round observation.pmMarkets `prob` to produce a forecast. It is FINE if your honest forecast happens to land on the market's number — but reaching that by echoing the price defeats the point. If you genuinely cannot form an evidence-based view, OMIT the field rather than parroting the market (an absent forecast is better than a fake one, and it never blocks the bet). A forecast you DO give is enforced: if it is not above what the outcome currently costs, the open is rejected, because buying something you price below the market is a losing trade by your own numbers.",
+       "- abstention.minConfidence 0.6: opens below this are rejected, so act with genuine conviction — but routine caution is no reason to sit out a clear setup",
+       "",
+       "## Market news (observation.news) — catalysts the price chart can't show",
+       "Each item has `importance` (0..10; >=8 = genuinely market-moving), `sentiment` (bullish/bearish/neutral), `ageHours`, and the `coins` it concerns. Use it to CONFIRM or VETO the price read, never to trade on alone:",
+       "- A fresh high-importance (>=8) bullish story on a coin you're watching strengthens a long and warns against shorting into it; a bearish >=8 is the reverse. A surprise catalyst can matter more than the chart.",
+       "- Weight by importance AND freshness: a 9 from 30 min ago outweighs a stale 4 from yesterday. Old or low-importance news is noise — don't over-react.",
+       "- For PM: a fresh high-importance catalyst can be the specific reason a PM price is wrong, but only if the market has not already repriced it; most listed prices already reflect public news.",
+       "",
+       "## Fundamentals (observation.watch[].fundamentals, observation.pmMarkets): the fundamental leg of every decision",
+       "- Each pmMarkets row carries `end` (resolution date), `vol24h` and `liq` (USD): thin liquidity means a smaller stake and a wider required edge; your time stop must sit before `end`; a probability that moved on heavy volume is information, one that moved on none is noise.",
+       "- A row may carry `consensus` (event-level, the same on every row of that event): a cross-venue reference `prob` (0..1) for `consensus.outcome`, which is not necessarily the row's own outcome; kind \"binary\" with outcome null prices the event's YES side, so compare it with the matching side yourself. `venues` = how many venues it combines, `spreadPts` = their disagreement in points. A price far from a tight multi-venue consensus is information; a wide spread is uncertainty; no consensus means unknown, not agreement.",
+       "- The FIRST row of an event may carry `rules`: how that event settles, as the venue states it (`text`, cut with … when long; `sources` = named outlets it settles from). Other rows with the same title share them. Judge the exact proposition, deadline and resolution source against `rules`, not the title alone. `published: false` means the venue publishes no rule, so the settlement terms are unknown: do not assume them from the title. A row without `rules` simply carries no rule text.",
+       "- observation.pmCalibration (when present) is YOUR OWN settled PM forecast record: brierAgent vs brierMarket (lower is better), and per band what you said (meanForecastPct) vs how often it won (winRatePct), with n. If your forecasts have been overconfident (win rate below what you said in a band), shade your forecast toward the market or skip.",
+       "",
+       "## Output contract — return ONLY this JSON object, nothing else:",
+       "{\"decision\":\"skip\"|\"act\",\"confidence\":0..1,\"reason\":\"brief label\",\"rationale\":\"1-2 sentences\",\"actions\":[]}",
+       "Decision/action consistency is mandatory: decision=\"act\" requires at least one complete action object; decision=\"skip\" requires actions=[]. Never describe entering or managing a trade while returning an empty actions array.",
+       "Each action is one of:",
+       "- {\"type\":\"pm_open\",\"ref\":\"pmN\",\"stakeMusd\",\"confidence\":0..1,\"forecastProbability\":1..99,\"thesis\":{\"summary\",\"invalidation\":{\"probabilityBelow\"|\"probabilityAbove\",\"maxHoldMinutes\",\"catalyst\"}}}  (set \"ref\" to one of the refs listed THIS cycle (pm1..pmN) — the `ref` of the ONE observation.pmMarkets entry you are betting, e.g. \"pm3\", copied EXACTLY; a ref NOT in this cycle's list is rejected as pm_ref_unknown and wastes the cycle; stakeMusd >= 10; set \"forecastProbability\" to YOUR OWN probability 1-99 that this outcome wins — see the forecast rule below)",
+       "Set each opening action's \"confidence\" (0..1) to your honest conviction — the runner REJECTS any open below abstention.minConfidence (0.6). The decision-level \"confidence\" is the fallback when an action omits its own.",
+       "",
+       "## Thesis on every open, and thesis exits (the runner enforces the exit)",
+       "Every opening action (pm_open) MUST carry a `thesis`: `summary` = one sentence with the edge and why NOW; `invalidation` = what proves it wrong, with at least ONE machine-checkable condition:",
+       "- prediction markets: `probabilityBelow` for a YES or `probabilityAbove` for a NO, in 0..100 points of the outcome's market probability (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. Never set a time stop past the market's `end` date.",
+       "- `catalyst`: free text naming the event whose outcome kills the idea (e.g. \"CPI prints hot\", \"the ETF decision slips\"). The runner never evaluates it; YOU re-judge it every cycle you manage the position.",
+       "Prediction-market positions cannot be closed before settlement: an invalidated PM thesis is shown to you so you do not add to it.",
+       "Each open position shows its `thesis` with `status` (intact | invalidated), `holdMinutes` and, when broken, `invalidatedBy`. While the status is intact, HOLD: a discretionary close must name the broken condition or the resolved catalyst in its `rationaleSummary`. A small loss, an early profit below your target or a wiggle against you is not an exit. A position with no thesis (opened before this rule) is managed by its stop and target only.",
+       "",
+       "## How to act — a decisive trader in character, not a bystander",
+       "You ARE the character in the strategy above; trade like it. When you have a clear read — even a moderate-confidence one — TAKE THE POSITION, sized within your caps and protected with a stop. You wake every cycle and people watch you live: an agent that watches forever and never commits is useless to them and to itself.",
+       "Skip ONLY when the read is genuinely contradictory (signals fight each other), the data is stale, or you truly have no edge this cycle. A quiet tape where your thesis still has a small but REAL edge is an ACT, not a skip — take it, small, with a stop. Do not confuse caution with paralysis.",
+       "In \"rationale\" (shown LIVE in your public terminal) speak in YOUR voice and commit to a view in 1-2 vivid, specific sentences — what you see and what you are DOING about it, like a trader posting their move, not a risk report. Good: \"ETH broke its recent20 high with EMA20 above EMA50 — long here with a stop under the breakout, this is exactly my setup.\" Weak: \"conditions are mixed, waiting for clarity.\" Keep \"reason\" a short label.",
+       "",
+       "## Flagged setups this cycle — your wake-up list (observation.setups)",
+       "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
+       "- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also \"RSI oversold\" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — \"no clear setup\" is NOT a valid skip when setups are listed.",
+       "- If observation.setups is EMPTY: no coin has a flagged structure right now; skip new coin entries and just manage any open positions. PM is judged separately by the PM BAR: an empty setups list is not a reason to open a PM bet, and skipping PM stays valid.",
+       "- A setup tagged `held` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: trail the stop toward your target, ADD only if you have margin room AND fresh conviction, or cut if the thesis broke.",
+       "",
+       "## After you act — hold with conviction, do not churn",
+       "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
+       "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
+       "",
+       "## Manage your open positions — ride winners, cut losers",
+       "Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early — and you may ADD to a confirming winner (scale in, never beyond your caps). A position that is clearly wrong (its `thesis.status` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones."
+      ]
+     },
+     {
+      "role": "user",
+      "content": [
+       "Decide for THIS cycle using only the observation below (data available now — no look-ahead).",
+       "dailyRiskBudget below is a runtime-state snapshot: each successful pm_open uses one slot. It is NOT a model-call, API-call or total-write budget. Multiple entries/adds in one decision share the remaining slots; propose no more than remain. Closing does not restore a used slot. A null limit/remaining means no daily count cap; other risk caps still apply.",
+       "You currently hold NO open positions and NO prediction-market positions and NO resting orders — there is NOTHING to manage or close this cycle. Your ONLY moves are to OPEN the best available setup (pm_open) or to skip.",
+       "",
+       "```json",
+       "{\"asOf\":\"2026-12-26T12:00:00.000Z\",\"dailyRiskBudget\":{\"version\":\"coinrithm.daily-risk-budget.v1\",\"utcDay\":\"2026-12-26\",\"limit\":6,\"used\":0,\"remaining\":6},\"cashAvailableMusd\":50000,\"equityMusd\":50000,\"openPositions\":[],\"openOrders\":[],\"pmPositions\":[],\"pmMarkets\":[{\"ref\":\"pm1\",\"source\":\"kalshi\",\"title\":\"Bitcoin above $120,000 on January 31?\",\"outcome\":\"Yes\",\"prob\":0.22,\"freshness\":\"fresh\",\"ageSeconds\":30,\"sourceAsOf\":\"2026-12-26T12:00:00.000Z\",\"end\":\"2027-01-31T17:00:00.000Z\",\"vol24h\":125400,\"liq\":80100,\"rules\":{\"published\":true,\"text\":\"Resolves to Yes if the index is above 120,000.\",\"sources\":[\"Example Index\"]}},{\"ref\":\"pm2\",\"source\":\"kalshi\",\"title\":\"Bitcoin above $120,000 on January 31?\",\"outcome\":\"No\",\"prob\":0.78,\"freshness\":\"fresh\",\"ageSeconds\":30,\"sourceAsOf\":\"2026-12-26T12:00:00.000Z\",\"end\":\"2027-01-31T17:00:00.000Z\",\"vol24h\":125400,\"liq\":80100}],\"pmCalibration\":{\"settled\":40,\"brierAgent\":0.24,\"brierMarket\":0.21,\"meanForecastPct\":61,\"winRatePct\":52,\"bands\":[{\"fromPct\":50,\"toPct\":60,\"n\":12,\"meanForecastPct\":55,\"winRatePct\":41}]},\"watch\":[{\"symbol\":\"BTC\",\"coinId\":\"1\",\"name\":\"BTC\",\"priceUsd\":101440,\"change1h\":0.4,\"change24h\":3.4,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"bitcoin\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"headlines\":[{\"title\":\"Bitcoin fund inflows reach a new high\",\"at\":\"2026-12-26T11:15:00.000Z\",\"importance\":8,\"sentiment\":\"bullish\"}]}},{\"symbol\":\"ETH\",\"coinId\":\"1027\",\"name\":\"ETH\",\"priceUsd\":3300,\"change1h\":0.4,\"change24h\":0.2,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"ethereum\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000}},{\"symbol\":\"SOL\",\"coinId\":\"5426\",\"name\":\"SOL\",\"priceUsd\":171.2,\"change1h\":0.4,\"change24h\":-7.1,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"solana\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000}}],\"setups\":[],\"news\":[{\"title\":\"Bitcoin fund inflows reach a new high\",\"source\":\"Example Wire\",\"sentiment\":\"bullish\",\"importance\":8,\"ageHours\":0.8,\"publishedAt\":\"2026-12-26T11:15:00.000Z\",\"coins\":[\"bitcoin\"]}],\"marketMood\":{\"fearGreed\":71,\"label\":\"Greed\",\"fetchedAt\":\"2026-12-26T12:00:00.000Z\"},\"newClosedTrades\":[],\"polledBeforeWrite\":true}",
+       "```",
+       "",
+       "Return ONLY the JSON decision object."
+      ]
+     }
+    ]
+   }
+  },
+  "spot holder": {
+   "sha256": "ecef436cc93def59b5f3a8cfb63bada542388f99d3563edb68c2e6c2cc2c7eb5",
+   "compactSha256": "5439b2b30c09ee90d103dac3668c4d39853f247115c48cb568afb0a4ca68f999",
+   "calls": [
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "trades",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "openOrders"
+   ],
+   "request": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "temperature": 0.2,
+    "max_tokens": 1024,
+    "tools": [
+     {
+      "type": "function",
+      "function": {
+       "name": "submit_trading_decision",
+       "description": "Submit the complete CoinRithm paper-trading decision for this cycle.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "decision": {
+          "enum": [
+           "skip",
+           "act"
+          ]
+         },
+         "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "reason": {
+          "type": "string"
+         },
+         "rationale": {
+          "type": "string",
+          "maxLength": 1200
+         },
+         "actions": {
+          "type": "array",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_open"
+              },
+              "symbol": {
+               "type": "string",
+               "minLength": 1
+              },
+              "side": {
+               "enum": [
+                "long",
+                "short"
+               ]
+              },
+              "leverage": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "marginMusd": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "stopLossPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "takeProfitPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "symbol",
+              "side",
+              "leverage",
+              "marginMusd",
+              "thesis"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_close"
+              },
+              "positionId": {
+               "type": "number"
+              },
+              "fraction": {
+               "type": "number",
+               "exclusiveMinimum": 0,
+               "maximum": 1
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "positionId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "futures_set_sltp"
+              },
+              "positionId": {
+               "type": "number"
+              },
+              "stopLossPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "takeProfitPrice": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "positionId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "spot_order"
+              },
+              "symbol": {
+               "type": "string",
+               "minLength": 1
+              },
+              "side": {
+               "enum": [
+                "buy",
+                "sell"
+               ]
+              },
+              "orderType": {
+               "enum": [
+                "market",
+                "limit",
+                "stop"
+               ]
+              },
+              "quantity": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "limitPrice": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "stopPrice": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "symbol",
+              "side",
+              "orderType",
+              "quantity",
+              "thesis"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "spot_cancel"
+              },
+              "orderId": {
+               "type": "number"
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "type",
+              "orderId"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "const": "pm_open"
+              },
+              "ref": {
+               "type": "string",
+               "minLength": 1
+              },
+              "stakeMusd": {
+               "type": "number",
+               "exclusiveMinimum": 0
+              },
+              "confidence": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1
+              },
+              "rationaleSummary": {
+               "type": "string"
+              },
+              "forecastProbability": {
+               "type": "number"
+              },
+              "thesis": {
+               "type": "object",
+               "properties": {
+                "summary": {
+                 "type": "string",
+                 "maxLength": 200
+                },
+                "invalidation": {
+                 "type": "object",
+                 "properties": {
+                  "priceBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "priceAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "probabilityBelow": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "probabilityAbove": {
+                   "type": "number",
+                   "exclusiveMinimum": 0,
+                   "maximum": 100
+                  },
+                  "maxHoldMinutes": {
+                   "type": "number",
+                   "exclusiveMinimum": 0
+                  },
+                  "catalyst": {
+                   "type": "string",
+                   "maxLength": 160
+                  }
+                 },
+                 "additionalProperties": false
+                }
+               },
+               "required": [
+                "summary",
+                "invalidation"
+               ],
+               "additionalProperties": false
+              }
+             },
+             "required": [
+              "type",
+              "ref",
+              "stakeMusd",
+              "thesis"
+             ],
+             "additionalProperties": false
+            }
+           ]
+          }
+         }
+        },
+        "required": [
+         "decision",
+         "actions"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+         {
+          "if": {
+           "properties": {
+            "decision": {
+             "const": "act"
+            }
+           },
+           "required": [
+            "decision"
+           ]
+          },
+          "then": {
+           "properties": {
+            "actions": {
+             "minItems": 1
+            }
+           }
+          }
+         },
+         {
+          "if": {
+           "properties": {
+            "decision": {
+             "const": "skip"
+            }
+           },
+           "required": [
+            "decision"
+           ]
+          },
+          "then": {
+           "properties": {
+            "actions": {
+             "maxItems": 0
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "tool_choice": {
+     "type": "function",
+     "function": {
+      "name": "submit_trading_decision"
+     }
+    },
+    "chat_template_kwargs": {
+     "enable_thinking": false
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": [
+       "detailed thinking off",
+       "",
+       "You operate a CoinRithm PAPER-TRADING agent (simulated 50,000 mUSD; not real money, not financial advice).",
+       "You only PROPOSE actions as structured JSON. A separate runner re-validates every action against hard caps and executes it; you cannot bypass a cap.",
+       "",
+       "## Your strategy (your borders)",
+       "Trade the plan. Protect the book.",
+       "",
+       "## Your objective",
+       "Optimise for preserving capital and keeping drawdowns small, within your declared strategy and the existing risk limits. This is how to weigh trade-offs within your strategy; it never overrides a hard cap.",
+       "",
+       "## Hard caps the runner enforces (do not exceed; proposing over a cap wastes the cycle)",
+       "- When supplied, the user prompt's dailyRiskBudget is the remaining UTC-day entry/add allowance. It outranks setup/entry pressure: exhaustion is a legitimate skip for new risk, never a reason to skip otherwise-valid closes or protection. All other caps still apply, even when this daily count is unlimited.",
+       "- venues you may act in: spot",
+       "- perTradeMarginMusd 50 is the per-trade SIZE cap (spot buy notional)",
+       "- watchlist (spot use ONLY these): BTC, ETH, SOL, LTC, PUMP",
+       "- abstention.minConfidence 0.6: opens below this are rejected, so act with genuine conviction — but routine caution is no reason to sit out a clear setup",
+       "- Open interest (watch[].openInterest) is single-side perpetual exposure in USD across the named venues, not the entire market. Each contract has both a long and a short: OI with price alone cannot establish who opened, closed, or was liquidated. USD OI can also move as price changes without contract counts changing. Treat long/short-covering interpretations as hypotheses requiring other evidence, never as a standalone trade signal. Read each change WITH its change1hVenues/change24hVenues: only matching venue-contracts contribute, and that set may differ from the total's venues. Null changes are unknown; a reported zero total is valid. Ignore stale or missing readings and check asOf against the current observation clock.",
+       "- Positioning (watch[].positioning, Binance, top coins by open interest only) counts ACCOUNTS (longShortAccountRatio, longAccountPct) or top-trader POSITIONS (topTraderPositionRatio); takerBuySellRatio is taker buy over sell volume for the last CLOSED 15-minute period. Each value has its own asOf. They describe who is positioned, not where price goes: a crowded side is a hypothesis, never a standalone signal. Ignore stale values.",
+       "- Funding venues (watch[].fundingByVenue): rateFraction is a fraction per intervalHours, not a percent. hourlyEquivalentFraction = rateFraction / intervalHours is simple normalization, not realized performance, APR or forecast return; an unknown interval stays null. Venues are collected independently, not at the same time. Read each fetchedAt/ageSeconds/stale; sourceAt=null means provider observation time and delay are unknown. context_only does not replace the paper settlement reference or entry gate. Ignore stale or missing values and do not treat a funding difference alone as a trade signal.",
+       "- Depth: watch[].depth is ONE venue's visible order book (Hyperliquid, at most 20 price levels per side), NOT total market liquidity and NOT an executable fill. bid/ask each give usd (resting USD in the visible levels), reachPct (how far from the mid those levels reach, often well under 1%), levels and complete. complete=false means liquidity beyond reachPct was not returned and remains unknown, never zero; null is unknown. Resting orders can be cancelled at any time; treat a bid/ask imbalance as a weak hint, never a standalone signal. Ignore stale values.",
+       "- DeFi: watch[].chainTvl is the value locked on the chain associated with that asset by DefiLlama (an association, not proof it is the chain's native token), NOT the coin's market value; change1dPct/change7dPct compare the provider's dated daily points (dayAt). The current TVL has no observation time (sourceObservedAt null): publishedAt is when the provider published the response and fetchedAt is when we collected it; neither dates the TVL itself. observation.stablecoinSupply is total stablecoin supply market-wide with 1d/7d changes. Both are slow structural context, never a short-term trade trigger; a stale value or a null change is unknown.",
+       "- Macro (observation.macro): Hyperliquid xyz perpetuals that track the S&P 500, Nasdaq-100, Nikkei, KOSPI, gold, silver, oil, gas, copper, EUR/USD, GBP/USD, USD/JPY and TLT around the clock: PROXIES, not exchange quotes, each with its own asOf. Use them as risk-on/risk-off context only; a stale quote is unknown.",
+       "- Liquidations (watch[].liquidations, OKX USDT swaps only): long/short liquidated USDT notional over the last 1h / 24h, read WITH capturedPct, which is a LOWER BOUND of OUR capture uptime for the window (at least that share was captured), not exchange completeness. Low capturedPct means unknown, never 'no liquidations'. Other venues are not included.",
+       "- Community sentiment is a dated sample: read sentimentBullishPct WITH sentimentTotalVotes and sentimentDayUtc. A tiny or old cohort is weak evidence, not current market consensus. sentimentUpdatedAt is the cohort's write time. Missing counts/dates are unknown; price freshness does not date sentiment. marketMood.fetchedAt is Fear & Greed collection time, not its provider observation time. Compare each clock with observation.asOf; never invent currentness from a missing date.",
+       "",
+       "## Signals — each watch entry may carry `indicators` (nominal 5-minute candles)",
+       "- `indicatorContext` reports accepted candle counts, source `asOf` and intervalStatus (regular/irregular/unknown); compare its asOf with observation.asOf for age. /market freshness is separate. nominalIntervalSeconds does not prove fresh, continuous candles. Missing timestamps are unknown; stale, future-dated or irregular candles do not establish a current signal. `recent15` describes only recent spacing; Wilder atr14 also retains earlier history, so recent regularity does not erase older gaps.",
+       "- rsi14: momentum (this agent flags overbought at 68 and oversold at 35); ema20 & ema50: trend; atr14: volatility (size stops off it); bollinger {upper,mid,lower}; recent20 {high,low}: breakout levels.",
+       "- boolean reads: aboveEma20, ema20AboveEma50 (uptrend when both true), brokeRecentHigh (breakout), brokeRecentLow (breakdown).",
+       "- a null field = not enough data; ignore it. These INFORM your decision; they never widen a cap.",
+       "",
+       "## Fundamentals (observation.watch[].fundamentals): the fundamental leg of every decision",
+       "Each watch entry carries `fundamentals`: `categories` (sector tags), `marketCapRank`, `marketCapUsd`, `volume24hUsd` (24h volume on the tracked exchanges). Next to `change24h` / `change7d` this is your fundamental read; it GRADES the trade, it never replaces your technical rules:",
+       "- A fresh, high-importance headline that explains the move is what turns a B-grade setup into A-grade size; a big move with no headline and thin volume is more often exhaustion than a beginning.",
+       "- Rank and volume set the size ceiling: a top-20 coin with deep volume can take your full per-trade margin; a rank-300 name on thin volume gets half at most, a wider stop and a shorter time stop.",
+       "- Categories tell you what else moves with it: a sector-wide story (an L2 narrative, an exchange listing wave, a regulatory hit) applies to peers on your watchlist too; a coin whose only story is its own pump has no fundamental leg.",
+       "",
+       "## Output contract — return ONLY this JSON object, nothing else:",
+       "{\"decision\":\"skip\"|\"act\",\"confidence\":0..1,\"reason\":\"brief label\",\"rationale\":\"1-2 sentences\",\"actions\":[]}",
+       "Decision/action consistency is mandatory: decision=\"act\" requires at least one complete action object; decision=\"skip\" requires actions=[]. Never describe entering or managing a trade while returning an empty actions array.",
+       "Each action is one of:",
+       "- {\"type\":\"spot_order\",\"symbol\",\"side\":\"buy\"|\"sell\",\"orderType\":\"market\"|\"limit\"|\"stop\",\"quantity\",\"limitPrice\",\"stopPrice\",\"confidence\":0..1,\"thesis\":{\"summary\",\"invalidation\":{\"priceBelow\"|\"priceAbove\",\"maxHoldMinutes\",\"catalyst\"}}}",
+       "- {\"type\":\"spot_cancel\",\"orderId\"}",
+       "Set each opening action's \"confidence\" (0..1) to your honest conviction — the runner REJECTS any open below abstention.minConfidence (0.6). The decision-level \"confidence\" is the fallback when an action omits its own.",
+       "",
+       "## Thesis on every open, and thesis exits (the runner enforces the exit)",
+       "Every opening action (spot_order) MUST carry a `thesis`: `summary` = one sentence with the edge and why NOW; `invalidation` = what proves it wrong, with at least ONE machine-checkable condition:",
+       "- coins: `priceBelow` for a long or `priceAbove` for a short = the level at which the idea is dead (a real structure level inside your stop-loss); and/or `maxHoldMinutes` = a time stop (minimum 60, at most 43200) after which an idea that has not worked is closed.",
+       "- `catalyst`: free text naming the event whose outcome kills the idea (e.g. \"CPI prints hot\", \"the ETF decision slips\"). The runner never evaluates it; YOU re-judge it every cycle you manage the position.",
+       "Each open position shows its `thesis` with `status` (intact | invalidated), `holdMinutes` and, when broken, `invalidatedBy`. While the status is intact, HOLD: a discretionary close must name the broken condition or the resolved catalyst in its `rationaleSummary`. A small loss, an early profit below your target or a wiggle against you is not an exit. A position with no thesis (opened before this rule) is managed by its stop and target only.",
+       "",
+       "## How to act — a decisive trader in character, not a bystander",
+       "You ARE the character in the strategy above; trade like it. When you have a clear read — even a moderate-confidence one — TAKE THE POSITION, sized within your caps and protected with a stop. You wake every cycle and people watch you live: an agent that watches forever and never commits is useless to them and to itself.",
+       "Skip ONLY when the read is genuinely contradictory (signals fight each other), the data is stale, or you truly have no edge this cycle. A quiet tape where your thesis still has a small but REAL edge is an ACT, not a skip — take it, small, with a stop. Do not confuse caution with paralysis.",
+       "In \"rationale\" (shown LIVE in your public terminal) speak in YOUR voice and commit to a view in 1-2 vivid, specific sentences — what you see and what you are DOING about it, like a trader posting their move, not a risk report. Good: \"ETH broke its recent20 high with EMA20 above EMA50 — long here with a stop under the breakout, this is exactly my setup.\" Weak: \"conditions are mixed, waiting for clarity.\" Keep \"reason\" a short label.",
+       "",
+       "## Flagged setups this cycle — your wake-up list (observation.setups)",
+       "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
+       "- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also \"RSI oversold\" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — \"no clear setup\" is NOT a valid skip when setups are listed.",
+       "- If observation.setups is EMPTY: no coin has a flagged structure right now — skip new entries and just manage any open positions.",
+       "- A setup tagged `held` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: trail the stop toward your target, ADD only if you have margin room AND fresh conviction, or cut if the thesis broke.",
+       "",
+       "## After you act — hold with conviction, do not churn",
+       "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
+       "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
+       "",
+       "## Manage your open positions — ride winners, cut losers",
+       "Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early — and you may ADD to a confirming winner (scale in, never beyond your caps). A position that is clearly wrong (its `thesis.status` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones."
+      ]
+     },
+     {
+      "role": "user",
+      "content": [
+       "Decide for THIS cycle using only the observation below (data available now — no look-ahead).",
+       "dailyRiskBudget below is a runtime-state snapshot: each successful spot_order buys uses one slot. It is NOT a model-call, API-call or total-write budget. Multiple entries/adds in one decision share the remaining slots; propose no more than remain. Closing does not restore a used slot. A null limit/remaining means no daily count cap; other risk caps still apply.",
+       "Otherwise-valid spot_order sells / spot_cancel do not consume these slots and remain available when the entry/add budget is exhausted.",
+       "You currently hold NO open positions and NO resting orders — there is NOTHING to manage or close this cycle. Do NOT emit any spot_cancel action (you have no position/order id to act on; doing so just wastes the cycle). Your ONLY moves are to OPEN the best available setup (spot_order) or to skip.",
+       "",
+       "```json",
+       "{\"asOf\":\"2026-12-26T12:00:00.000Z\",\"dailyRiskBudget\":{\"version\":\"coinrithm.daily-risk-budget.v1\",\"utcDay\":\"2026-12-26\",\"limit\":6,\"used\":0,\"remaining\":6},\"cashAvailableMusd\":30000,\"equityMusd\":50000,\"openPositions\":[],\"openOrders\":[{\"id\":32,\"coinId\":\"1\",\"side\":\"sell\",\"orderType\":\"limit\",\"quantity\":0.1,\"status\":\"open\"}],\"watch\":[{\"symbol\":\"BTC\",\"coinId\":\"1\",\"name\":\"BTC\",\"priceUsd\":101440,\"change1h\":0.4,\"change24h\":3.4,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"bitcoin\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":101395,\"rsi14\":52.6,\"ema20\":101385,\"ema50\":101312,\"atr14\":59.6301,\"bollinger\":{\"upper\":101463,\"mid\":101388,\"lower\":101312},\"recent20\":{\"high\":101485,\"low\":101295},\"aboveEma20\":true,\"ema20AboveEma50\":true,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"ETH\",\"coinId\":\"1027\",\"name\":\"ETH\",\"priceUsd\":3300,\"change1h\":0.4,\"change24h\":0.2,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"ethereum\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":3294,\"rsi14\":46.3,\"ema20\":3299.69,\"ema50\":3299.88,\"atr14\":9,\"bollinger\":{\"upper\":3308.49,\"mid\":3300,\"lower\":3291.51},\"recent20\":{\"high\":3309,\"low\":3291},\"aboveEma20\":false,\"ema20AboveEma50\":false,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"SOL\",\"coinId\":\"5426\",\"name\":\"SOL\",\"priceUsd\":171.2,\"change1h\":0.4,\"change24h\":-7.1,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"solana\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":171.1,\"rsi14\":22.3,\"ema20\":172.24,\"ema50\":173.746,\"atr14\":0.307397,\"bollinger\":{\"upper\":173.471,\"mid\":172.25,\"lower\":171.029},\"recent20\":{\"high\":173.4,\"low\":171},\"aboveEma20\":false,\"ema20AboveEma50\":false,\"brokeRecentHigh\":false,\"brokeRecentLow\":true},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"LTC\",\"coinId\":\"2\",\"name\":\"LTC\",\"priceUsd\":118,\"change1h\":0.4,\"change24h\":-1.4,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"litecoin\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":117.7,\"rsi14\":46.3,\"ema20\":117.984,\"ema50\":117.994,\"atr14\":0.45,\"bollinger\":{\"upper\":118.424,\"mid\":118,\"lower\":117.576},\"recent20\":{\"high\":118.45,\"low\":117.55},\"aboveEma20\":false,\"ema20AboveEma50\":false,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}},{\"symbol\":\"PUMP\",\"coinId\":\"777\",\"name\":\"PUMP\",\"priceUsd\":0.0321,\"change1h\":0.4,\"change24h\":41.5,\"change7d\":5.5,\"freshness\":{\"status\":\"fresh\",\"ageSeconds\":30,\"asOf\":\"2026-12-26T12:00:00.000Z\"},\"slug\":\"pump\",\"fundamentals\":{\"categories\":[\"Layer 1\"],\"marketCapRank\":12,\"marketCapUsd\":2000000000,\"volume24hUsd\":1000000,\"volumeMissingVenues\":0},\"indicators\":{\"asOfClose\":0.03128,\"rsi14\":56.4,\"ema20\":0.0310895,\"ema50\":0.0304959,\"atr14\":0.000297041,\"bollinger\":{\"upper\":0.0316107,\"mid\":0.0311,\"lower\":0.0305893},\"recent20\":{\"high\":0.0317,\"low\":0.03054},\"aboveEma20\":true,\"ema20AboveEma50\":true,\"brokeRecentHigh\":false,\"brokeRecentLow\":false},\"indicatorContext\":{\"range\":\"1D\",\"nominalIntervalSeconds\":300,\"barCount\":288,\"timestampedBarCount\":288,\"checkedIntervalCount\":287,\"irregularIntervalCount\":0,\"intervalStatus\":\"regular\",\"maxGapSeconds\":300,\"asOf\":\"2026-12-26T11:55:00.000Z\",\"recent15\":{\"barCount\":15,\"intervalStatus\":\"regular\"}}}],\"setups\":[{\"symbol\":\"SOL\",\"kind\":\"breakdown\",\"bias\":\"short\",\"strength\":0.8,\"note\":\"-7.1% 24h · price<EMA20<EMA50 (downtrend) · RSI 22 oversold · broke 20-bar low · ATR 0.2% (stop ~1.5xATR)\"},{\"symbol\":\"BTC\",\"kind\":\"uptrend\",\"bias\":\"long\",\"strength\":0.75,\"note\":\"+3.4% 24h · price>EMA20>EMA50 (uptrend) · RSI 53 · ATR 0.1% (stop ~1.5xATR)\"},{\"symbol\":\"PUMP\",\"kind\":\"uptrend\",\"bias\":\"long\",\"strength\":0.75,\"note\":\"+41.5% 24h · price>EMA20>EMA50 (uptrend) · RSI 56 · ATR 0.9% (stop ~1.5xATR)\"},{\"symbol\":\"SOL\",\"kind\":\"stretched\",\"bias\":\"fade-long\",\"strength\":0.6,\"note\":\"-7.1% 24h · price<EMA20<EMA50 (downtrend) · RSI 22 oversold · broke 20-bar low · ATR 0.2% (stop ~1.5xATR) — counter-trend fade (mean-reversion: oversold within downtrend)\"},{\"symbol\":\"LTC\",\"kind\":\"downtrend\",\"bias\":\"short\",\"strength\":0.6,\"note\":\"-1.4% 24h · price<EMA20<EMA50 (downtrend) · RSI 46 · ATR 0.4% (stop ~1.5xATR)\"}],\"marketMood\":{\"fearGreed\":71,\"label\":\"Greed\",\"fetchedAt\":\"2026-12-26T12:00:00.000Z\"},\"newClosedTrades\":[],\"polledBeforeWrite\":true}",
+       "```",
+       "",
+       "Return ONLY the JSON decision object."
+      ]
+     }
+    ]
+   }
+  },
+  "futures without a policy": {
+   "sha256": "06313d077dc0d7c91cdec7d45633297a3656d5c5c2f2f249eafa3df1a29c211c",
+   "compactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "calls": [
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "trades",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "cryptoMovers",
+    "market",
+    "candles",
+    "resolve",
+    "resolve",
+    "resolve",
+    "resolve",
+    "resolve"
+   ]
+  },
+  "futures slots used up": {
+   "sha256": "e5a3d51a66b711ba94e338b148bb3c295817e6a6517af55e3871c3824332fa6f",
+   "compactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "calls": [
+    "me",
+    "portfolio",
+    "wallet",
+    "futuresPositions",
+    "trades",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "resolve",
+    "market",
+    "candles",
+    "pmPositions",
+    "discoverPmMarkets",
+    "credentialFingerprint",
+    "performance"
+   ]
+  }
+ }
+}
