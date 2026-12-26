@@ -156,13 +156,14 @@ describe("public docs stay truthful", () => {
     }
   });
 
-  it("pm_data_events tool description names all twelve venues", () => {
+  it("pm_data_events tool description names all thirteen venues", () => {
     const tools = readFileSync(join(__dirname, "tools.ts"), "utf-8");
     const packageReadme = readFileSync(join(pkgRoot, "README.md"), "utf-8");
     // Canonical venue list (prod overview bySource; Gemini added migration
     // 179, list refreshed 2026-08-06 — the backbone audit caught this test
-    // asserting 'ALL 12' wording while enumerating only eleven). If a venue
-    // is added or removed, update the tool description AND this list.
+    // asserting 'ALL 12' wording while enumerating only eleven; Hyperliquid's
+    // outcome markets are public since 2026-12-25). If a venue is added or
+    // removed, update the tool description AND this list.
     const venues = [
       "Polymarket",
       "Kalshi",
@@ -176,13 +177,14 @@ describe("public docs stay truthful", () => {
       "Myriad",
       "ForecastEx",
       "Gemini",
+      "Hyperliquid",
     ];
-    expect(venues).toHaveLength(12);
-    expect(tools).toContain("ALL 12");
-    expect(tools).not.toMatch(/ALL (seven|eight|nine|ten|7|8|9|10)/i);
-    expect(packageReadme).toContain("12 venues");
+    expect(venues).toHaveLength(13);
+    expect(tools).toContain("ALL 13");
+    expect(tools).not.toMatch(/ALL (seven|eight|nine|ten|7|8|9|1[0-2])\b/i);
+    expect(packageReadme).toContain("13 venues");
     expect(packageReadme).toContain("ForecastEx");
-    expect(packageReadme).not.toContain("10 venues");
+    expect(packageReadme).not.toMatch(/\b1[0-2] venues\b/);
     for (const venue of venues) {
       expect(tools, `tool copy missing venue ${venue}`).toContain(venue);
     }
@@ -201,6 +203,7 @@ describe("public docs stay truthful", () => {
       expect(run, `stale venue enumeration: "${run}"`).toContain("Futuur");
       expect(run, `stale venue enumeration: "${run}"`).toContain("Myriad");
       expect(run, `stale venue enumeration: "${run}"`).toContain("ForecastEx");
+      expect(run, `stale venue enumeration: "${run}"`).toContain("Hyperliquid");
     }
   });
 
@@ -244,9 +247,9 @@ describe("public docs stay truthful", () => {
 
     it("description states the current venue count, never a stale one", () => {
       const { description } = serverJson();
-      expect(description).toContain("12 venues");
+      expect(description).toContain("13 venues");
       expect(description).not.toMatch(
-        /\b(7|8|9|10|seven|eight|nine|ten)\s+venues\b/i,
+        /\b(7|8|9|1[0-2]|seven|eight|nine|ten|eleven|twelve)\s+venues\b/i,
       );
     });
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { scanSetups } from "./setups.js";
+import { scanSetups, type SetupNoteOptions } from "./setups.js";
 import { WatchEntry } from "./types.js";
 import { IndicatorSet } from "./indicators.js";
 
@@ -115,6 +115,39 @@ describe("scanSetups", () => {
       [{ venue: "futures", id: 1, symbol: "BTC-PERP", side: "short" }],
     );
     expect(out[0]!.held).toBe("short");
+  });
+
+  it("tells an agent what it may do with a winner under its own rules", () => {
+    const watch = [
+      entry("BTC", 3, { aboveEma20: true, ema20AboveEma50: true }),
+    ];
+    const held = [
+      {
+        venue: "futures" as const,
+        id: 1,
+        symbol: "BTC",
+        side: "long",
+        unrealizedPnlMusd: 12,
+      },
+    ];
+    const note = (opts?: SetupNoteOptions) =>
+      scanSetups(watch, held, undefined, opts)[0]!.note;
+    expect(note({ canAdd: true })).toContain(
+      "ADD only if you have free margin",
+    );
+    for (const opts of [undefined, { canAdd: false }]) {
+      expect(note(opts)).toContain("you cannot add to it");
+      expect(note(opts)).not.toContain("ADD");
+    }
+  });
+
+  // Strategies set their own stop, often several times wider than 1.5 x ATR.
+  it("states the ATR without suggesting a stop distance", () => {
+    const watch = [entry("ETH", 0, { rsi14: 25 })];
+    expect(scanSetups(watch)[0]!.note).toMatch(/ATR 2\.0%(?! \(stop)/);
+    expect(
+      scanSetups(watch, [], undefined, { promptV1: true })[0]!.note,
+    ).toContain("ATR 2.0% (stop ~1.5xATR)");
   });
 
   it("leaves held undefined when no position matches the symbol", () => {

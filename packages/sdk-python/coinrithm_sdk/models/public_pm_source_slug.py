@@ -5,6 +5,7 @@ class PublicPmSourceSlug(str, Enum):
     FORECASTEX = "forecastex"
     FUTUUR = "futuur"
     GEMINI = "gemini"
+    HYPERLIQUID_OUTCOMES = "hyperliquid-outcomes"
     KALSHI = "kalshi"
     LIMITLESS = "limitless"
     MANIFOLD = "manifold"

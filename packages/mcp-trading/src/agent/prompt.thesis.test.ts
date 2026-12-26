@@ -47,7 +47,7 @@ describe("buildSystemPrompt: thesis requirement and thesis exits", () => {
       /"type":"spot_order".*"thesis":\{"summary","invalidation":\{"priceBelow"\|"priceAbove"/,
     );
     expect(out).toMatch(
-      /"type":"pm_open".*"thesis":\{"summary","invalidation":\{"probabilityBelow"\|"probabilityAbove"/,
+      /"type":"pm_open".*"thesis":\{"summary","invalidation":\{"probabilityBelow","maxHoldMinutes"/,
     );
     // What the runner does, and what the model must do while intact.
     expect(out).toMatch(

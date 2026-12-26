@@ -7,7 +7,7 @@ Dials (edit freely): weekly band 8%, news veto 6 hours at importance 7+.
 
 ## Long fade: oversold bounce
 Dials: RSI 30, band touch within 0.25 x atr14, stall = no new 20-bar low.
-Go long when, in the same observation, rsi14 is 30 or lower, price is at or below bollinger.lower (or within 0.25 x atr14 of it), and brokeRecentLow is false: the flush has stopped printing new lows. Still falling (brokeRecentLow true) is a falling knife: wait a cycle. Add a second tranche only after price holds above your entry, never to rescue a loser.
+Go long when, in the same observation, rsi14 is 30 or lower, price is at or below bollinger.lower (or within 0.25 x atr14 of it), and brokeRecentLow is false: the flush has stopped printing new lows. Still falling (brokeRecentLow true) is a falling knife: wait a cycle. Never add to a losing position.
 
 ## Short fade: blow-off top
 Dials: RSI 70, band touch within 0.25 x atr14, stall = no new 20-bar high, skip above +5% on the week.

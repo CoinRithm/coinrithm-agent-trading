@@ -85,13 +85,15 @@ def sync_detailed(
 ) -> Response[Error | PublicPmOverviewResponse]:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
@@ -128,13 +130,15 @@ def sync(
 ) -> Error | PublicPmOverviewResponse | None:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
@@ -166,13 +170,15 @@ async def asyncio_detailed(
 ) -> Response[Error | PublicPmOverviewResponse]:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.
@@ -207,13 +213,15 @@ async def asyncio(
 ) -> Error | PublicPmOverviewResponse | None:
     """Cross-venue prediction-market overview
 
-     Keyless CoinRithm-computed overview across all 12 supported venues.
+     Keyless CoinRithm-computed overview across all 13 supported venues.
     Monetary aggregates exclude play-money/points venues. Source-specific
     volume windows and completeness are disclosed in the response and at
     `/api/prediction-markets/sources/health`; do not assume every venue's
     number has the same basis. Cite CoinRithm when quoting these aggregates.
     Open events of a paused venue are excluded from totals, breakdowns and
-    highlights.
+    highlights. `stats.volume24h` follows `status` (open markets by
+    default); for the volume of a whole day, finished markets included,
+    use `lastDay`.
 
     Args:
         status (str | Unset):  Default: 'open'.

@@ -14,7 +14,7 @@ import {
 } from "./prompt.js";
 import { loadAgent, parseSkill } from "./skill.js";
 import { renderFolderOfOne } from "./templates.js";
-import { Observation, PmResolution } from "./types.js";
+import { AgentSpec, Observation, PmResolution } from "./types.js";
 import { lastRejectionsOf } from "./runner.js";
 import { newState } from "./state.js";
 
@@ -97,6 +97,17 @@ describe("futures entry rules stated with the agent's own numbers", () => {
     expect(text).not.toContain("REWARD:RISK FLOOR");
   });
 
+  it("forbids adds when every open needs a stop, which an add cannot carry", () => {
+    const text = buildUserPrompt(
+      baseObs({ openPositions: [held("BTC")] as Observation["openPositions"] }),
+      undefined,
+      { venues: ["futures"], requireStopLoss: true },
+    );
+    expect(text).toContain("You already hold futures on BTC. You cannot ADD");
+    expect(text).toContain("Propose NO futures_open on BTC");
+    expect(text).not.toContain("is an ADD and must carry NO");
+  });
+
   it("says nothing when futures opens are withheld or futures is not a venue", () => {
     const obs = baseObs({
       openPositions: [held("BTC")] as Observation["openPositions"],
@@ -142,6 +153,150 @@ describe("futures entry rules stated with the agent's own numbers", () => {
       "mia-trend-rider": 2,
       "sam-risk-managed-swinger": 2,
     });
+  });
+});
+
+// Each of these lines once told an agent something its own rules, its venues
+// or the runner contradict. promptV1.test.ts holds the old wording.
+describe("instructions the agent can really follow", () => {
+  const system = (edit: (spec: AgentSpec) => void) => {
+    const { spec } = parseSkill(renderFolderOfOne("a", "conservative"));
+    edit(spec);
+    return buildSystemPrompt(spec, "strategy");
+  };
+  const policy = {
+    version: "equity_fraction_v1" as const,
+    futuresRiskPct: 0.75,
+    pmMaxLossPct: 1,
+    perTicketCapitalPct: 10,
+    totalCapitalPct: 40,
+    cashReservePct: 20,
+    minRewardRisk: 2,
+  };
+
+  it("offers an add only where the agent's rules let one through", () => {
+    const offers = [
+      "ADD only if you have margin room",
+      "you may ADD to a confirming winner",
+    ];
+    const free = system((s) => void (s.risk.requireStopLoss = false));
+    for (const offer of offers) {
+      expect(free).toContain(offer);
+      expect(system(() => {})).not.toContain(offer);
+      expect(
+        system((s) => {
+          s.risk.requireStopLoss = false;
+          s.capitalSizing = policy;
+        }),
+      ).not.toContain(offer);
+    }
+  });
+
+  it("gives an agent without a coin venue no rules about setups, stops and exits", () => {
+    const sections = [
+      "## Flagged setups this cycle",
+      "## After you act",
+      "## Manage your open positions",
+    ];
+    const pmOnly = system((s) => void (s.venues = ["pm"]));
+    const spotOnly = system((s) => void (s.venues = ["spot"]));
+    for (const section of sections) {
+      expect(pmOnly).not.toContain(section);
+      expect(spotOnly).toContain(section);
+    }
+    expect(pmOnly).toContain("## How to act");
+    for (const text of [pmOnly, spotOnly])
+      expect(text).not.toContain("futures_set_sltp");
+  });
+
+  it("states the limit on spot buys that the capital policy enforces", () => {
+    const limit = "within 0.75% of capitalBook.conservativeEquityMusd";
+    const spot = (s: AgentSpec) => {
+      s.venues = ["spot"];
+      s.capitalSizing = policy;
+    };
+    expect(system(spot)).toContain(limit);
+    expect(system((s) => void (s.venues = ["spot"]))).not.toContain(limit);
+    expect(
+      system((s) => {
+        spot(s);
+        s.venues = ["futures"];
+      }),
+    ).not.toContain(limit);
+    expect(
+      system((s) => {
+        spot(s);
+        s.risk.direction = "short_only";
+      }),
+    ).not.toContain(limit);
+  });
+
+  it("puts the close reason it asks for into the action's format", () => {
+    const text = system(() => {});
+    expect(text).toContain("in its `rationaleSummary`");
+    expect(text).toContain(
+      '{"type":"futures_close","positionId","fraction","rationaleSummary"}',
+    );
+  });
+
+  it("calls the scan's coins gainers, which is all the scan looks for", () => {
+    expect(system((s) => void (s.capabilities = ["universe_scan"]))).toContain(
+      "today's strongest 24h GAINERS",
+    );
+  });
+
+  it("asks for a forecast only together with a trade", () => {
+    expect(
+      system((s) => void (s.objective = { primary: "calibration" })),
+    ).toContain("A forecast counts only when it comes with a trade");
+  });
+});
+
+describe("the spot book in the cycle prompt", () => {
+  const order = { id: 34, side: "sell", quantity: 10, status: "open" };
+  const coin = { symbol: "LTC", coinId: "2", quantity: 73, valueUsd: 9_794 };
+  const prompt = (
+    over: Partial<Observation>,
+    venues: AgentSpec["venues"] = ["futures", "spot"],
+  ) => buildUserPrompt(baseObs(over), undefined, { venues });
+  const flat = "there is NOTHING to manage or close this cycle";
+
+  it("never says there is nothing to manage while an order rests", () => {
+    const text = prompt({ openOrders: [order] });
+    expect(text).toContain("You have 1 resting spot order (openOrders).");
+    expect(text).not.toContain(flat);
+    // No futures position: those two stay forbidden, the cancel does not.
+    expect(text).toContain(
+      "Do NOT emit any futures_close, futures_set_sltp action (you have no position id",
+    );
+  });
+
+  it("shows the coins it owns, and what the list leaves out", () => {
+    const text = prompt({ spotHoldings: [coin], spotUnlistedMusd: 250 });
+    expect(text).toContain("spotHoldings lists the coins you own");
+    expect(text).toContain("Another 250 mUSD of your book is in coins");
+    expect(text).toContain(`"spotHoldings":[${JSON.stringify(coin)}]`);
+    expect(text).not.toContain(flat);
+    // No resting order, so nothing to cancel.
+    expect(text).toContain("futures_set_sltp, spot_cancel action");
+  });
+
+  it("tells coins it could not name from none at all and from unknown", () => {
+    expect(prompt({ spotHoldings: [], spotUnlistedMusd: 250 })).toContain(
+      "About 250 mUSD of your book is in spot coins",
+    );
+    const none = prompt({ spotHoldings: [] });
+    expect(none).toContain("You own no spot coins");
+    expect(none).toContain(flat);
+    const unknown = prompt({});
+    expect(unknown).not.toContain("own no spot coins");
+    expect(unknown).not.toContain("spotHoldings");
+  });
+
+  it("says nothing about spot to an agent without that venue", () => {
+    const text = prompt({ spotHoldings: [coin] }, ["futures"]);
+    expect(text).not.toContain("spotHoldings");
+    expect(text).toContain(flat);
   });
 });
 

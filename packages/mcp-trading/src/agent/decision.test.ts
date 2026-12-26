@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { DECISION_JSON_SCHEMA, parseDecision } from "./decision.js";
+import {
+  DECISION_JSON_SCHEMA,
+  DECISION_JSON_SCHEMA_V1,
+  parseDecision,
+} from "./decision.js";
 
 describe("actions string diagnostics retain rejection and no response content", () => {
   it.each([
@@ -144,6 +148,39 @@ describe("parseDecision", () => {
     expect(conditions[0].then.properties.actions.minItems).toBe(1);
     expect(conditions[1].then.properties.actions.maxItems).toBe(0);
     expect(DECISION_JSON_SCHEMA.properties.actions.items.oneOf).toHaveLength(6);
+  });
+
+  // The runner buys the outcome the model picked and drops a level above it, so
+  // such a bet ran without its exit level.
+  it("offers only the exit level that works for a bet, and still accepts the other", () => {
+    const offered = JSON.stringify(DECISION_JSON_SCHEMA);
+    expect(offered).toContain("probabilityBelow");
+    expect(offered).not.toContain("probabilityAbove");
+    expect(
+      JSON.stringify(DECISION_JSON_SCHEMA_V1).replaceAll(
+        '"probabilityAbove":{"type":"number","exclusiveMinimum":0,"maximum":100},',
+        "",
+      ),
+    ).toBe(offered);
+    for (const level of ["probabilityBelow", "probabilityAbove"])
+      expect(
+        parseDecision(
+          JSON.stringify({
+            decision: "act",
+            actions: [
+              {
+                type: "pm_open",
+                ref: "pm1",
+                stakeMusd: 20,
+                thesis: { summary: "edge", invalidation: { [level]: 40 } },
+              },
+            ],
+          }),
+        ),
+      ).toMatchObject({
+        ok: true,
+        decision: { actions: [{ thesis: { invalidation: { [level]: 40 } } }] },
+      });
   });
 
   it("parses a valid futures_open decision", () => {

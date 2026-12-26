@@ -101,6 +101,49 @@ describe("observation tolerates incomplete data without inventing evidence", () 
     expect(observation.riskReadIssue).toBe("invalid trade page");
     expect(observation.syncCursor).toBe("previous");
   });
+  it("reads resting orders as the API lists them, which the first prompt never saw", async () => {
+    const client = fixture({
+      openOrders: async () =>
+        ok({
+          asOf: "2026-12-26T12:00:00.000Z",
+          rows: [
+            {
+              id: 11,
+              side: "buy",
+              orderType: "limit",
+              coinId: "1",
+              limitPrice: 90,
+              stopPrice: null,
+              quantity: 2,
+              quantityFilled: 0,
+            },
+          ],
+        }),
+    });
+    const orders = async (promptV1?: boolean) =>
+      (
+        await observe(
+          client,
+          { ...spec, venues: ["spot"] },
+          newState("fixture"),
+          undefined,
+          { promptV1 },
+        )
+      ).observation.openOrders;
+    expect(await orders()).toEqual([
+      {
+        id: 11,
+        side: "buy",
+        orderType: "limit",
+        coinId: "1",
+        symbol: "BTC",
+        limitPrice: 90,
+        quantity: 2,
+        status: "open",
+      },
+    ]);
+    expect(await orders(true)).toEqual([]);
+  });
   it("does not turn failed optional feeds into positions or candidates", async () => {
     const client = fixture({
       openOrders: failed,

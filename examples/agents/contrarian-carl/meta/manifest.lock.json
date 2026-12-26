@@ -1,19 +1,19 @@
 {
-  "configHash": "sha256:a927152b47c11dcc9b55eb476b19c628f802304c54936facd9e80add3577a80f",
+  "configHash": "sha256:d8e8ce93a979f8de098ffdee6d378367454815f92b3e5e61e97b1bb204169872",
   "contentHashes": {
     "agent.md": "sha256:d4e883f121e4e0f0f5d913a322614af8757cc6888ae4473c85164d882f559e81",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
-    "character/entries.md": "sha256:cf92d3c9ed9aae7ec13e45d89e5caa3a84a13d76d495017a3e426a2f656bcd4e",
+    "character/entries.md": "sha256:3dcef197b57d9e1d807a5db8f8d640ad8642aedd0a094bd0df328d584940ad78",
     "character/exits.md": "sha256:9c0a27d523b00ef47b0612f6735b127951940a4282052214633aaf877aa3c28b",
     "character/guards.md": "sha256:7a77444fbb1bb2458f35ff87dc01f35b40357d2e92c4c5d55fa47ad13464059b",
     "character/limits.yaml": "sha256:c8c8d701066e626a1f72a010430d77cf088a028cedf94a6ac5cc9ba7758e3abd",
     "character/persona.md": "sha256:844ac37341cffd374515b3c8770fd0ee7294d88251489b23d2d21843a74550a8",
     "character/research.md": "sha256:9d12ef9d9c5b3d3fb28daab3689274512f3fc68734a9eb9bd8eed83c00f8a813",
-    "character/risk.yaml": "sha256:13562e9a36205c0054dde0ed82337d84988019b28c055ab026adb488fd94ff98",
+    "character/risk.yaml": "sha256:06c8c7595e38dda77c44e5c1a759c581aa95424ce92090c2d4263570eff7153c",
     "character/sizing.md": "sha256:c038a42066cd76b967475103ce42a89b0da5752aa1fff300795714d051bc4d43",
     "character/sizing.yaml": "sha256:94c2b2a83e043ee10012060d15f476dbec02c86b9ed29536c1e4500412ac0e98",
     "character/thesis.md": "sha256:dd59fe96aaabcf8c0925ed486085771ba6ba1fa3851a546864c28774552658c1",
-    "functionality/coinrithm.yaml": "sha256:d109ef9569618c60ca5d00190ff59376dc0e30ea2ac085cfc8557f966d089e45",
+    "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:bd3180d67b8c4e6a38797a0a35bf43aef7bcee92b74150e02f674b21b113be06",
     "runtime.yaml": "sha256:a2dde8ea84ccfc8be5e4b731f3cb77b6ffa67b74fc778649a2990ea287b11013",
     "safety/killSwitch.yaml": "sha256:e33291a87d7a0a006a0c911ddea1cd4eab35dc0020720e7703c2c57d6e778004"
@@ -107,6 +107,8 @@
       "maxConcurrentPositions": 4,
       "maxLeverage": 2,
       "perTradeMarginMusd": 5000,
+      "pmMaxEdgePoints": 20,
+      "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
       "requireStopLoss": true,
       "watchlist": [
@@ -189,6 +191,8 @@
       "maxConcurrentPositions": 4,
       "maxLeverage": 2,
       "perTradeMarginMusd": 5000,
+      "pmMaxEdgePoints": 20,
+      "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
       "requireStopLoss": true,
       "watchlist": [

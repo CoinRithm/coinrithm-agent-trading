@@ -52,9 +52,10 @@ Hard rules:
 - After opening futures, offer to set a stop-loss/take-profit (at open or via
   setFuturesSlTp). Triggers are side-aware: long needs liq < SL < mark < TP;
   short inverted.
-- Detect server-side events: stops, take-profits, liquidations, and PM
-  settlements fire from a per-minute worker between turns. Poll **getMyTrades**
-  with `updatedSince` set to the previous response's `asOf` to discover them.
+- Detect server-side events between turns: stops, take-profits and liquidations
+  fire from a per-minute worker, PM settlements every few minutes. Poll
+  **getMyTrades** with `updatedSince` set to the previous response's `asOf` to
+  discover them.
 - Use **getAgentLedger** / **exportAgentLedger** when the user asks for an audit
   trail or reproducible run evidence. Do not expose raw private rationale in
   public summaries.
