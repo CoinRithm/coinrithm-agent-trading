@@ -90,7 +90,12 @@ function fixture(
     ordinary,
     () => false,
   );
-  return { query, ordinary, send, run: () => provider.decide(input) };
+  return {
+    query,
+    ordinary,
+    send,
+    run: (request = input) => provider.decide(request),
+  };
 }
 describe("own model backup", () => {
   it.each([
@@ -216,6 +221,29 @@ describe("own model backup", () => {
     expect((await f.run()).ok).toBe(false);
     expect(f.send).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    [2048, 4096],
+    [4096, 4096],
+    [8192, 8192],
+  ])(
+    "respects the Anthropic floor after a primary limit of %i",
+    async (maxTokens, expected) => {
+      const f = fixture({}, true, {
+        route: { ...route, provider: "anthropic" },
+      });
+      f.send.mockResolvedValueOnce(response(429)).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            content: [{ text: '{"decision":"skip","actions":[]}' }],
+          }),
+        ),
+      );
+      expect((await f.run({ ...input, maxTokens })).ok).toBe(true);
+      expect(JSON.parse(f.send.mock.calls[1]![1].body).max_tokens).toBe(
+        expected,
+      );
+    },
+  );
   it("dispatches custom endpoints only through the public egress adapter", async () => {
     const f = fixture({}, true, {
       route: {

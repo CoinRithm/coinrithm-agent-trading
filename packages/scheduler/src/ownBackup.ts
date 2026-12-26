@@ -215,12 +215,12 @@ export function withOwnBackup(
       }
       const remaining = deadline - Date.now();
       if (remaining <= 0) return first;
-      return attempt(
-        next,
-        backup,
-        { ...input, timeoutMs: remaining },
-        attempts,
-      );
+      const secondaryInput = { ...input, timeoutMs: remaining };
+      // The runner chose the limit for the primary provider. Anthropic's
+      // normal answer budget is 4096 even when the primary opted into 2048.
+      if (backup.provider === "anthropic" && (input.maxTokens ?? 4096) < 4096)
+        delete secondaryInput.maxTokens;
+      return attempt(next, backup, secondaryInput, attempts);
     },
   };
 }
