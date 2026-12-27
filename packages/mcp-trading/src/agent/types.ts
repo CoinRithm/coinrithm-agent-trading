@@ -135,6 +135,13 @@ export interface RiskConfig {
   // never widened: the model picks another level or skips. An add carries no
   // stop and is not checked. Absent = no floor (unchanged behaviour).
   minStopDistancePct?: number;
+  // The same floor in candle ranges (2026-12-27): a multiple of the coin's own
+  // atr14 on the agent's candles. 2% is wide for Bitcoin and tight for a small
+  // coin; a multiple of atr14 leaves both the same room. With both settings the
+  // wider floor counts. A coin without atr14 takes no new futures entry.
+  // The floor also covers the thesis: a priceBelow or priceAbove closes the
+  // trade like a stop, so one closer than the floor is dropped at open.
+  minStopDistanceAtr?: number;
   // Optional HARD floor on prediction-market entries (2026-09-24): the chosen
   // outcome's raw market probability at entry (the quote's entryProbability,
   // 0..100 points) must be at least this value or pm_open is rejected. Fees do

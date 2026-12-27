@@ -387,11 +387,13 @@ describe("the closest accepted stop, printed as prices", () => {
   it("lists coins that can be opened, rounded so the printed price passes", () => {
     const text = buildUserPrompt(observation(rows), undefined, {
       venues: ["futures"],
-      minStopDistancePct: 2,
+      stopFloor: { minStopDistancePct: 2 },
     });
-    expect(text).toContain("STOP LIMITS for a new futures_open right now (2%");
     expect(text).toContain(
-      "- BTC at 49787.2525: long stop 48791 or lower, short stop 50783 or higher",
+      "STOP LIMITS for a new futures_open right now (minimum distance 2%)",
+    );
+    expect(text).toContain(
+      "- BTC at 49787.2525: long stop 48791 or lower, short stop 50783 or higher (2% away)",
     );
     expect(text).toContain(
       "long stop 0.000012098 or lower, short stop 0.000012593 or higher",
@@ -401,13 +403,46 @@ describe("the closest accepted stop, printed as prices", () => {
     expect(text).not.toContain("- SOL at");
   });
 
+  it("prints a floor in candle ranges per coin, the wider floor counts", () => {
+    const ranged = rows.map((row) => ({
+      ...row,
+      indicators: row.symbol === "BTC" ? { atr14: 300 } : { atr14: 0.0000002 },
+    })) as WatchEntry[];
+    const print = (stopFloor: Record<string, number>) =>
+      buildUserPrompt(observation(ranged), undefined, {
+        venues: ["futures"],
+        stopFloor,
+      });
+    const six = print({ minStopDistanceAtr: 6 });
+    expect(six).toContain("(minimum distance 6 x atr14)");
+    // 6 x 300 = 1,800 on 49,787 is 3.62%.
+    expect(six).toContain(
+      "- BTC at 49787.2525: long stop 47987 or lower, short stop 51588 or higher (3.62% away)",
+    );
+    expect(six).toContain("(9.72% away)");
+    expect(print({ minStopDistanceAtr: 6, minStopDistancePct: 5 })).toContain(
+      "- BTC at 49787.2525: long stop 47297 or lower, short stop 52277 or higher (5% away)",
+    );
+    // No atr14: no line, because the coin takes no new entry.
+    expect(
+      buildUserPrompt(observation(rows), undefined, {
+        venues: ["futures"],
+        stopFloor: { minStopDistanceAtr: 6 },
+      }),
+    ).not.toContain("STOP LIMITS");
+  });
+
   it("says nothing to an agent without the rule", () => {
     const spec = parseSkill(renderFolderOfOne("a", "conservative")).spec;
     expect(buildUserPrompt(observation(rows))).not.toContain("STOP LIMITS");
     expect(buildSystemPrompt(spec, "p")).not.toContain("MINIMUM STOP DISTANCE");
     spec.risk.minStopDistancePct = 2;
     expect(buildSystemPrompt(spec, "p")).toContain(
-      "MINIMUM STOP DISTANCE 2%: a futures_open whose stopLossPrice is closer than 2%",
+      "MINIMUM STOP DISTANCE 2%: a futures_open whose stopLossPrice is closer than that",
+    );
+    spec.risk.minStopDistanceAtr = 6;
+    expect(buildSystemPrompt(spec, "p")).toContain(
+      "MINIMUM STOP DISTANCE 2% or 6 x atr14, whichever is wider:",
     );
   });
 });

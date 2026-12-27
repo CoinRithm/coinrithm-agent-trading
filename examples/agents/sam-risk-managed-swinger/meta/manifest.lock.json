@@ -1,18 +1,18 @@
 {
-  "configHash": "sha256:74bae75e16913ca691b2d0a29f2c1cb85831db9ddf230ddda740ba9563d3f7ee",
+  "configHash": "sha256:36159101daefa4c2ce5756a6794fda7da1ad42bc97b1fbe9900109d03dab366e",
   "contentHashes": {
-    "agent.md": "sha256:17ea53f37b2a21a0af778d3a591c8251a1202245ca27c04f644316b08dd4a74a",
+    "agent.md": "sha256:fc94d048dde059fab837d8bb25f9630caf0b54805548348ab9ac5e4957458a79",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
-    "character/entries.md": "sha256:d093a868513105e57636c488414894f41f721148e21b636c16e31805f9e5448d",
-    "character/exits.md": "sha256:80ee3d1ea55837567717184f0e7334d3bfb2a0200f54098884cac1f38d6216da",
-    "character/guards.md": "sha256:387eb893a4361984eb63e898dbfd3a6f13f51c5fda355a62799976b04e25ef19",
+    "character/entries.md": "sha256:184b379efe8477247c333f7336d53a9b20133c11a6006fa6eaaf1541e3c128c0",
+    "character/exits.md": "sha256:a8f4f6573efb30ee5904c85d196b9f9983d881817b03dff5965bce05d691a6c2",
+    "character/guards.md": "sha256:93ef9431d478e9b7e32edadd6e75953037337f64167f8996a579116cdc86598c",
     "character/limits.yaml": "sha256:563f9dd016d4ba5d53af20d50570e1e264c6a6112ee1b3eea33fd4b09d504333",
     "character/persona.md": "sha256:04dd96237a2c12ffb381f1b1732aead1796d8620ca7e3e4fc3c78c69263d210f",
-    "character/research.md": "sha256:a16fb01a5d82d025278b27c61b1382ea5e641922432b549f2420e28d0d8f21bb",
-    "character/risk.yaml": "sha256:4c7fca45df1408d1a3a811ba09e71ac922e86b2c2249f24e34e062f1ed0028b6",
-    "character/sizing.md": "sha256:29e97df77bf26686cc9907a0fa40fa8e739a3ae0078990e31e8b18d93f4d6af0",
-    "character/sizing.yaml": "sha256:d0b0ae4700099d6eb05e7f7546ae3228508cff731e49792d9a996c83229d8160",
-    "character/thesis.md": "sha256:f319d8b5b1ffeb5b33ae18d4d1a5081f78caf7d0992c403d6ad1de1debafd477",
+    "character/research.md": "sha256:18f69631cd0c3500fb9a4f9197a6825a6e4018e6d28272f075d28cca77b76032",
+    "character/risk.yaml": "sha256:b61a1018c1eb758e6ccf69954674bc24428e01783cfaa4c2358b0b6e352e3394",
+    "character/sizing.md": "sha256:6f6cb8b720f0825213c4700dc21bb6192b7884d9536eab814b556544a7d217ed",
+    "character/sizing.yaml": "sha256:7d0bbcb9718b94860266574922bc525c99ad74152061cc056d7e92bd04c0febc",
+    "character/thesis.md": "sha256:8d0885dafbdd1620982cb3e07251e238fdcdfc825154560a8addc7498a3498da",
     "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:0c78dbbbfdff69d4baa49b69418b45b3e39bac349cab0b6f497bd638ff9debb4",
     "runtime.yaml": "sha256:bf074f710fa3edd8858ab7d682b3151b1571d725119790e5a80cef33ad3f92a2",
@@ -43,6 +43,7 @@
       "abstention": "character/abstention.yaml",
       "capabilities": "agent.md",
       "capitalSizing": "agent.md",
+      "data": "agent.md",
       "description": "agent.md",
       "functionality": "functionality/coinrithm.yaml",
       "killSwitch": "safety/killSwitch.yaml",
@@ -52,10 +53,12 @@
       "name": "agent.md",
       "objective": "agent.md",
       "risk": "character/risk.yaml",
+      "signals": "agent.md",
       "sizing": "character/sizing.yaml",
       "spec": "agent.md",
       "sync": "agent.md",
       "trigger": "runtime.yaml",
+      "triggerPolicy": "agent.md",
       "venues": "agent.md"
     }
   },
@@ -70,13 +73,16 @@
     "capitalSizing": {
       "cashReservePct": 20,
       "futuresRiskPct": 0.75,
-      "minRewardRisk": 2,
+      "minRewardRisk": 3,
       "perTicketCapitalPct": 12,
       "pmMaxLossPct": 1,
       "totalCapitalPct": 50,
       "version": "equity_fraction_v1"
     },
-    "description": "Volatility-managed swing CoinRithm paper-futures agent. He trades pullbacks to EMA50 in the direction of the day, sets stops from volatility, banks half at 1.5R and trails the rest for up to two days.",
+    "data": {
+      "indicatorRange": "3M"
+    },
+    "description": "Volatility-managed swing CoinRithm paper-futures agent. He trades pullbacks to the slow average on 4-hour candles in the direction of the week, sets stops from volatility and holds until stop or target.",
     "killSwitch": {
       "maxConsecutiveModelFailures": 15,
       "maxConsecutiveRejects": 0,
@@ -104,8 +110,9 @@
       ]
     },
     "risk": {
-      "maxConcurrentPositions": 4,
+      "maxConcurrentPositions": 5,
       "maxLeverage": 3,
+      "minStopDistanceAtr": 4,
       "perTradeMarginMusd": 6000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
@@ -115,13 +122,22 @@
         "BTC",
         "ETH",
         "SOL",
-        "LINK"
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA",
+        "LINK",
+        "AVAX",
+        "SUI"
       ]
     },
+    "signals": {
+      "pullbackAtr": 1
+    },
     "sizing": {
-      "stop": "beyond the pullback's swing extreme and at least 6 x atr14",
-      "style": "volatility-managed swings, holds of hours to two days",
-      "target": "at least 2 x the stop; half banked at 1.5R, the rest trailed"
+      "stop": "4 x atr14 (4-hour candles), enforced by risk.minStopDistanceAtr",
+      "style": "pullback swings on 4-hour candles, holds of days to weeks",
+      "target": "3 x the stop distance; stop and target stay where they are"
     },
     "spec": "coinrithm.agent.v1",
     "sync": {
@@ -130,6 +146,10 @@
     "trigger": {
       "cadence": "1h",
       "timezone": "UTC"
+    },
+    "triggerPolicy": {
+      "oncePerCandle": true,
+      "pmEvalCooldownMinutes": 60
     },
     "venues": [
       "futures",
@@ -152,13 +172,16 @@
     "capitalSizing": {
       "cashReservePct": 20,
       "futuresRiskPct": 0.75,
-      "minRewardRisk": 2,
+      "minRewardRisk": 3,
       "perTicketCapitalPct": 12,
       "pmMaxLossPct": 1,
       "totalCapitalPct": 50,
       "version": "equity_fraction_v1"
     },
-    "description": "Volatility-managed swing CoinRithm paper-futures agent. He trades pullbacks to EMA50 in the direction of the day, sets stops from volatility, banks half at 1.5R and trails the rest for up to two days.",
+    "data": {
+      "indicatorRange": "3M"
+    },
+    "description": "Volatility-managed swing CoinRithm paper-futures agent. He trades pullbacks to the slow average on 4-hour candles in the direction of the week, sets stops from volatility and holds until stop or target.",
     "killSwitch": {
       "maxConsecutiveModelFailures": 15,
       "maxConsecutiveRejects": 0,
@@ -186,8 +209,9 @@
     },
     "risk": {
       "blocklist": [],
-      "maxConcurrentPositions": 4,
+      "maxConcurrentPositions": 5,
       "maxLeverage": 3,
+      "minStopDistanceAtr": 4,
       "perTradeMarginMusd": 6000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
@@ -197,8 +221,17 @@
         "BTC",
         "ETH",
         "SOL",
-        "LINK"
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA",
+        "LINK",
+        "AVAX",
+        "SUI"
       ]
+    },
+    "signals": {
+      "pullbackAtr": 1
     },
     "spec": "coinrithm.agent.v1",
     "sync": {
@@ -213,7 +246,8 @@
       "debounceMinutes": 0,
       "maxLlmCallsPerHour": 0,
       "mode": "event_driven",
-      "pmEvalCooldownMinutes": 10,
+      "oncePerCandle": true,
+      "pmEvalCooldownMinutes": 60,
       "skipLlmWhenNoTrigger": true
     },
     "venues": [

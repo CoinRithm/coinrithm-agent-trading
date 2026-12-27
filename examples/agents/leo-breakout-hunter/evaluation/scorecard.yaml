@@ -18,7 +18,7 @@ benchmark: equal_weight_buy_and_hold_watchlist
 targets:
   realized_pnl_musd: { warn: 0, target: 1, fail: -2500 } # net-positive after fakeouts
   expectancy_musd: { warn: 0, target: 1, fail: -1 }
-  reward_to_risk: { warn: 2.0, target: 2.5, fail: 2.0 } # the runner floor is 2.0 (capitalSizing.minRewardRisk)
+  reward_to_risk: { warn: 2.5, target: 3.0, fail: 2.0 } # the runner floor is 3.0 (capitalSizing.minRewardRisk)
   profit_factor: { warn: 1.2, target: 1.5, fail: 1.0 }
   deflated_sharpe: { warn: 0.5, target: 0.9, fail: 0.0 }
   max_drawdown_musd: { warn: 5000, target: 2500, fail: 10000 } # 5% / 10% / 20% of the 50,000 book
@@ -35,10 +35,10 @@ custom:
     label: Trades per active day
     direction: range
     formula: opened_positions / active_days
-    target: { min: 1, max: 6 }
-    note: Zero for days on end means the filters never fire; far above 6 means he is chasing.
+    target: { min: 1, max: 3 }
+    note: Hourly breaks come 10 to 25 times a month; several a day means he is back to noise.
   - id: follow_through_rate
-    label: Breaks reaching +1R before the thesis exit
+    label: Breaks reaching +1R before the stop
     direction: higher_is_better
     formula: entries_reaching_plus_1r / entries
     target: 0.4

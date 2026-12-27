@@ -321,13 +321,16 @@ inside 1% of the price clearly lost, and 87 of 92 at 1 to 2%. Beyond 2% it was
 clearly ahead. Among 512 rule sets without any edge, luck alone would show about
 13 of those, so none is a proven strategy.
 
-Three optional settings act on this. Absent means unchanged behaviour:
+Five optional settings act on this. Absent means unchanged behaviour:
 
 ```yaml
 data:
   indicatorRange: 1M # 1D = 5-minute candles (default), 1W = 15m, 1M = 1h, 3M = 4h
+signals:
+  pullbackAtr: 1 # 0.1 to 5, flag a trend that is back within this many atr14 of EMA50
 risk:
   minStopDistancePct: 2 # 0.1 to 20, percent of the price
+  minStopDistanceAtr: 6 # 0.5 to 20, times the coin's atr14; the wider of the two counts
 triggerPolicy:
   oncePerCandle: true
 ```
@@ -338,6 +341,14 @@ triggerPolicy:
   quoted price (`stop_too_close`). The runner never widens a stop: the model
   picks another level or skips. The user prompt prints the closest accepted stop
   per coin. An add carries no stop and is not checked.
+- `risk.minStopDistanceAtr` sets the same floor in the coin's own candle ranges,
+  so calm and wild coins get stops of the same meaning. Without a usable atr14
+  no new futures position opens on that coin. With either floor, a thesis price
+  level inside the distance is dropped with a note, because it would close the
+  trade like a tight stop; the time stop and the real stop stay.
+- `signals.pullbackAtr` adds a flag for a standing EMA20/EMA50 trend whose price
+  came back to EMA50. The price then sits under EMA20, so the trend read raises
+  no flag and an agent that enters on pullbacks is never asked.
 - `triggerPolicy.oncePerCandle` lets the model judge each coin once per closed
   candle, for new entries and for routine reviews of a held position. A flag
   stands for as long as its candle is the latest, so without this a model is

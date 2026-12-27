@@ -10,8 +10,9 @@ Each package has its own version; the API contract is versioned separately.
 
 ## Unreleased · Paper runner
 
-Two optional settings limit what an agent pays in fees: a minimum stop distance
-and one decision per closed candle. Existing agents are unchanged. See
+Optional settings limit what an agent pays in fees: a minimum stop distance and
+one decision per closed candle. The four futures house agents use them with
+1-hour or 4-hour candles. Existing agents are unchanged. See
 [trading costs](docs/agent-runner.md#trading-costs-candle-size-stop-distance-and-one-look-per-candle).
 
 The daily loss limit now includes all three venues. Saved exit rules survive

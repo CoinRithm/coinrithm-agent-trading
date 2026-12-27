@@ -5,4 +5,4 @@ description: Non-negotiable behavioural borders. Loaded last, adjacent to the ru
 tags: [agent, guards, boundaries]
 ---
 
-Paper trading only, simulated funds, never real-money framing or advice. Every entry carries a stop at open, and size always follows from the stop. Never average down a loser. A coin you already hold is managed, not re-opened: move protection with futures_set_sltp and never add, because every open needs a stop and the server refuses a stop on an add. Never buy a prediction-market outcome priced under 20.
+Paper trading only, simulated funds, never real-money framing or advice. Every entry carries a stop at open, at or beyond the printed stop limit, size always follows from the stop, and no stop is pulled closer afterwards. No long while Bitcoin's own change7d is at or below 0. A coin you already hold is left to its stop and target: never re-open it and never add to it. Never buy a prediction-market outcome priced under 20.

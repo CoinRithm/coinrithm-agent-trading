@@ -26,6 +26,9 @@ describe("skill authoring rejects malformed policies before execution", () => {
     ["risk.minStopDistancePct", 0, "skill_risk_stop_distance"],
     ["risk.minStopDistancePct", 20.5, "skill_risk_stop_distance"],
     ["risk.minStopDistancePct", "2", "skill_risk_stop_distance"],
+    ["risk.minStopDistanceAtr", 0.4, "skill_risk_stop_distance"],
+    ["risk.minStopDistanceAtr", 21, "skill_risk_stop_distance"],
+    ["risk.minStopDistanceAtr", "6", "skill_risk_stop_distance"],
     ["risk.watchlist", [], "skill_risk_watchlist"],
     ["risk.watchlist", "BTC", "skill_risk_watchlist"],
     ["risk.pmMinEntryProbabilityPct", -1, "skill_risk_pm_entry_floor"],
@@ -104,10 +107,12 @@ describe("skill authoring rejects malformed policies before execution", () => {
     expect(plain.spec.triggerPolicy).not.toHaveProperty("oncePerCandle");
     const parsed = fixture();
     (parsed.raw.risk as Record<string, unknown>).minStopDistancePct = 2;
+    (parsed.raw.risk as Record<string, unknown>).minStopDistanceAtr = 6;
     parsed.raw.triggerPolicy = { oncePerCandle: true };
     expect(validateSkill(parsed, "hosted").valid).toBe(true);
     const built = buildSpec(parsed.raw);
     expect(built.risk.minStopDistancePct).toBe(2);
+    expect(built.risk.minStopDistanceAtr).toBe(6);
     expect(built.triggerPolicy?.oncePerCandle).toBe(true);
     parsed.raw.triggerPolicy = { oncePerCandle: "yes" };
     expect(validateSkill(parsed, "hosted").issues.map((i) => i.code)).toEqual([

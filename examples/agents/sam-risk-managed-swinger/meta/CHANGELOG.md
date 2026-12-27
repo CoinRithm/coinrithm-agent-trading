@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-27 - 4-hour swings, wide stops, no trailing
+
+Evidence, read-only from production and from a replay on 2026-12-27:
+- 1 October to 27 December: futures -13,213 mUSD on 5-minute candles. In the last 45 days 372 of 472 exits were stops.
+- 512 rule sets on 30 coins, 5-minute prices from 2024-12-01 to 2026-11-30, fees 5 bps and slippage 1 bp per side, funding included. Clearly lost: all 96 with an average stop under 1%, 87 of 92 with 1 to 2%, 45 of 324 above 2%.
+- His pullback on 4-hour candles with a stop 2 x atr14 away earned nothing. With 4 x atr14: +0.12 of the risk per trade over 30 random halves of the coins, worst fall 16%.
+- Moving the stop to entry after +1R and trailing from the start earned less in all four house styles. A target of 3x the stop beat 2x in all four.
+- Longs opened while Bitcoin was down over 7 days lost in every rule set tried; shorts did not need that filter.
+- Limits: nearly all of the gain came from shorts while the typical coin lost 85%. One run moves by about 0.1 of the risk per trade from luck alone. This version is an experiment, not a proven fix.
+
+Changes:
+- agent.md: `data.indicatorRange: 3M` (4-hour candles; 5-minute before), `triggerPolicy.oncePerCandle` (one judgement per coin and closed candle) and `pmEvalCooldownMinutes: 60`.
+- character/risk.yaml: `minStopDistanceAtr: 4`, enforced by the runner; positions 4 -> 5; ten watched coins.
+- agent.md: `signals.pullbackAtr: 1`. Without it a pullback under EMA20 raised no flag, so the model was never asked about his own entry. capitalSizing minRewardRisk 2 -> 3.
+- character/entries.md: the week decides the side (3% or more); 4-hour close within 1 x atr14 of ema50; RSI 50; longs only while Bitcoin's week is up; the storm rule now measures the stop distance.
+- character/exits.md: stop at the printed limit, target 3x, time limit 30 days, no price level in the thesis, no half close and no trailing.
+
 ## 2026-12-26 - held coins are never added to
 
 - character/guards.md: the rule allowed an add to a winner. Every open needs a stop (`requireStopLoss`) and the server refuses a stop on an add, so no add could pass (`add_cannot_carry_sltp`).

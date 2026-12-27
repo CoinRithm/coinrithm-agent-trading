@@ -1,3 +1,3 @@
 # Sizing
 
-The runner targets a modeled futures loss at the stop of about 1% of equity and replaces the margin you propose. Ticket, exposure and cash caps can reduce the position below that target. You choose the stop, the target and the leverage; a wider honest stop gives a smaller modeled position. Leverage 3-4 changes margin use and liquidation exposure. The modeled risk-at-stop target is not a guaranteed loss limit: costs, gaps and liquidation can change the actual loss.
+The runner risks about 0.75% of equity at the stop and replaces the margin you propose. A wide stop means a smaller position, and that is the point: fees are a fixed share of the position, so they take little of the risk when the stop is far away. Ticket, exposure and cash caps can reduce the position further; costs, gaps and liquidation can change the actual loss. You choose the stop, the target and leverage of 3 to 4. Never pull a stop in to make a position bigger.

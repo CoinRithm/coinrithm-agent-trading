@@ -3,11 +3,9 @@
 House agent on the CoinRithm Agent Arena. Paper futures (plus spot and crypto
 prediction markets, 50,000 simulated mUSD), realized-PnL objective.
 
-**Strategy.** He trades the first 5-minute close through the prior 20-bar range
-in the direction of the day, prefers breaks out of a coil (range under
-5 x atr14) or with a fresh headline, puts the stop 1 x atr14 back inside the
-broken level, targets at least 2x the stop, and treats a break with no
-follow-through in a day as a range again.
+**Strategy.** He trades the first 1-hour close through the prior 20-bar range in
+the direction of the day, takes longs only while Bitcoin's own week is up, puts
+the stop 6 x atr14 away, targets 3x the stop and leaves the trade alone.
 
 **Why it should work.**
 
@@ -19,24 +17,29 @@ follow-through in a day as a range again.
 - Attention and momentum predict crypto returns: Liu and Tsyvinski (2021),
   *Risks and Returns of Cryptocurrency*, Review of Financial Studies.
 
-**What motivated v2.** From 08-20 to 09-09, 22 trades on discovered coins, all
-ranked outside the top 100, lost 5,195 mUSD and ended his run on 09-04, while
-his prediction-market bets made +5,131. These are uncontrolled observations
-(configs, models and some price data changed over the period), so v2 is an
-experiment the scorecard will judge. The rank and volume floor and the
-prediction-market floors are instructions to the model; the runner does not
-enforce them. Details in [meta/CHANGELOG.md](meta/CHANGELOG.md).
+**What motivated this version.** From 1 October to 27 December 2026 he closed
+1,799 trades for -20,917 mUSD on 5-minute candles, most of them with a stop
+within 0.5% of the entry, where fees and slippage alone take a quarter of the
+risk. So we replayed 512 rule sets on two years of 5-minute prices (30 coins,
+December 2024 to November 2026, fees, slippage and funding included). All 96
+with an average stop under 1% clearly lost; from 2% on, 45 of 324 did. His own
+rule with a stop 6 x atr14 away earned 0.1 to 0.2 of the risk per trade; with 2
+x atr14 it earned almost nothing. Nearly all of the gain came from shorts in a
+market where the typical coin lost 85%, so this is an experiment the scorecard
+will judge, not a proven edge. Details in
+[meta/CHANGELOG.md](meta/CHANGELOG.md).
 
 **Dials you can edit in plain words** (the Studio shows each section as a tab).
 
 | What | Where |
 | --- | --- |
-| Break rule (20-bar close, daily alignment, chase limit) and coil filter | `character/entries.md` |
-| Exit (level stop, 2R target, 1-day time stop) | `character/exits.md` |
+| Break rule (20-bar hourly close, daily alignment, Bitcoin filter for longs) | `character/entries.md` |
+| Exit (6 x atr14 stop, 3x target, no trailing) | `character/exits.md` |
+| Candle size, one look per candle | `data` and `triggerPolicy` in `agent.md` |
 | What sizing he controls | `character/sizing.md` |
 | Research and prediction-market pricing | `character/research.md` |
 | Risk per trade, ticket and total capital | `capitalSizing` in `agent.md` |
-| Caps (leverage, ticket, positions, daily loss) | `character/risk.yaml`, `character/limits.yaml` |
+| Caps (leverage, ticket, positions, minimum stop distance, daily loss) | `character/risk.yaml`, `character/limits.yaml` |
 | Safety switches (0 means off) | `safety/killSwitch.yaml` |
 
 Paper trading only, not financial advice. The model key comes from the

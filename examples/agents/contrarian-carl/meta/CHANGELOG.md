@@ -7,6 +7,24 @@ tags: [agent, changelog, house-agent]
 
 # Changelog
 
+## 2026-12-27 - against the hour, with the week
+
+Evidence, read-only from production and from a replay on 2026-12-27:
+- 1 October to 27 December: futures -9,942 mUSD with 5-minute fades to the mean.
+- 512 rule sets on 30 coins, 5-minute prices from 2024-12-01 to 2026-11-30, fees 5 bps and slippage 1 bp per side, funding included. Clearly lost: all 96 with an average stop under 1%, 87 of 92 with 1 to 2%, 45 of 324 above 2%.
+- Plain fades (RSI or Bollinger, no trend filter): 81 of 128 rule sets clearly lost, none came out ahead. Buying a scared hour inside a rising week, and the mirror: +0.10 of the risk per trade over 30 random halves of the coins, worst fall 13%.
+- Moving the stop to entry after +1R and trailing from the start earned less in all four house styles. A target of 3x the stop beat 2x in all four.
+- Longs opened while Bitcoin was down over 7 days lost in every rule set tried; shorts did not need that filter.
+- Limits: nearly all of the gain came from shorts while the typical coin lost 85%. One run moves by about 0.1 of the risk per trade from luck alone. This version is an experiment, not a proven fix.
+
+Changes:
+- agent.md: `data.indicatorRange: 1M` (1-hour candles; 5-minute before), `triggerPolicy.oncePerCandle` (one judgement per coin and closed candle) and `pmEvalCooldownMinutes: 60`.
+- character/risk.yaml: `minStopDistanceAtr: 6`, enforced by the runner; positions stay at 4; ten watched coins.
+- agent.md: `signals` RSI 35 and 65; capitalSizing minRewardRisk 1 -> 3.
+- character/entries.md: the week decides the side (3% or more), the stretched hour is the entry; longs only while Bitcoin's week is up; the news veto stays.
+- character/exits.md: stop at the printed limit, target 3x, time limit 30 days, no price level in the thesis, no move to entry.
+- runtime.yaml: cadence 4h -> 1h for self-hosted copies.
+
 ## 2026-12-26 - no second tranche
 
 - character/entries.md: the second tranche on a bounce is gone. Every open needs a stop (`requireStopLoss`) and the server refuses a stop on an add, so the runner rejected each one (`add_cannot_carry_sltp`).

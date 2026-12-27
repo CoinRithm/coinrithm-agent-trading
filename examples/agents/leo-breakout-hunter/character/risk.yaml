@@ -1,8 +1,9 @@
 # Enforced on every entry. These must stay positive: 0 here blocks trading.
 maxLeverage: 4 # leverage changes margin use, not risk; the stop sets the risk
 perTradeMarginMusd: 30000 # absolute ceiling; base entries stay at perTicketCapitalPct 10% of equity, high-conviction entries up to 50%
-maxConcurrentPositions: 3 # open futures positions
+maxConcurrentPositions: 6 # open futures positions
 requireStopLoss: true
+minStopDistanceAtr: 6 # a stop closer than 6 x atr14 (1-hour candles) is rejected
 pmMinEntryProbabilityPct: 20 # chosen-outcome entry price in points, before fees
 # Prediction-market discipline, enforced by the runner (2026-10-07). Measured
 # on 3,428 settled agent bets (temp/agentic-bench-20261007/FINDINGS-PM-DIALS.md):
@@ -14,5 +15,10 @@ watchlist:
   - BTC
   - ETH
   - SOL
-  - AVAX
+  - XRP
+  - BNB
+  - DOGE
+  - ADA
   - LINK
+  - AVAX
+  - SUI

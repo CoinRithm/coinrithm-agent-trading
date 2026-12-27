@@ -2,6 +2,6 @@
 # file and never shows it to the model. Enforced sizing is `capitalSizing` in
 # agent.md: every futures entry risks futuresRiskPct of current equity at its
 # stop, so a wider stop means a smaller position automatically.
-style: mean reversion, holds of minutes to four hours
-stop: 1 x atr14 beyond the 20-bar extreme
-target: the mean (bollinger.mid or ema20, whichever is nearer)
+style: a stretched hour against a clear week, holds of days
+stop: 6 x atr14 (1-hour candles), enforced by risk.minStopDistanceAtr
+target: 3 x the stop distance; stop and target stay where they are

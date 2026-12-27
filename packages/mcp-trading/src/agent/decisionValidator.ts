@@ -18,6 +18,7 @@ import {
 } from "./types.js";
 import { checkEntryPredicates } from "./entryPredicates.js";
 import { baseSymbol } from "./setups.js";
+import { STOP_FLOOR_SLACK, stopFloorOf } from "./stopFloor.js";
 import { universeEntryBlock } from "./universe.js";
 
 export interface DecisionContext {
@@ -228,26 +229,22 @@ export function isRiskIncreasingAction(action: ProposedAction): boolean {
   );
 }
 
-/** The price moves between the observation and the quote; allow that much. */
-const STOP_FLOOR_SLACK = 0.95;
-
-/** risk.minStopDistancePct: why this stop is too close, or undefined. */
+/** The agent's minimum stop distance: why this stop is too close, or undefined. */
 function stopTooClose(
   action: Extract<ProposedAction, { type: "futures_open" }>,
   spec: AgentSpec,
   quoted: number | undefined,
   entry: WatchEntry,
 ): string | undefined {
-  const floor = spec.risk.minStopDistancePct;
   const stop = action.stopLossPrice;
   const price = quoted ?? entry.priceUsd;
-  if (floor === undefined || stop == null) return undefined;
-  if (!Number.isFinite(floor) || floor <= 0)
-    return `risk.minStopDistancePct ${JSON.stringify(floor)} is not a positive number`;
-  if (typeof price !== "number" || !(price > 0)) return undefined;
+  if (stop == null) return undefined;
+  const floor = stopFloorOf(spec.risk, entry, price);
+  if (floor === undefined || price === undefined) return undefined;
+  if ("problem" in floor) return floor.problem;
   const distance = (Math.abs(price - stop) / price) * 100;
-  if (distance >= floor * STOP_FLOOR_SLACK) return undefined;
-  return `stop ${stop} is only ${distance.toFixed(2)}% from the price ${price}; risk.minStopDistancePct is ${floor}. Costs would take too much of what the trade risks: use a level further away with a smaller position, or skip`;
+  if (distance >= floor.pct * STOP_FLOOR_SLACK) return undefined;
+  return `stop ${stop} is only ${distance.toFixed(2)}% from the price ${price}; at least ${floor.pct.toFixed(2)}% is needed (${floor.by}). Costs would take too much of what the trade risks: use a level further away with a smaller position, or skip`;
 }
 
 export function validateAction(

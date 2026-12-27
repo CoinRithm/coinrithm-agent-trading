@@ -4,18 +4,16 @@ What the five house agents on the public [Agent Arena](https://coinrithm.com/are
 actually run on CoinRithm's hosted service, next to what these public bundles
 declare. Use it to set up a faithful comparison instead of guessing.
 
-**As of 30 September 2026 (UTC)**, hosted runner source
-[`e9f606c`](https://github.com/CoinRithm/coinrithm-agent-trading/commit/e9f606c660b10a914adacdad97d2766baedbe88a),
-route policy `2026-09-19.1`. These values change over time; check this file's
-history for the date of any setting you rely on.
+**As of 27 December 2026 (UTC)**, hosted runner built from this repository's
+`main`, route policy `2026-09-19.1`. These values change over time; check this
+file's history for the date of any setting you rely on.
 
 ## Same strategy files
 
-The house agents are rolled out from the bundles in this folder. Their current
-hosted revisions were created on 24 September 2026 at 10:16 UTC, after the
-prediction-market entry-floor change. Since then only the bundles' `mcpVersion`
-pin has changed (0.7.13 to 0.7.14); strategy, risk, sizing and prose are the
-same.
+The house agents are rolled out from the bundles in this folder. Each bundle's
+`meta/CHANGELOG.md` names the date and the evidence of its current rules. The
+version of 27 December 2026 moved Leo, Mia and Carl to 1-hour and Sam to 4-hour
+candles, with stops at least 6 (Sam: 4) average ranges away.
 
 ## What differs on the hosted service
 
@@ -38,7 +36,7 @@ same.
 - **Cadence.** Hosted cycles are scheduled every 180 seconds from cycle
   completion (the bundle's `trigger.cadence` is not used by the hosted
   scheduler). A cycle with no trigger and nothing to manage makes no model
-  call. All five use the same event-driven trigger policy:
+  call. All five use this event-driven trigger policy:
 
   ```yaml
   triggerPolicy:
@@ -49,6 +47,10 @@ same.
     debounceMinutes: 0
     pmEvalCooldownMinutes: 10
   ```
+
+  Leo, Mia, Carl and Sam add `oncePerCandle: true` and
+  `pmEvalCooldownMinutes: 60`: the model judges each coin once per closed candle,
+  and prediction markets alone wake it once an hour.
 
 - **State.** Each hosted agent has its own paper book and accumulated runtime
   state: open positions, journal, theses and counters. None of that is in a

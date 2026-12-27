@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { scanSetups, type SetupNoteOptions } from "./setups.js";
+import { DEFAULT_SIGNAL_THRESHOLDS } from "./signals.js";
 import { WatchEntry } from "./types.js";
 import { IndicatorSet } from "./indicators.js";
 
@@ -32,6 +33,92 @@ function entry(
     indicators: ind(i),
   };
 }
+
+describe("signals.pullbackAtr (opt-in pullback flag)", () => {
+  const t = { ...DEFAULT_SIGNAL_THRESHOLDS, pullbackAtr: 1 };
+  // Trend stack up, price under EMA20 and half an ATR above EMA50.
+  const back = entry("BTC", -0.4, {
+    asOfClose: 101,
+    ema20: 103,
+    ema50: 100,
+    aboveEma20: false,
+    ema20AboveEma50: true,
+    rsi14: 44,
+  });
+
+  it("flags a trend that came back to EMA50, in the trend's direction", () => {
+    expect(scanSetups([back])).toEqual([]);
+    const out = scanSetups([back], [], t);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      symbol: "BTC",
+      kind: "uptrend",
+      bias: "long",
+      strength: 0.6,
+    });
+    expect(out[0]!.note).toContain(
+      "EMA20 above EMA50, price back within 1 x ATR of EMA50 (pullback)",
+    );
+    const mirror = { ...back.indicators!, ema20: 97, ema20AboveEma50: false };
+    expect(
+      scanSetups(
+        [{ ...back, indicators: { ...mirror, asOfClose: 99 } }],
+        [],
+        t,
+      ),
+    ).toMatchObject([{ kind: "downtrend", bias: "short" }]);
+  });
+
+  it("stays silent further away, and never doubles the trend flag", () => {
+    const at = (asOfClose: number, more: Partial<IndicatorSet> = {}) =>
+      scanSetups(
+        [
+          {
+            ...back,
+            change24h: 3,
+            indicators: { ...back.indicators!, asOfClose, ...more },
+          },
+        ],
+        [],
+        t,
+      );
+    expect(at(101, { aboveEma20: true }).map((s) => s.kind)).toEqual([
+      "uptrend",
+    ]);
+    expect(
+      scanSetups(
+        [{ ...back, indicators: { ...back.indicators!, asOfClose: 102.1 } }],
+        [],
+        t,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("the note on a held coin", () => {
+  const up = entry("ETH", 3, { aboveEma20: true, ema20AboveEma50: true });
+  const held = (unrealizedPnlMusd: number, opts?: SetupNoteOptions) =>
+    scanSetups(
+      [up],
+      [{ symbol: "ETH", side: "long", unrealizedPnlMusd } as never],
+      undefined,
+      opts,
+    )[0]!.note;
+
+  it("points at the strategy's own exit rules instead of a trailing stop", () => {
+    expect(held(40)).toContain(
+      "[HELD long, +40mUSD WINNER: apply your exit rules; you cannot add to it, do NOT re-open]",
+    );
+    expect(held(-40)).toContain(
+      "[HELD long, -40mUSD loser: apply your exit rules; do NOT average down or re-open]",
+    );
+  });
+
+  it("keeps the old words for agents on the first prompt", () => {
+    expect(held(40, { promptV1: true })).toContain("else trail the stop");
+    expect(held(-40, { promptV1: true })).toContain("loser — trail or cut;");
+  });
+});
 
 describe("scanSetups", () => {
   it("flags a clean downtrend (mid RSI) as a single short", () => {

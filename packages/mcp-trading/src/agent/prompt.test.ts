@@ -148,10 +148,10 @@ describe("futures entry rules stated with the agent's own numbers", () => {
       else expect(seen[entry.name]).toBeNull();
     }
     expect(seen).toMatchObject({
-      "contrarian-carl": 1,
-      "leo-breakout-hunter": 2,
-      "mia-trend-rider": 2,
-      "sam-risk-managed-swinger": 2,
+      "contrarian-carl": 3,
+      "leo-breakout-hunter": 3,
+      "mia-trend-rider": 3,
+      "sam-risk-managed-swinger": 3,
     });
   });
 });

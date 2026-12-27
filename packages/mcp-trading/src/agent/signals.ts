@@ -8,6 +8,8 @@
 //     strongMovePct: 3       # |24h %| that counts as a strong push
 //     leanMovePct: 1         # smaller move that still confirms a trend stack
 //     minStrength: 0.6       # flags under this are not raised at all
+//     pullbackAtr: 1         # also flag a trend that is back within this many
+//                            # atr14 of EMA50; absent = pullbacks are not flagged
 //   data:
 //     indicatorRange: 1W     # 1D = 5m bars, 1W = 15m, 1M = 1h, 3M = 4h
 //
@@ -23,6 +25,8 @@ export interface SignalThresholds {
   strongMovePct: number;
   leanMovePct: number;
   minStrength: number;
+  /** Opt-in, no default: without it a pullback under EMA20 raises no flag. */
+  pullbackAtr?: number;
 }
 
 export const DEFAULT_SIGNAL_THRESHOLDS: SignalThresholds = {
@@ -63,6 +67,7 @@ export function barLabel(range: IndicatorRange): string {
 }
 
 const BOUNDS: Record<keyof SignalThresholds, [number, number]> = {
+  pullbackAtr: [0.1, 5],
   rsiOversold: [5, 50],
   rsiOverbought: [50, 95],
   strongMovePct: [0.1, 50],

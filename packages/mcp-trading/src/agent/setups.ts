@@ -162,6 +162,29 @@ function classify(
     });
   }
 
+  // Opt-in (signals.pullbackAtr): a standing trend that came back to its slow
+  // average. The price then sits under EMA20, so the trend read above stays
+  // silent and a strategy that enters on pullbacks would never be asked.
+  if (
+    t.pullbackAtr !== undefined &&
+    ind.ema20AboveEma50 != null &&
+    ind.ema50 != null &&
+    ind.asOfClose != null &&
+    ind.atr14 != null &&
+    ind.atr14 > 0 &&
+    Math.abs(ind.asOfClose - ind.ema50) <= t.pullbackAtr * ind.atr14
+  ) {
+    const kind = ind.ema20AboveEma50 ? "uptrend" : "downtrend";
+    if (!out.some((s) => s.kind === kind))
+      out.push({
+        symbol: w.symbol,
+        kind,
+        bias: ind.ema20AboveEma50 ? "long" : "short",
+        strength: 0.6,
+        note: `${note} · EMA20 ${ind.ema20AboveEma50 ? "above" : "below"} EMA50, price back within ${t.pullbackAtr} x ATR of EMA50 (pullback)`,
+      });
+  }
+
   // Position awareness: if we already hold this symbol, tag every signal with the
   // side held AND the position's win/loss state right in the note — so the model
   // ADDS to a winner (only with free margin), trails, or cuts a loser, instead of
@@ -182,11 +205,13 @@ function classify(
         ? ` [HELD ${held} — manage, do NOT re-open]`
         : u >= 0
           ? ` [HELD ${held}, +${Math.round(u)}mUSD WINNER${
-              opts.promptV1 || opts.canAdd
+              opts.promptV1
                 ? " — ADD only if you have free margin (scale into strength), else trail the stop; never re-open the same size]"
-                : ": trail the stop; you cannot add to it, do NOT re-open]"
+                : opts.canAdd
+                  ? " — ADD only if you have free margin (scale into strength), else apply your exit rules; never re-open the same size]"
+                  : ": apply your exit rules; you cannot add to it, do NOT re-open]"
             }`
-          : ` [HELD ${held}, ${Math.round(u)}mUSD loser — trail or cut; do NOT average down or re-open]`;
+          : ` [HELD ${held}, ${Math.round(u)}mUSD loser${opts.promptV1 ? " — trail or cut" : ": apply your exit rules"}; do NOT average down or re-open]`;
     for (const s of out) {
       s.held = held;
       s.note = s.note + tag;
