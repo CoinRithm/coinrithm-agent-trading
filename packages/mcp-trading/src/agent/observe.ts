@@ -6,7 +6,6 @@ import {
   INDICATOR_RANGES,
   indicatorRangeOf,
   signalThresholdsOf,
-  type IndicatorRange,
 } from "./signals.js";
 import {
   filterUniverseRows,
@@ -55,7 +54,11 @@ import {
 } from "./types.js";
 import { asObj, asArr, asNum, asStr } from "./extract.js";
 import { computeIndicators, Candle, IndicatorSet } from "./indicators.js";
-import { referenceNeedsCandles, referenceSymbols } from "./entryPredicates.js";
+import {
+  referenceNeedsCandles,
+  referenceSymbols,
+  rulesReadBreaks,
+} from "./entryPredicates.js";
 import { scanSetups } from "./setups.js";
 import {
   freshnessOf,
@@ -648,6 +651,15 @@ function candleIntervals(
   };
 }
 
+const isUnbroken = (
+  times: Array<number | undefined>,
+  bars: number,
+  intervalSeconds: number,
+): boolean => {
+  const last = candleIntervals(times.slice(-bars), intervalSeconds);
+  return last.barCount === bars && last.intervalStatus === "regular";
+};
+
 // Fetch candles for one coin and reduce them to a compact indicator bundle plus
 // the 24h volume. Tolerant by design: any failure (HTTP error, malformed/sparse
 // candles) yields null indicators so the cycle proceeds with price-only context
@@ -655,9 +667,10 @@ function candleIntervals(
 async function fetchCandleContext(
   client: CoinRithmClient,
   coinId: string,
-  range: IndicatorRange,
+  spec: AgentSpec,
   trace?: AgentTrace,
 ): Promise<CandleContext> {
+  const range = indicatorRangeOf(spec);
   const intervalSeconds = INDICATOR_RANGES[range];
   // The try honors the documented tolerance for SYNCHRONOUS throws too (an
   // unexpected client error must degrade to price-only context, never kill
@@ -705,6 +718,10 @@ async function fetchCandleContext(
       ...(latestTime === undefined
         ? {}
         : { asOf: new Date(latestTime * 1000).toISOString() }),
+      // Only for a rule that reads it: other agents' prompts stay as they are.
+      ...(rulesReadBreaks(spec.risk.entryPredicates)
+        ? { breakoutWindowComplete: isUnbroken(times, 21, intervalSeconds) }
+        : {}),
       recent15: {
         barCount: recent.barCount,
         intervalStatus: recent.intervalStatus,
@@ -1104,10 +1121,10 @@ async function enrichFromCandles(
   client: CoinRithmClient,
   entry: WatchEntry,
   coinId: string,
-  range: IndicatorRange,
+  spec: AgentSpec,
   trace?: AgentTrace,
 ): Promise<void> {
-  const cc = await fetchCandleContext(client, coinId, range, trace);
+  const cc = await fetchCandleContext(client, coinId, spec, trace);
   if (cc.indicators) entry.indicators = cc.indicators;
   if (cc.indicatorContext) entry.indicatorContext = cc.indicatorContext;
   if (cc.volume24hUsd != null) {
@@ -1542,13 +1559,7 @@ async function observeAll(
     // model reasons over structure (trend/momentum/volatility/breakout) instead
     // of price + %change alone. Backed by the candles endpoint's shared cache.
     if (wantIndicators)
-      await enrichFromCandles(
-        client,
-        entry,
-        coinId,
-        indicatorRangeOf(spec),
-        trace,
-      );
+      await enrichFromCandles(client, entry, coinId, spec, trace);
     watch.push(entry);
   }
 
@@ -1671,13 +1682,7 @@ async function observeAll(
       if (!macro) macro = macroOf(m);
       if (!stablecoinSupply) stablecoinSupply = stablecoinSupplyOf(m);
       if (wantIndicators)
-        await enrichFromCandles(
-          client,
-          entry,
-          coinId,
-          indicatorRangeOf(spec),
-          trace,
-        );
+        await enrichFromCandles(client, entry, coinId, spec, trace);
       watch.push(entry);
     }
     const context = rows
@@ -1748,12 +1753,7 @@ async function observeAll(
     const m = asObj((await client.market(String(coinId), trace)).data);
     const price = asObj(m.price);
     const candles = referenceNeedsCandles(spec.risk.entryPredicates, symbol)
-      ? await fetchCandleContext(
-          client,
-          String(coinId),
-          indicatorRangeOf(spec),
-          trace,
-        )
+      ? await fetchCandleContext(client, String(coinId), spec, trace)
       : undefined;
     references.push({
       symbol,

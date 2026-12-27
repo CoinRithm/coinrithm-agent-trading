@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { entryCandidates } from "./entryCandidates.js";
+import { entryCandidateLines } from "./prompt.js";
 import { repairFuturesTakeProfit } from "./runner.js";
 import { parseSkill } from "./skill.js";
 import { renderFolderOfOne } from "./templates.js";
@@ -134,6 +135,33 @@ describe("entries that are ready to open", () => {
       { symbol: "ETH", side: "long", price: 200, note: "rsi14 45.0" },
     ]);
   });
+
+  it.each(["long", "short"] as const)(
+    "shows a %s that fits at 1x but falls below minimum margin at 4x",
+    (bias) => {
+      const small = seen([flag({ bias })]);
+      Object.assign(small.capitalBook!, {
+        conservativeEquityMusd: 250,
+        cashAvailableMusd: 250,
+      });
+      small.cashAvailableMusd = 250;
+      const { candidates, noRoom } = entryCandidates(agent(), small);
+      expect(noRoom).toEqual([]);
+      expect(candidates[0]).toMatchObject({ side: bias, suggestedLeverage: 1 });
+      expect(entryCandidateLines(candidates, true).join(" ")).toContain(
+        "Use 1x",
+      );
+      // A genuinely undersized trade still fails at 1x.
+      Object.assign(small.capitalBook!, {
+        conservativeEquityMusd: 50,
+        cashAvailableMusd: 50,
+      });
+      small.cashAvailableMusd = 50;
+      expect(entryCandidates(agent(), small).noRoom[0]?.reason).toBe(
+        "capital_ticket_below_minimum",
+      );
+    },
+  );
 
   it("says why there is no room instead of offering the trade", () => {
     const held = [

@@ -8,6 +8,7 @@ import { parseSkill } from "./skill.js";
 import { renderFolderOfOne } from "./templates.js";
 import type { EntryPredicate } from "./entryPredicates.js";
 import { newState } from "./state.js";
+import { INDICATOR_RANGES } from "./signals.js";
 import { CoinRithmClient } from "./client.js";
 import { CAPITAL_VALUATION_BASIS } from "./capitalSizing.js";
 
@@ -119,6 +120,47 @@ describe("a coin that only an entry condition measures", () => {
       }),
     ]);
   });
+
+  it.each([
+    [17, false],
+    [23, true],
+  ] as const)(
+    "checks the breakout window with a missing bar %i intervals back",
+    async (missing, expected) => {
+      const candles = async (
+        _id: string,
+        range: keyof typeof INDICATOR_RANGES,
+      ) => {
+        const dt = INDICATOR_RANGES[range];
+        const now = Math.floor(Date.now() / (dt * 1000)) * dt;
+        return okData({
+          candles: Array.from({ length: 60 }, (_, i) => ({
+            t: now - (60 - i) * dt,
+            o: 100,
+            h: 101,
+            l: 99,
+            c: 100,
+            v: 1,
+          })).filter((_, i) => 59 - i !== missing),
+        });
+      };
+      const { observation } = await look(["ETH"], { candles }, [
+        { side: "long", symbol: "BTC", metric: "brokeRecentHigh", is: true },
+      ]);
+      expect(observation.references![0].indicatorContext).toMatchObject({
+        intervalStatus: "irregular",
+        recent15: { intervalStatus: "regular" },
+        breakoutWindowComplete: expected,
+      });
+      // An agent without such a rule keeps the prompt it had.
+      const other = await look(["ETH"], { candles }, [
+        { side: "long", symbol: "BTC", metric: "aboveEma20", is: true },
+      ]);
+      expect(
+        other.observation.references![0].indicatorContext,
+      ).not.toHaveProperty("breakoutWindowComplete");
+    },
+  );
 
   it("is not read twice when the agent watches it", async () => {
     const { observation, asked } = await look(["ETH", "BTC"], {});

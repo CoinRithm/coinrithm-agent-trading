@@ -413,7 +413,9 @@ itself.
 Missing, non-finite or stale evidence rejects the entry, and the age includes
 the time spent waiting for the model. A price change needs `maxAgeSeconds`. A
 candle reading always comes from the latest closed candle, never from an older
-one; `maxAgeSeconds` is optional there and counts from the candle's close.
+one; `maxAgeSeconds` is optional there and counts from the candle's close. A
+break condition also needs all 20 candles before the last one: with one missing
+there is no evidence either way.
 Candle conditions need the `indicators` capability. Invalid policies fail
 validation and runtime checks.
 

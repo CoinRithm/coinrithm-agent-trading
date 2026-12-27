@@ -220,6 +220,13 @@ export const referenceNeedsCandles = (
       isCandleCondition(rule),
   ) === true;
 
+/** Whether a condition reads a break of the 20 candles before the last one. */
+const readsBreak = (rule: EntryPredicate): boolean =>
+  rule.metric === "brokeRecentHigh" || rule.metric === "brokeRecentLow";
+export const rulesReadBreaks = (
+  rules: readonly EntryPredicate[] | undefined,
+): boolean => rules?.some(readsBreak) === true;
+
 type Measured = Pick<
   WatchEntry,
   "change1h" | "change24h" | "change7d" | "indicators"
@@ -279,6 +286,12 @@ function isFresh(
   if (!Number.isFinite(observedAt)) return false;
   const now = Math.max(Date.now(), observedAt);
   if (isCandleCondition(rule)) {
+    // With a candle missing, the last 20 reach further back than the rule means.
+    if (
+      readsBreak(rule) &&
+      entry?.indicatorContext?.breakoutWindowComplete !== true
+    )
+      return false;
     const clock = candleClock(entry, now);
     return (
       clock !== undefined &&

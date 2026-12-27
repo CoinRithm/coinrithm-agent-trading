@@ -273,6 +273,7 @@ describe("conditions on the last closed candle", () => {
       indicatorContext: {
         range: "1M",
         nominalIntervalSeconds: HOUR,
+        breakoutWindowComplete: true,
         asOf: new Date(Date.now() - (late + HOUR) * 1000).toISOString(),
       },
       ...over,
@@ -370,6 +371,28 @@ describe("conditions on the last closed candle", () => {
       "entry_predicate_evidence",
     );
   });
+
+  it.each(["brokeRecentHigh", "brokeRecentLow"])(
+    "requires a complete breakout window for either value of %s",
+    (metric) => {
+      for (const is of [true, false]) {
+        const entry = coin(
+          "ETH",
+          { [metric]: is },
+          {
+            indicatorContext: {
+              nominalIntervalSeconds: HOUR,
+              asOf: new Date(Date.now() - (HOUR + 300) * 1000).toISOString(),
+              breakoutWindowComplete: false,
+            },
+          },
+        );
+        expect(open({ metric, is }, entry).code).toBe(
+          "entry_predicate_evidence",
+        );
+      }
+    },
+  );
 
   it("counts the latest candle until the next one is overdue, or for as long as the rule says", () => {
     const rule = { ...near, threshold: 99 };

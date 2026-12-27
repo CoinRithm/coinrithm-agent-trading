@@ -733,7 +733,7 @@ export function entryCandidateLines(
         c.takeProfitPrice === undefined
           ? ""
           : `, takeProfitPrice ${c.takeProfitPrice} or ${long ? "higher" : "lower"}`
-      }. Measured: ${c.note}`;
+      }${c.suggestedLeverage === 1 ? ". Use 1x here to meet the minimum margin" : ""}. Measured: ${c.note}`;
     }),
   ];
 }

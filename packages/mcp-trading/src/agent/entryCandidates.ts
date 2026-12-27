@@ -20,6 +20,8 @@ export interface EntryCandidate {
   /** With a minimum stop distance: the closest stop that is accepted. */
   stopLossPrice?: number;
   stopPct?: number;
+  /** 1x fits the minimum margin where the cap does not. Advice only. */
+  suggestedLeverage?: 1;
   /** With a reward:risk floor: the nearest target that is accepted. */
   takeProfitPrice?: number;
   /** What the runner measured for each condition. */
@@ -81,7 +83,11 @@ function entryPrices(
 ):
   | Pick<
       EntryCandidate,
-      "price" | "stopLossPrice" | "stopPct" | "takeProfitPrice"
+      | "price"
+      | "stopLossPrice"
+      | "stopPct"
+      | "takeProfitPrice"
+      | "suggestedLeverage"
     >
   | string {
   const price = entry?.priceUsd;
@@ -97,28 +103,37 @@ function entryPrices(
         side === "long" ? "down" : "up",
       )
     : undefined;
-  const sized = prepareCapitalAction(
-    {
-      type: "futures_open",
-      symbol: entry.symbol,
-      side,
-      // The highest leverage needs the least margin, so this is the last trade
-      // that still fits. The model chooses its own.
-      leverage: spec.risk.maxLeverage,
-      marginMusd: spec.risk.perTradeMarginMusd,
-      stopLossPrice: stopLossPrice ?? price * (1 - up * 0.05),
-    },
-    spec,
-    observation,
-    capitalBudgetOf(observation),
-  );
+  const budget = capitalBudgetOf(observation);
+  const checkAt = (leverage: number) =>
+    prepareCapitalAction(
+      {
+        type: "futures_open",
+        symbol: entry.symbol,
+        side,
+        leverage,
+        marginMusd: spec.risk.perTradeMarginMusd,
+        stopLossPrice: stopLossPrice ?? price * (1 - up * 0.05),
+      },
+      spec,
+      observation,
+      budget,
+    );
+  const atCap = checkAt(spec.risk.maxLeverage);
+  // A fixed risk budget can give less than the minimum margin at the cap.
+  // Lower leverage leaves more margin at the same stop and risk limit.
+  const retry =
+    atCap.rejection === "capital_ticket_below_minimum" &&
+    spec.risk.maxLeverage > 1;
+  const sized = retry ? checkAt(1) : atCap;
   if (sized.rejection) return sized.rejection;
+  const hint = retry ? { suggestedLeverage: 1 as const } : {};
   const ratio = usesCapitalSizing(spec)
     ? spec.capitalSizing?.minRewardRisk
     : undefined;
   if (!floor || stopLossPrice === undefined || ratio === undefined)
     return {
       price,
+      ...hint,
       ...(floor ? { stopLossPrice, stopPct: floor.pct } : {}),
     };
   // The same sum as repairFuturesTakeProfit, per mUSD of position: the target
@@ -130,6 +145,7 @@ function entryPrices(
   if (!(target > 0)) return "reward_risk_out_of_reach";
   return {
     price,
+    ...hint,
     stopLossPrice,
     stopPct: floor.pct,
     takeProfitPrice: stopLimit(price * target, side === "long" ? "up" : "down"),

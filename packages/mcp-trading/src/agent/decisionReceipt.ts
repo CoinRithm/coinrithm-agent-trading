@@ -252,6 +252,14 @@ export function buildDecisionInputRecord(
       ? {
           indicatorContext: {
             range: code(obj(r.indicatorContext).range, CANDLE_RANGES),
+            ...(typeof obj(r.indicatorContext).breakoutWindowComplete ===
+            "boolean"
+              ? {
+                  breakoutWindowComplete: bool(
+                    obj(r.indicatorContext).breakoutWindowComplete,
+                  ),
+                }
+              : {}),
             asOf: sourceTimestamp(obj(r.indicatorContext).asOf) ?? null,
             intervalStatus: code(obj(r.indicatorContext).intervalStatus, [
               "regular",
@@ -538,6 +546,7 @@ const NESTED_KEYS: Record<string, string[]> = {
     "irregularIntervalCount",
     "maxGapSeconds",
     "intervalStatus",
+    "breakoutWindowComplete",
     "recent15",
   ],
   recent15: ["barCount", "intervalStatus"],

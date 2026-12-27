@@ -433,6 +433,9 @@ export interface IndicatorContext {
   maxGapSeconds?: number;
   // Source t of the FINAL accepted bar, never market-price freshness.
   asOf?: string;
+  // The last close and the 20 candles before it, none missing. Set only for an
+  // agent whose entry conditions read a break of those 20 candles.
+  breakoutWindowComplete?: boolean;
   // Recent cadence evidence only: Wilder ATR also depends on earlier bars.
   recent15: {
     barCount: number;
