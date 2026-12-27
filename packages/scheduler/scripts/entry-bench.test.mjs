@@ -180,6 +180,52 @@ test("rejected, replayed, missing, stale, future and ambiguous evidence never fa
     assert.equal(r.all.meanBps.net, null);
   }
 });
+test("open evidence accounts for each plan once and never mixes in skips", async () => {
+  const edits = [
+    () => {},
+    (r) => (r.actions[0].replayed = true),
+    (r) => (r.watch = []),
+    (r) => Object.assign(r, { watch: [], truncated: true }),
+    (r) => r.watch.push(r.watch[0]),
+    (r) => (r.actions[0].side = "unknown"),
+    (r) => (r.actions[0].fillCoinId = "2"),
+    (r) => (r.watch[0].price = 0),
+    (r) => (r.watch[0].status = "lagging"),
+    (r) => (r.watch[0].ageSeconds = 121),
+    (r) => (r.watch[0].at = null),
+    (r) => (r.watch[0].at = iso(Date.parse(r.asOf) + 1)),
+    (r) => (r.watch[0].at = iso(Date.parse(r.asOf) - 120001)),
+  ];
+  const rows = edits.map((edit, i) => {
+    const r = cycle(i);
+    edit(r);
+    return r;
+  });
+  const skip = cycle(13, null);
+  skip.watch[0].status = "lagging";
+  const r = await evaluate([...rows, skip], tape(0), cfg);
+  assert.deepEqual(r.openEvidence, {
+    eligible: 1,
+    not_fresh_fill: 1,
+    missing_watch: 1,
+    missing_watch_truncated: 1,
+    duplicate_watch: 1,
+    invalid_side: 1,
+    unverified_fill: 1,
+    invalid_asset: 1,
+    status_not_fresh: 1,
+    invalid_age: 1,
+    missing_or_invalid_time: 1,
+    future_time: 1,
+    stale_time: 1,
+  });
+  assert.equal(r.exclusions.unverified_price_time, 6);
+  assert.equal(r.openEvidence.eligible, r.entryCoverage.eligible);
+  assert.equal(
+    Object.values(r.openEvidence).reduce((a, b) => a + b),
+    r.stats.plannedOpens,
+  );
+});
 test("only verified fresh fills reach any timing comparison", async () => {
   for (const [data, config] of [
     [fixture, cfg],

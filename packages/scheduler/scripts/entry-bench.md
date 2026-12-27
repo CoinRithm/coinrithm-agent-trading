@@ -26,6 +26,14 @@ This detects interrupted transfers and accidental file mix-ups. Matching counts 
 
 ## Check what the matched sample leaves out
 
+Start with `openEvidence`. Each planned futures open after the cycle, cohort and time checks contributes to exactly one count. The counts sum to `stats.plannedOpens` and `eligible` equals `entryCoverage.eligible`. Missing counts mean zero. This separates excluded opens from skipped watch candidates in the broader `exclusions` totals.
+
+- `not_fresh_fill` covers rejected, unexecuted or replayed actions and missing confirmation flags. A missing or mismatched fill coin on a unique watch row counts as `unverified_fill`.
+- `missing_watch_truncated` means the symbol was absent and the projection omitted at least one watch item. The missing symbol may never have been watched. Keep it separate from `missing_watch`, `duplicate_watch` and `invalid_side`.
+- For a confirmed fill with an unambiguous watch row, count the first problem in this order — asset or price, freshness status, reported age, timestamp validity, future timestamp, stale timestamp. Never infer a missing price or relax the two-minute window.
+
+Here `future_time` means the watch price is newer than the recorded account `asOf`. The observation builder normally takes that timestamp from the trade sync cursor. A separate market request can return a newer price before the model runs. This exclusion alone cannot establish that the agent saw future data. The benchmark keeps the earlier cutoff because the receipt lacks a separate observation completion time.
+
 Read `entryCoverage` first, both overall and for each roster slot. The existing `all` result describes only complete matched pairs. An entry can have a measured loss even when no comparable skip exists. A positive matched result can therefore coexist with losses across the broader sample.
 
 - `eligible` counts fresh executed opens with a validated decision, asset, watch price and time window after the cohort and holdout checks. Earlier exclusions still apply.

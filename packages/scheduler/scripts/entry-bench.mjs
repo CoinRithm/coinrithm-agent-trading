@@ -345,6 +345,20 @@ function volatility(tape, at, hourly) {
   return Math.sqrt(sum);
 }
 
+function priceTimeIssue(w, observed) {
+  if (w.status !== "fresh") return "status_not_fresh";
+  if (
+    w.ageSeconds != null &&
+    (!valid(w.ageSeconds) || w.ageSeconds < 0 || w.ageSeconds > 120)
+  )
+    return "invalid_age";
+  const source = timestamp(w.at);
+  if (!valid(source)) return "missing_or_invalid_time";
+  if (source > observed) return "future_time";
+  if (observed - source > 2 * minute) return "stale_time";
+  return null;
+}
+
 export async function evaluate(cycles, bars, cfg) {
   const { agents, horizonMinutes, delaySeconds, feeBps, slippageBps } = cfg;
   const market = cfg.market === undefined ? "perpetual" : cfg.market;
@@ -392,6 +406,7 @@ export async function evaluate(cycles, bars, cfg) {
       "explicit per-side costs required",
     );
   const stats = {},
+    openEvidence = {},
     exclusions = {},
     records = [],
     ids = new Set(),
@@ -504,21 +519,17 @@ export async function evaluate(cycles, bars, cfg) {
     };
     const add = (w, side) => {
       if (!validCoin(w) || !positive(w.price)) {
+        if (side) count(openEvidence, "invalid_asset");
         reject("invalid_asset");
         return;
       }
-      const source = timestamp(w.at);
-      if (
-        w.status !== "fresh" ||
-        (w.ageSeconds != null &&
-          (!valid(w.ageSeconds) || w.ageSeconds < 0 || w.ageSeconds > 120)) ||
-        !valid(source) ||
-        source > observed ||
-        observed - source > 2 * minute
-      ) {
+      const issue = priceTimeIssue(w, observed);
+      if (issue) {
+        if (side) count(openEvidence, issue);
         reject("unverified_price_time");
         return;
       }
+      if (side) count(openEvidence, "eligible");
       records.push({ ...base, coin: coinKey(w), side });
       wanted.add(coinKey(w));
     };
@@ -537,15 +548,27 @@ export async function evaluate(cycles, bars, cfg) {
           a.executed !== true ||
           a.replayed !== false
         ) {
+          count(openEvidence, "not_fresh_fill");
           reject("not_fresh_fill");
           continue;
         }
         const ws = r.watch.filter((w) => w.symbol === a.symbol);
         if (ws.length !== 1 || !["long", "short"].includes(a.side)) {
+          if (ws.length === 0)
+            count(
+              openEvidence,
+              r.truncated ? "missing_watch_truncated" : "missing_watch",
+            );
+          else
+            count(
+              openEvidence,
+              ws.length > 1 ? "duplicate_watch" : "invalid_side",
+            );
           reject("ambiguous_or_missing_watch");
           continue;
         }
         if (typeof a.fillCoinId !== "string" || a.fillCoinId !== ws[0].coinId) {
+          count(openEvidence, "unverified_fill");
           reject("unverified_fill");
           continue;
         }
@@ -684,6 +707,7 @@ export async function evaluate(cycles, bars, cfg) {
       flatBps: 0,
     },
     stats,
+    openEvidence,
     exclusions,
     ...clockComparison(outcomes, tapes, measure, cfg, hourly),
     entryCoverage: entryCoverage(outcomes, hourly),
