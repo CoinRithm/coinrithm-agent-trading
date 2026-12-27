@@ -75,6 +75,22 @@ describe("one decision per closed candle", () => {
     ).toEqual(["ETH"]);
   });
 
+  it("separates decisions and retries when a different range shares a bar start", () => {
+    const at = "2026-12-27T12:00:00.000Z";
+    const hour = seen([coin("BTC", at)]);
+    const longer = coin("BTC", at);
+    longer.indicatorContext!.range = "3M";
+    const fourHours = seen([longer]);
+    const state = newState("r");
+    noteCandleLooks(state, hour);
+    expect(restingCoins(fourHours, state, ON)).toEqual([]);
+    const denied = [open("BTC", { accepted: false })];
+    noteCandleLooks(state, fourHours, denied);
+    expect(restingCoins(fourHours, state, ON)).toEqual([]);
+    noteCandleLooks(state, fourHours, denied);
+    expect(restingCoins(fourHours, state, ON)).toEqual(["BTC"]);
+  });
+
   it("never rests a coin whose candle time is unknown", () => {
     const state = newState("r");
     const now = seen([coin("BTC")]);

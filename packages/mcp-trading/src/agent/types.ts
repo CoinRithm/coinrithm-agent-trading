@@ -1317,7 +1317,10 @@ export interface RunState {
   lastLlmCallAt?: number;
   lastTriggerFingerprint?: string;
   // Last closed candle the model judged per coin (triggerPolicy.oncePerCandle).
-  candleLooks?: Record<string, { at: string; looks: number }>;
+  candleLooks?: Record<
+    string,
+    { at: string; range?: IndicatorContext["range"]; looks: number }
+  >;
   // Permanent model failures count only for the same attempted provider/model
   // and can request a provider hold, never an agent disable. Legacy counters
   // without route attribution are discarded on the next cycle.

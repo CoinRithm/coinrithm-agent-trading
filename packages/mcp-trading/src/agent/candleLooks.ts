@@ -39,7 +39,13 @@ export function restingCoins(
     const key = baseSymbol(w.symbol);
     const at = candleOf(w);
     const seen = state.candleLooks?.[key];
-    if (at && seen?.at === at && seen.looks >= MAX_LOOKS) out.add(key);
+    if (
+      at &&
+      seen?.at === at &&
+      seen.range === w.indicatorContext?.range &&
+      seen.looks >= MAX_LOOKS
+    )
+      out.add(key);
   }
   return [...out];
 }
@@ -80,9 +86,13 @@ export function noteCandleLooks(
     const key = baseSymbol(w.symbol);
     const at = candleOf(w);
     if (!at) continue;
-    const used = looks[key]?.at === at ? looks[key].looks : 0;
+    // Different intervals can start at the same timestamp after a pause.
+    const range = w.indicatorContext?.range;
+    const previous = looks[key];
+    const used =
+      previous?.at === at && previous.range === range ? previous.looks : 0;
     delete looks[key]; // re-insert as newest
-    looks[key] = { at, looks: again.has(key) ? used + 1 : MAX_LOOKS };
+    looks[key] = { at, range, looks: again.has(key) ? used + 1 : MAX_LOOKS };
   }
   state.candleLooks = Object.fromEntries(
     Object.entries(looks).slice(-MAX_COINS),
