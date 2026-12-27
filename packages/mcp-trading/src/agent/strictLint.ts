@@ -82,6 +82,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "watchlist",
     "blocklist",
     "direction",
+    "holdToStopOrTarget",
     "entryPredicates",
     "pmMinEntryProbabilityPct",
     "pmMinEdgeGapPct",

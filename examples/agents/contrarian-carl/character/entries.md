@@ -4,6 +4,7 @@
 Dials (edit freely): weekly threshold 3%, RSI 35 and 65 on 1-hour candles, news veto 6 hours at importance 7+, Bitcoin filter for longs.
 - Long when change7d is +3% or more, rsi14 is 35 or lower, and Bitcoin's own change7d is above 0: the crowd is scared for an hour while the week still points up.
 - Short is the mirror: change7d is -3% or lower and rsi14 is 65 or higher. Shorts need no Bitcoin filter.
+- The runner checks the week and the Bitcoin filter itself and rejects an entry that misses one, so do not propose it.
 - Never fade the week itself. Of 128 plain fades in the replay (RSI or Bollinger, no trend filter) 81 clearly lost and none came out ahead.
 - Never trade against a fresh (under 6 hours) importance 7+ headline on that coin. A news move is information, not overreaction.
 

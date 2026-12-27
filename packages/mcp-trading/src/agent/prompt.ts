@@ -24,6 +24,8 @@ import {
 } from "./types.js";
 import { pmQualityOf, pmDecisionSupportOf } from "./pmContext.js";
 import { canAddToFutures, usesCapitalSizing } from "./capitalSizing.js";
+import { entryConditionText } from "./entryPredicates.js";
+import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 import type { DecisionActionExclusion } from "./providerCapabilities.js";
 import { serializePromptObservation } from "./promptTables.js";
 import { TRIGGER_PRICE_EPS } from "./decisionValidator.js";
@@ -287,9 +289,14 @@ export function buildSystemPrompt(
           `- futures: maxLeverage ${r.maxLeverage}, maxConcurrentPositions ${r.maxConcurrentPositions}, requireStopLoss ${r.requireStopLoss} (long stop below entry, short stop above)`,
           ...(hasStopFloor(r)
             ? [
-                `- MINIMUM STOP DISTANCE ${stopFloorLabel(r)}: a futures_open whose stopLossPrice is closer than that to the current price is rejected (stop_too_close). Fees are a fixed share of the position, so a tight stop hands them most of what you risk. The closest accepted stop per coin is printed each cycle; use it or a structural level beyond it, with a smaller position. A thesis price level closes the trade like a stop, so one inside this distance is dropped: when your stop already marks the level, state only maxHoldMinutes.`,
+                `- MINIMUM STOP DISTANCE ${stopFloorLabel(r)}: a futures_open whose stopLossPrice is closer than that to the current price is rejected (stop_too_close). Fees are a fixed share of the position, so a tight stop hands them most of what you risk. The closest accepted stop per coin is printed each cycle; use it or a structural level beyond it, with a smaller position. Moving the stop of an open trade closer than that is refused as well. A thesis price level closes the trade like a stop, so one inside this distance is dropped: when your stop already marks the level, state only maxHoldMinutes.`,
               ]
             : []),
+        ]
+      : []),
+    ...(r.holdToStopOrTarget === true && hasFutures
+      ? [
+          "- OPEN TRADES RUN ON THEIR OWN: a futures position that has a stop and a target is closed only by one of them or by the limits you state in its thesis. futures_close and futures_set_sltp on it are rejected (held_to_stop_or_target), and you are not woken for it. Decide the whole trade at the entry: stop, target and maxHoldMinutes.",
         ]
       : []),
     ...(spec.triggerPolicy?.oncePerCandle === true && hasCoinVenue
@@ -306,7 +313,7 @@ export function buildSystemPrompt(
       : []),
     ...(r.entryPredicates
       ? [
-          `- Binding crypto entry conditions (all conditions matching the entry side must pass on fresh observed data): ${JSON.stringify(r.entryPredicates)}. Missing evidence is a rejection. These conditions never authorize exceeding another cap.`,
+          `- Binding crypto entry conditions, checked by the runner on fresh observed data: ${entryConditionText(r.entryPredicates)}. A coin named in front of a change is the one it is measured on; otherwise it is the coin you trade. Missing evidence is a rejection. observation.setups already leaves out flags on a side they forbid. These conditions never authorize exceeding another cap.`,
         ]
       : []),
     // With universe_scan, the validator's gate is WATCH-membership (manual
@@ -531,22 +538,30 @@ export function buildSystemPrompt(
           hasPm
             ? "- If observation.setups is EMPTY: no coin has a flagged structure right now; skip new coin entries and just manage any open positions. PM is judged separately by the PM BAR: an empty setups list is not a reason to open a PM bet, and skipping PM stays valid."
             : "- If observation.setups is EMPTY: no coin has a flagged structure right now — skip new entries and just manage any open positions.",
-          `- A setup tagged \`held\` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: ${v1 ? "trail the stop toward your target" : "apply your exit rules"}, ${canAdd ? "ADD only if you have margin room AND fresh conviction, " : ""}or cut if the thesis broke.`,
+          r.holdToStopOrTarget === true
+            ? "- A setup tagged `held` (held: long|short) is a position you ALREADY hold. It runs to its own stop or target: propose nothing on it."
+            : `- A setup tagged \`held\` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: ${v1 ? "trail the stop toward your target" : "apply your exit rules"}, ${canAdd ? "ADD only if you have margin room AND fresh conviction, " : ""}or cut if the thesis broke.`,
           "",
           "## After you act — hold with conviction, do not churn",
-          "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
+          r.holdToStopOrTarget === true
+            ? "A position is a thesis that needs TIME to work. Once it is open with a stop and a target it runs on its own: you do not close it or move its levels, however it looks in between."
+            : "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
           futuresOpenWithheld
             ? "Keep protection at a real structural level with room to breathe. A stop-out does not restore futures entry/add availability in this cycle; manage remaining positions or skip."
             : "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
-          "",
-          "## Manage your open positions — ride winners, cut losers",
-          v1
-            ? `Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`
-            : // Two years of prices, 30 coins (2026-12-27): moving the stop to
-              // entry after 1x the risk, or trailing from the start, earned less
-              // than leaving it alone in every rule set replayed; after 2x it
-              // made no difference.
-              `Each cycle, look at your OPEN positions FIRST, not just new entries. Follow the exit rules of your strategy. Where it names none, leave the stop and target alone${hasFutures ? " until the trade has earned twice what it risked, then move the stop to entry with futures_set_sltp" : ""}: a stop pulled up early turns a trade that only needs time into a small loss plus fees${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`,
+          ...(r.holdToStopOrTarget === true
+            ? []
+            : [
+                "",
+                "## Manage your open positions — ride winners, cut losers",
+                v1
+                  ? `Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`
+                  : // Two years of prices, 30 coins (2026-12-27): moving the stop to
+                    // entry after 1x the risk, or trailing from the start, earned less
+                    // than leaving it alone in every rule set replayed; after 2x it
+                    // made no difference.
+                    `Each cycle, look at your OPEN positions FIRST, not just new entries. Follow the exit rules of your strategy. Where it names none, leave the stop and target alone${hasFutures ? " until the trade has earned twice what it risked, then move the stop to entry with futures_set_sltp" : ""}: a stop pulled up early turns a trade that only needs time into a small loss plus fees${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`,
+              ]),
         ]
       : []),
   ].join("\n");
@@ -561,9 +576,17 @@ export function buildSystemPrompt(
  * take-profit side, liquidation and every other check stay authoritative.
  * Prices print unrounded so the text never contradicts the validator.
  */
-export function stopBoundLines(positions: readonly OpenPosition[]): string[] {
+export function stopBoundLines(
+  positions: readonly OpenPosition[],
+  limits: {
+    openTrades?: OpenTradeRisk;
+    stopFloor?: StopFloorRisk;
+    watch?: readonly WatchEntry[];
+  } = {},
+): string[] {
   const out: string[] = [];
   for (const p of positions) {
+    if (runsAlone(limits.openTrades, p)) continue;
     const mark = p.markPrice;
     const side = (p.side ?? "").toLowerCase();
     if (typeof mark !== "number" || !Number.isFinite(mark) || mark <= 0)
@@ -571,6 +594,25 @@ export function stopBoundLines(positions: readonly OpenPosition[]): string[] {
     if (side !== "long" && side !== "short") continue;
     const isShort = side === "short";
     let line = `- pos#${p.id} ${side} ${p.symbol ?? ""}: observed mark ${String(mark)}; a new stopLossPrice must be ${isShort ? "ABOVE" : "BELOW"} it.`;
+    // The agent's own minimum distance also binds a stop that moves closer.
+    const floor =
+      limits.stopFloor && p.stopLossPrice != null
+        ? stopFloorOf(
+            limits.stopFloor,
+            limits.watch?.find(
+              (w) => baseSymbol(w.symbol) === baseSymbol(p.symbol),
+            ),
+            mark,
+          )
+        : undefined;
+    if (floor) {
+      line +=
+        "problem" in floor || floor.pct >= 100
+          ? ` Its stop ${String(p.stopLossPrice)} can only move further away now.`
+          : ` To move it closer than ${String(p.stopLossPrice)}, stay at ${stopLimit(mark * (1 + ((isShort ? 1 : -1) * floor.pct) / 100), isShort ? "up" : "down")} or ${isShort ? "higher" : "lower"} (minimum stop distance).`;
+      out.push(line);
+      continue;
+    }
     const entry = p.entryPrice;
     if (typeof entry === "number" && Number.isFinite(entry) && entry > 0) {
       const entrySideOk = isShort
@@ -667,6 +709,7 @@ export function buildUserPrompt(
     lastRejections?: readonly LastRejection[];
     requireStopLoss?: boolean;
     stopFloor?: StopFloorRisk;
+    openTrades?: OpenTradeRisk;
     promptV1?: boolean;
   } = {},
 ): string {
@@ -806,12 +849,17 @@ export function buildUserPrompt(
     }
     if (held.length > 0) {
       const list = held.join(", ");
+      const handsOff = obs.openPositions.every(
+        (p) => p.venue !== "futures" || runsAlone(opts.openTrades, p),
+      );
       lines.push(
-        opts.capitalSizing
-          ? `You already hold futures on ${list}. Under your capital policy you cannot ADD to them: every futures_open needs its own stopLossPrice and takeProfitPrice for sizing, and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on ${list}; manage them with futures_set_sltp or futures_close on their positionId.`
-          : !v1 && opts.requireStopLoss
-            ? `You already hold futures on ${list}. You cannot ADD to them: your rules need a stopLossPrice on every futures_open (requireStopLoss), and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on ${list}; manage them with futures_set_sltp or futures_close on their positionId.`
-            : `You already hold futures on ${list}. A futures_open on any of them is an ADD and must carry NO stopLossPrice or takeProfitPrice (the whole open is rejected as add_cannot_carry_sltp); adjust protection with futures_set_sltp on the positionId instead.`,
+        handsOff
+          ? `You already hold futures on ${list}. Those trades run to their own stop, target or limit: propose nothing on ${list}.`
+          : opts.capitalSizing
+            ? `You already hold futures on ${list}. Under your capital policy you cannot ADD to them: every futures_open needs its own stopLossPrice and takeProfitPrice for sizing, and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on ${list}; manage them with futures_set_sltp or futures_close on their positionId.`
+            : !v1 && opts.requireStopLoss
+              ? `You already hold futures on ${list}. You cannot ADD to them: your rules need a stopLossPrice on every futures_open (requireStopLoss), and the server refuses SL/TP on an add (add_cannot_carry_sltp). Propose NO futures_open on ${list}; manage them with futures_set_sltp or futures_close on their positionId.`
+              : `You already hold futures on ${list}. A futures_open on any of them is an ADD and must carry NO stopLossPrice or takeProfitPrice (the whole open is rejected as add_cannot_carry_sltp); adjust protection with futures_set_sltp on the positionId instead.`,
       );
     }
   }
@@ -906,7 +954,11 @@ export function buildUserPrompt(
       ...brokenTheses.map((b) => `- ${b}`),
     );
   }
-  const stopBounds = stopBoundLines(obs.openPositions);
+  const stopBounds = stopBoundLines(obs.openPositions, {
+    openTrades: opts.openTrades,
+    stopFloor: opts.stopFloor,
+    watch: obs.watch,
+  });
   if (stopBounds.length > 0) {
     lines.push(
       "",
@@ -998,6 +1050,7 @@ export function buildUserPrompt(
           ? { pmCalibration: obs.pmCalibration }
           : {}),
         watch: obs.watch,
+        ...(obs.references?.length ? { references: obs.references } : {}),
         ...(entryChoices && entryChoices.blocked.length > 0
           ? { futuresEntryChoices: entryChoices }
           : {}),

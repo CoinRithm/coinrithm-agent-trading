@@ -321,7 +321,7 @@ inside 1% of the price clearly lost, and 87 of 92 at 1 to 2%. Beyond 2% it was
 clearly ahead. Among 512 rule sets without any edge, luck alone would show about
 13 of those, so none is a proven strategy.
 
-Five optional settings act on this. Absent means unchanged behaviour:
+Six optional settings act on this. Absent means unchanged behaviour:
 
 ```yaml
 data:
@@ -331,6 +331,7 @@ signals:
 risk:
   minStopDistancePct: 2 # 0.1 to 20, percent of the price
   minStopDistanceAtr: 6 # 0.5 to 20, times the coin's atr14; the wider of the two counts
+  holdToStopOrTarget: true
 triggerPolicy:
   oncePerCandle: true
 ```
@@ -346,6 +347,16 @@ triggerPolicy:
   no new futures position opens on that coin. With either floor, a thesis price
   level inside the distance is dropped with a note, because it would close the
   trade like a tight stop; the time stop and the real stop stay.
+- Both floors also bind the stop of an open trade: `futures_set_sltp` may not
+  move it closer to the price than the floor (`stop_too_close`, the current stop
+  stays). Moving it away, repeating it or adding a missing stop is allowed.
+- `risk.holdToStopOrTarget` leaves a futures trade alone once it has a stop and a
+  target. The runner refuses `futures_close` and `futures_set_sltp` on it
+  (`held_to_stop_or_target`), and an open trade like that does not wake the
+  model. Its stop, its target and the limits in its thesis still close it, and so
+  do your kill switches. A trade without a stop or a target stays manageable.
+  The test above never closes a trade early, so this keeps a live record
+  comparable with it. Whether closing by hand costs money is open.
 - `signals.pullbackAtr` adds a flag for a standing EMA20/EMA50 trend whose price
   came back to EMA50. The price then sits under EMA20, so the trend read raises
   no flag and an agent that enters on pullbacks is never asked.
@@ -375,8 +386,26 @@ risk:
 
 This example rejects a futures short unless its observed one-hour price change
 is at least **2 percentage points**. It uses the API observation, not the model's
-claim. Metrics are `change1h` and `change24h`; operators are inclusive `gte` and
-`lte`. All conditions matching the side must pass. `long` also applies to spot
+claim. Metrics are `change1h`, `change24h` and `change7d`; operators are
+inclusive `gte` and `lte`. Add `symbol` to measure another coin than the one you
+trade. This allows longs only while Bitcoin's own week is not negative:
+
+```yaml
+risk:
+  entryPredicates:
+    - side: long
+      symbol: BTC
+      metric: change7d
+      operator: gte
+      threshold: 0
+      maxAgeSeconds: 1800
+```
+
+The runner reads such a coin even when it is not on the watchlist. It is evidence
+only: the agent cannot trade it. Flagged setups on a side the conditions forbid
+are left out before the model is asked, so they cost no model call.
+
+All conditions matching the side must pass. `long` also applies to spot
 buys; PM entries and risk-reducing actions are outside this crypto policy.
 Missing, non-finite or stale evidence rejects the entry. Age includes time spent
 waiting for inference. Invalid explicit policies fail validation and runtime checks.

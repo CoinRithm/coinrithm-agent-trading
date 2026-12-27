@@ -126,6 +126,13 @@ export interface RiskConfig {
   //   long_only   -> futures_open must be side "long"
   // Omitted = both directions allowed (every agent before this field existed).
   direction?: "long_only" | "short_only";
+  // Opt-in (2026-12-27, openTradeRule.ts): a futures trade that has both a stop
+  // and a target is left alone. Only those two, or its stated time or price
+  // limit, close it: futures_close and futures_set_sltp on it are refused, and
+  // it no longer wakes the model. The two-year test behind the stop floor
+  // assumes exactly this; pulling the stop to entry or trailing it earned less
+  // in all four house styles. Absent = the model may manage it (unchanged).
+  holdToStopOrTarget?: boolean;
   // Optional HARD floor for the distance between price and stop of a
   // futures_open, in percent of the price (2026-12-27). Fees are a fixed share
   // of the position, so a stop 0.2% away hands half of the risk to fees. Two
@@ -140,7 +147,8 @@ export interface RiskConfig {
   // coin; a multiple of atr14 leaves both the same room. With both settings the
   // wider floor counts. A coin without atr14 takes no new futures entry.
   // The floor also covers the thesis: a priceBelow or priceAbove closes the
-  // trade like a stop, so one closer than the floor is dropped at open.
+  // trade like a stop, so one closer than the floor is dropped at open. And it
+  // covers an open trade: its stop cannot be moved closer than the floor.
   minStopDistanceAtr?: number;
   // Optional HARD floor on prediction-market entries (2026-09-24): the chosen
   // outcome's raw market probability at entry (the quote's entryProbability,
@@ -999,6 +1007,12 @@ export interface WhaleContext {
   reason?: WhaleContextFailure;
 }
 
+/** A coin that an entry condition measures but the agent does not watch. */
+export type ReferenceCoin = Pick<
+  WatchEntry,
+  "symbol" | "change1h" | "change24h" | "change7d" | "freshness"
+>;
+
 export interface Observation {
   asOf: string; // server time the bundle was built
   scopes: string[];
@@ -1023,6 +1037,8 @@ export interface Observation {
   // Base symbols whose latest closed candle the model already judged (only with
   // triggerPolicy.oncePerCandle): no new entry until their next candle.
   restingCoins?: string[];
+  // Evidence for risk.entryPredicates on coins outside `watch`. Never tradable.
+  references?: ReferenceCoin[];
   // Market-wide mood (the Fear & Greed index) — a one-line regime read fetched once
   // from the /market context. Risk-on/off colour for every decision this cycle.
   marketMood?: { fearGreed: number; label: string; fetchedAt?: string };

@@ -7,7 +7,8 @@ Evidence, read-only from production and from a replay on 2026-12-27:
 - 512 rule sets on 30 coins, 5-minute prices from 2024-12-01 to 2026-11-30, fees 5 bps and slippage 1 bp per side, funding included. Clearly lost: all 96 with an average stop under 1%, 87 of 92 with 1 to 2%, 45 of 324 above 2%.
 - His pullback on 4-hour candles with a stop 2 x atr14 away earned nothing. With 4 x atr14: +0.12 of the risk per trade over 30 random halves of the coins, worst fall 16%.
 - Moving the stop to entry after +1R and trailing from the start earned less in all four house styles. A target of 3x the stop beat 2x in all four.
-- Longs opened while Bitcoin was down over 7 days lost in every rule set tried; shorts did not need that filter.
+- Longs opened while Bitcoin was down over 7 days lost in every rule set tried; shorts did not need that filter. This rule with the filter: +0.12 of the risk per trade, without it +0.12 (entries 10 minutes after the candle close). That is no difference for him, so the filter stays for safety only.
+- Entries up to 30 minutes after the candle close earned about the same as entries at the close.
 - Limits: nearly all of the gain came from shorts while the typical coin lost 85%. One run moves by about 0.1 of the risk per trade from luck alone. This version is an experiment, not a proven fix.
 
 Changes:
@@ -15,6 +16,9 @@ Changes:
 - character/risk.yaml: `minStopDistanceAtr: 4`, enforced by the runner; positions 4 -> 5; ten watched coins.
 - agent.md: `signals.pullbackAtr: 1`. Without it a pullback under EMA20 raised no flag, so the model was never asked about his own entry. capitalSizing minRewardRisk 2 -> 3.
 - character/entries.md: the week decides the side (3% or more); 4-hour close within 1 x atr14 of ema50; RSI 50; longs only while Bitcoin's week is up; the storm rule now measures the stop distance.
+- character/risk.yaml: `entryPredicates`. The week and Bitcoin rules in entries.md are now checked by the runner instead of only written down.
+- character/risk.yaml: `holdToStopOrTarget: true`. The replay never closes a trade early, so the live agent does not either. Whether closing by hand cost money is open: a replay of 170 such closes was too close to call.
+- character/research.md: candle age limit 485 -> 500 minutes, because a 4-hour candle reaches the agent a few minutes after it closes.
 - character/exits.md: stop at the printed limit, target 3x, time limit 30 days, no price level in the thesis, no half close and no trailing.
 
 ## 2026-12-26 - held coins are never added to

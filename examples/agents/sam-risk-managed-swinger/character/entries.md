@@ -4,6 +4,7 @@
 Dials (edit freely): weekly threshold 3%, pullback zone 1 x atr14 around ema50 on 4-hour candles, RSI 50, Bitcoin filter for longs.
 - Long when change7d is at least +3%, ema20AboveEma50 is true, the last 4-hour close is within 1 x atr14 of ema50, rsi14 is 50 or lower, and Bitcoin's own change7d is above 0: a cooled pullback in a rising week.
 - Short is the mirror: change7d is at most -3%, ema20AboveEma50 is false, the close is within 1 x atr14 of ema50 and rsi14 is 50 or higher. Shorts need no Bitcoin filter.
+- The runner checks the week and the Bitcoin filter itself and rejects an entry that misses one, so do not propose it.
 - Such pullbacks are flagged for you as uptrend or downtrend with the word pullback in the note.
 
 ## Filters

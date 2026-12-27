@@ -4,6 +4,16 @@ perTradeMarginMusd: 30000 # absolute ceiling; base entries stay at perTicketCapi
 maxConcurrentPositions: 6 # open futures positions
 requireStopLoss: true
 minStopDistanceAtr: 6 # a stop closer than 6 x atr14 (1-hour candles) is rejected
+holdToStopOrTarget: true # an open trade with a stop and a target runs alone: no early close, no moved level
+# Checked by the runner on fresh prices, for spot buys too. An entry that misses one is
+# rejected, and a flag on a forbidden side does not wake the model. `symbol` measures
+# that coin instead of the traded one.
+entryPredicates:
+  - { side: long, metric: change7d, operator: gte, threshold: 3, maxAgeSeconds: 1800 }
+  - { side: long, metric: change24h, operator: gte, threshold: 0, maxAgeSeconds: 1800 }
+  - { side: long, symbol: BTC, metric: change7d, operator: gte, threshold: 0, maxAgeSeconds: 1800 }
+  - { side: short, metric: change7d, operator: lte, threshold: -3, maxAgeSeconds: 1800 }
+  - { side: short, metric: change24h, operator: lte, threshold: 0, maxAgeSeconds: 1800 }
 pmMinEntryProbabilityPct: 20 # chosen-outcome entry price in points, before fees
 # Prediction-market discipline, enforced by the runner (2026-10-07). Measured
 # on 3,428 settled agent bets (temp/agentic-bench-20261007/FINDINGS-PM-DIALS.md):

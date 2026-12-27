@@ -478,6 +478,54 @@ describe("runner lifecycle and failure boundaries", () => {
     expect(client.openFutures).not.toHaveBeenCalled();
     expect(d.state.writesToday).toBe(0);
   });
+
+  it.each([
+    [5, 1],
+    [2.9, 0],
+  ])(
+    "asks the model about a long flag only when its condition holds (week %s%%)",
+    async (change7d, calls) => {
+      const now = Math.floor(Date.now() / 3_600_000) * 3600;
+      const client = baseClient({
+        trades: async () =>
+          okData({ asOf: new Date().toISOString(), trades: [] }),
+        market: async () =>
+          okData({
+            price: { usd: 130.5, change1h: 1, change24h: 3, change7d },
+            observation: { freshness: { status: "fresh", ageSeconds: 0 } },
+          }),
+        candles: async () =>
+          okData({
+            range: "1M",
+            // Zigzag upwards: the last close breaks the high, RSI stays calm.
+            candles: Array.from({ length: 60 }, (_, i) => {
+              const c = 100 + i / 2 + (i % 2 ? 1 : -1);
+              return { t: now - (60 - i) * 3600, o: c, h: c, l: c, c, v: 1 };
+            }),
+          }),
+      });
+      const decide = vi.fn(async () => ({
+        ok: true as const,
+        text: JSON.stringify({ decision: "skip", reason: "no edge" }),
+      }));
+      const d = deps({}, client, { label: "fake", decide });
+      d.spec.capabilities = ["indicators"];
+      d.spec.risk.watchlist = ["BTC"];
+      d.spec.data = { ...d.spec.data, indicatorRange: "1M" };
+      d.spec.triggerPolicy = {
+        ...d.spec.triggerPolicy!,
+        mode: "event_driven",
+        skipLlmWhenNoTrigger: true,
+      };
+      const rule = { metric: "change7d", maxAgeSeconds: 1800 } as const;
+      d.spec.risk.entryPredicates = [
+        { ...rule, side: "long", operator: "gte", threshold: 3 },
+        { ...rule, side: "short", operator: "lte", threshold: -3 },
+      ];
+      await runCycle(d);
+      expect(decide).toHaveBeenCalledTimes(calls);
+    },
+  );
   afterEach(() => {
     vi.useRealTimers();
   });

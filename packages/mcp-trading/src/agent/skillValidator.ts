@@ -245,6 +245,14 @@ export function validateSkill(
       );
     if (typeof r.requireStopLoss !== "boolean")
       add("skill_risk_sl", "risk.requireStopLoss must be true or false");
+    if (
+      r.holdToStopOrTarget !== undefined &&
+      typeof r.holdToStopOrTarget !== "boolean"
+    )
+      add(
+        "skill_risk_hold",
+        "risk.holdToStopOrTarget must be true or false (omit to let the model manage open trades)",
+      );
     if (r.minStopDistancePct !== undefined) {
       const d = r.minStopDistancePct;
       if (typeof d !== "number" || !Number.isFinite(d) || d < 0.1 || d > 20)

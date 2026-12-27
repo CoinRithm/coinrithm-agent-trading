@@ -645,6 +645,93 @@ describe("validateAction", () => {
     });
   });
 
+  describe("an open trade under the agent's own rules", () => {
+    // Long from 100 with a stop at 90 and a target at 130; the price is 110.
+    const trade = (
+      risk: Partial<typeof spec.risk>,
+      over: Record<string, unknown> = {},
+      atr14: number | null = 1,
+    ) =>
+      ctx({
+        spec: { ...spec, risk: { ...spec.risk, ...risk } },
+        observation: {
+          ...observation,
+          watch: [
+            {
+              symbol: "BTC",
+              coinId: "1",
+              indicators: atr14 === null ? {} : { atr14 },
+            },
+          ] as Observation["watch"],
+          openPositions: [
+            {
+              venue: "futures",
+              id: 7,
+              symbol: "BTC-PERP",
+              side: "long",
+              markPrice: 110,
+              entryPrice: 100,
+              liquidationPrice: 60,
+              stopLossPrice: 90,
+              takeProfitPrice: 130,
+              ...over,
+            },
+          ],
+        },
+      });
+    const move = (stopLossPrice: number): ProposedAction => ({
+      type: "futures_set_sltp",
+      positionId: 7,
+      stopLossPrice,
+    });
+    const floor = { minStopDistanceAtr: 6 }; // 6 x 1 on 110 is 5.45%
+
+    it("moves a stop closer only down to the minimum distance", () => {
+      expect(validateAction(move(100), trade(floor)).valid).toBe(true);
+      const close = validateAction(move(106), trade(floor));
+      expect(close.code).toBe("stop_too_close");
+      expect(close.reason).toContain("Stop 90 stays");
+      expect(validateAction(move(106), trade({})).valid).toBe(true);
+      // Without atr14 the distance is unknown: the stop may only move away.
+      expect(validateAction(move(100), trade(floor, {}, null)).code).toBe(
+        "stop_too_close",
+      );
+      expect(validateAction(move(85), trade(floor, {}, null)).valid).toBe(true);
+    });
+
+    it("never refuses the current stop, a wider one or a first one", () => {
+      const near = { markPrice: 92 }; // the price has come to the stop
+      expect(validateAction(move(90), trade(floor, near)).valid).toBe(true);
+      expect(validateAction(move(90.05), trade(floor, near)).valid).toBe(true);
+      expect(validateAction(move(88), trade(floor, near)).valid).toBe(true);
+      expect(validateAction(move(91), trade(floor, near)).code).toBe(
+        "stop_too_close",
+      );
+      expect(
+        validateAction(
+          move(91),
+          trade(floor, { ...near, stopLossPrice: undefined }),
+        ).valid,
+      ).toBe(true);
+    });
+
+    it("leaves a trade with a stop and a target alone when the agent says so", () => {
+      const hold = { holdToStopOrTarget: true };
+      const close: ProposedAction = { type: "futures_close", positionId: 7 };
+      for (const action of [close, move(80)]) {
+        expect(validateAction(action, trade({})).valid).toBe(true);
+        expect(validateAction(action, trade(hold)).code).toBe(
+          "held_to_stop_or_target",
+        );
+        // Without a target nothing would end it, so it stays manageable.
+        expect(
+          validateAction(action, trade(hold, { takeProfitPrice: undefined }))
+            .valid,
+        ).toBe(true);
+      }
+    });
+  });
+
   it("rejects acting on the same position twice in one cycle", () => {
     expect(
       validateAction(

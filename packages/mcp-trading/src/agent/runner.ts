@@ -34,6 +34,7 @@ import {
 } from "./capitalSizing.js";
 import { decideMechanical } from "./mechanical.js";
 import { noteCandleLooks, restingCoins } from "./candleLooks.js";
+import { allowedSetups } from "./entryPredicates.js";
 import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
 import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
@@ -910,15 +911,17 @@ async function runCycleCore(
   // take their entry flags off the shortlist, so a call made for another coin,
   // a position or a prediction market does not reopen them.
   const resting = restingCoins(observation, state, policy);
-  if (resting.length > 0) {
-    observation.restingCoins = resting;
-    observation.setups = observation.setups.filter(
-      (s) => s.held !== undefined || !resting.includes(baseSymbol(s.symbol)),
-    );
+  if (resting.length > 0) observation.restingCoins = resting;
+  // Flags on a side the agent's own entry conditions forbid go the same way.
+  const flags = allowedSetups(observation.setups, spec, observation).filter(
+    (s) => s.held !== undefined || !resting.includes(baseSymbol(s.symbol)),
+  );
+  if (resting.length > 0 || flags.length < observation.setups.length) {
+    observation.setups = flags;
     observationReceipt = buildObservationReceipt(observation);
     Object.assign(baseTrace, observationReceipt);
   }
-  const gate = evaluateGate(observation, state, policy, nowMs);
+  const gate = evaluateGate(observation, state, policy, nowMs, spec.risk);
   const minimumMs = Number.isFinite(deps.minModelIntervalSeconds)
     ? Math.max(0, deps.minModelIntervalSeconds ?? 0) * 1000
     : 0;
@@ -1046,6 +1049,9 @@ async function runCycleCore(
       venues: spec.venues,
       requireStopLoss: spec.risk.requireStopLoss,
       ...(hasStopFloor(spec.risk) ? { stopFloor: spec.risk } : {}),
+      ...(spec.risk.holdToStopOrTarget === true
+        ? { openTrades: spec.risk }
+        : {}),
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),
       ...(usesCapitalSizing(spec) ? { capitalSizing: spec.capitalSizing } : {}),

@@ -11,8 +11,10 @@ Each package has its own version; the API contract is versioned separately.
 ## Unreleased · Paper runner
 
 Optional settings limit what an agent pays in fees: a minimum stop distance and
-one decision per closed candle. The four futures house agents use them with
-1-hour or 4-hour candles. Existing agents are unchanged. See
+one decision per closed candle. Entry conditions can use the 7-day change and
+Bitcoin's own trend, and an agent can leave its open trades to their stop and
+target. The four futures house agents use all of these with 1-hour or 4-hour
+candles. Existing agents are unchanged. See
 [trading costs](docs/agent-runner.md#trading-costs-candle-size-stop-distance-and-one-look-per-candle).
 
 The daily loss limit now includes all three venues. Saved exit rules survive
