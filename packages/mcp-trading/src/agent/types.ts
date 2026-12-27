@@ -1319,7 +1319,13 @@ export interface RunState {
   // Last closed candle the model judged per coin (triggerPolicy.oncePerCandle).
   candleLooks?: Record<
     string,
-    { at: string; range?: IndicatorContext["range"]; looks: number }
+    {
+      at: string;
+      range?: IndicatorContext["range"];
+      looks: number;
+      /** Recency in this bounded history. Older saved states lack it. */
+      order?: number;
+    }
   >;
   // Permanent model failures count only for the same attempted provider/model
   // and can request a provider hold, never an agent disable. Legacy counters

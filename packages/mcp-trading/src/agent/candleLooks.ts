@@ -81,20 +81,28 @@ export function noteCandleLooks(
       )
       .map((p) => coinOf(p.action, observation)),
   );
-  const looks = { ...(state.candleLooks ?? {}) };
+  // Hosted state is JSONB. Its object key order is unrelated to the order in
+  // which coins were judged. Rebuild that order before evicting any record.
+  const looks = new Map(
+    Object.entries(state.candleLooks ?? {}).sort(
+      ([, a], [, b]) => (a.order ?? -1) - (b.order ?? -1),
+    ),
+  );
   for (const w of observation.watch) {
     const key = baseSymbol(w.symbol);
     const at = candleOf(w);
     if (!at) continue;
     // Different intervals can start at the same timestamp after a pause.
     const range = w.indicatorContext?.range;
-    const previous = looks[key];
+    const previous = looks.get(key);
     const used =
       previous?.at === at && previous.range === range ? previous.looks : 0;
-    delete looks[key]; // re-insert as newest
-    looks[key] = { at, range, looks: again.has(key) ? used + 1 : MAX_LOOKS };
+    looks.delete(key);
+    looks.set(key, { at, range, looks: again.has(key) ? used + 1 : MAX_LOOKS });
   }
   state.candleLooks = Object.fromEntries(
-    Object.entries(looks).slice(-MAX_COINS),
+    [...looks]
+      .slice(-MAX_COINS)
+      .map(([key, look], order) => [key, { ...look, order }]),
   );
 }
