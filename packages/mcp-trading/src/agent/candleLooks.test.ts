@@ -122,6 +122,23 @@ describe("one decision per closed candle", () => {
     expect(kept.at(-1)).toBe("C249");
   });
 
+  it("keeps the most recent decision after hosted storage reorders the keys", () => {
+    const state = newState("r");
+    for (let i = 0; i < 199; i++)
+      noteCandleLooks(state, seen([coin(`TOKEN${i}`, H14)]));
+    noteCandleLooks(state, seen([coin("BTC", H14)]));
+    // JSONB can return a short key first even though it was written last.
+    const looks = state.candleLooks!;
+    state.candleLooks = JSON.parse(
+      JSON.stringify({ BTC: looks.BTC, ...looks }),
+    );
+    expect(Object.keys(state.candleLooks!)[0]).toBe("BTC");
+    noteCandleLooks(state, seen([coin("ETH", H14)]));
+    expect(restingCoins(seen([coin("BTC", H14)]), state, ON)).toEqual(["BTC"]);
+    expect(state.candleLooks?.TOKEN0).toBeUndefined();
+    expect(Object.keys(state.candleLooks!)).toHaveLength(200);
+  });
+
   it("wakes the model only for coins with a fresh candle", () => {
     const setup = (symbol: string) => ({
       symbol,
