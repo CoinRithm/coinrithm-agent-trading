@@ -35,14 +35,15 @@ will judge, not a proven edge. Details in
 
 | What | Where |
 | --- | --- |
-| Regime filter (weekly threshold 3%, Bitcoin filter for longs) and pullback entry | `character/entries.md` |
+| Regime filter (weekly threshold 3%, Bitcoin filter for longs) and pullback entry | `entryPredicates` in `character/risk.yaml` |
+| What she does with a listed coin, and her news veto | `character/entries.md` |
 | Exit (6 x atr14 stop, 3x target, no trailing) | `character/exits.md` |
 | Candle size, one look per candle | `data` and `triggerPolicy` in `agent.md` |
 | What sizing she controls | `character/sizing.md` |
 | Research and prediction-market pricing | `character/research.md` |
 | Risk per trade, ticket and total capital | `capitalSizing` in `agent.md` |
 | Caps (leverage, ticket, positions, minimum stop distance, daily loss) | `character/risk.yaml`, `character/limits.yaml` |
-| Conditions the runner checks before an entry, open trades left alone | `entryPredicates` and `holdToStopOrTarget` in `character/risk.yaml` |
+| Open trades left alone | `holdToStopOrTarget` in `character/risk.yaml` |
 | Safety switches (0 means off) | `safety/killSwitch.yaml` |
 
 Run her with the CoinRithm agent runner. The model key comes from the

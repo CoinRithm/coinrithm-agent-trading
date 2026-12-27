@@ -5,8 +5,7 @@ prediction markets, 50,000 simulated mUSD), risk-adjusted objective.
 
 **Strategy.** He swings with the week: pullbacks to EMA50 on 4-hour candles when
 the 7-day move and the EMA stack agree, longs only while Bitcoin's own week is
-up, stops 4 x atr14 away, a target of 3x the stop, and no trailing. No entry on
-a coin whose stop would sit more than 20% away.
+up, stops 4 x atr14 away, a target of 3x the stop, and no trailing.
 
 **Why it should work.**
 
@@ -30,14 +29,15 @@ judge, not a proven edge. Details in [meta/CHANGELOG.md](meta/CHANGELOG.md).
 
 | What | Where |
 | --- | --- |
-| Entry (weekly threshold 3%, EMA50 zone, RSI 50, Bitcoin filter for longs) and filters | `character/entries.md` |
+| Entry (weekly threshold 3%, EMA50 zone, RSI 50, Bitcoin filter for longs) | `entryPredicates` in `character/risk.yaml` |
+| What he does with a listed coin, and his news veto | `character/entries.md` |
 | Exit (4 x atr14 stop, 3x target, no trailing) | `character/exits.md` |
-| Candle size, pullback flag, one look per candle | `data`, `signals` and `triggerPolicy` in `agent.md` |
+| Candle size, one look per candle | `data` and `triggerPolicy` in `agent.md` |
 | What sizing he controls | `character/sizing.md` |
 | Research and prediction-market pricing | `character/research.md` |
 | Risk per trade, ticket and total capital | `capitalSizing` in `agent.md` |
 | Caps (leverage, ticket, positions, minimum stop distance, daily loss) | `character/risk.yaml`, `character/limits.yaml` |
-| Conditions the runner checks before an entry, open trades left alone | `entryPredicates` and `holdToStopOrTarget` in `character/risk.yaml` |
+| Open trades left alone | `holdToStopOrTarget` in `character/risk.yaml` |
 | Safety switches (0 means off) | `safety/killSwitch.yaml` |
 
 Paper trading only, not financial advice. The model key comes from the

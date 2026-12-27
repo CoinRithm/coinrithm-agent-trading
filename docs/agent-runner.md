@@ -374,49 +374,64 @@ triggerPolicy:
 
 ## Binding entry conditions and strategy prose
 
-Opt in to `risk.entryPredicates` to make a crypto return condition executable:
+`risk.entryPredicates` turns an entry rule into conditions the runner checks
+itself. A rule written only in prose is judged by the model, and models misread
+plain numbers: in the first hour of the hourly house rules, five of nine answers
+did, some skipping complete setups and some opening at an RSI of 62 under a rule
+that says 50 or less.
 
 ```yaml
 risk:
   # Keep the rest of your required risk settings.
   entryPredicates:
-    - side: short
-      metric: change1h
-      operator: gte
-      threshold: 2
-      maxAgeSeconds: 60
+    # Longs only while Bitcoin's own week is not negative.
+    - { side: long, symbol: BTC, metric: change7d, operator: gte, threshold: 0, maxAgeSeconds: 1800 }
+    - { side: long, metric: change7d, operator: gte, threshold: 3, maxAgeSeconds: 1800 }
+    # Read from the last closed candle of data.indicatorRange.
+    - { side: long, metric: ema20AboveEma50, is: true }
+    - { side: long, metric: ema50DistanceAtr, operator: lte, threshold: 1 }
+    - { side: long, metric: rsi14, operator: lte, threshold: 50 }
 ```
 
-This example rejects a futures short unless its observed one-hour price change
-is at least **2 percentage points**. It uses the API observation, not the model's
-claim. Metrics are `change1h`, `change24h` and `change7d`; operators are
-inclusive `gte` and `lte`. Add `symbol` to measure another coin than the one you
-trade. This allows longs only while Bitcoin's own week is not negative:
+| Condition | Written as | What it reads |
+| --- | --- | --- |
+| `change1h`, `change24h`, `change7d` | `operator`, `threshold` (percentage points), `maxAgeSeconds` | the coin's price change |
+| `rsi14` | `operator`, `threshold` (0 to 100) | RSI of the last closed candle |
+| `ema20DistanceAtr`, `ema50DistanceAtr` | `operator`, `threshold` (0 or more) | how far the close is from the average, on either side of it, in units of `atr14` |
+| `ema20AboveEma50`, `aboveEma20` | `is: true` or `is: false` | trend, and the side of the average the close is on |
+| `brokeRecentHigh`, `brokeRecentLow` | `is: true` or `is: false` | whether the close is at or beyond the high or low of the 20 candles before it; a wick is not enough |
 
-```yaml
-risk:
-  entryPredicates:
-    - side: long
-      symbol: BTC
-      metric: change7d
-      operator: gte
-      threshold: 0
-      maxAgeSeconds: 1800
-```
+Operators are `gte` and `lte`, both inclusive. Up to 16 conditions are allowed,
+and every condition of a side must hold. `long` also applies to spot buys.
+Prediction-market bets and everything that reduces risk are outside this policy.
 
-The runner reads such a coin even when it is not on the watchlist. It is evidence
-only: the agent cannot trade it. Flagged setups on a side the conditions forbid
-are left out before the model is asked, so they cost no model call.
+`symbol` measures another coin than the one you trade. The runner reads such a
+coin even when it is not on the watchlist. It is evidence only: the agent cannot
+trade it. Bitcoin conditions count only when the coin that was read is Bitcoin
+itself.
 
-All conditions matching the side must pass. `long` also applies to spot
-buys; PM entries and risk-reducing actions are outside this crypto policy.
-Missing, non-finite or stale evidence rejects the entry. Age includes time spent
-waiting for inference. Invalid explicit policies fail validation and runtime checks.
-Put this policy in your agent's risk configuration, not a tactic patch.
+Missing, non-finite or stale evidence rejects the entry, and the age includes
+the time spent waiting for the model. A price change needs `maxAgeSeconds`. A
+candle reading always comes from the latest closed candle, never from an older
+one; `maxAgeSeconds` is optional there and counts from the candle's close.
+Candle conditions need the `indicators` capability. Invalid policies fail
+validation and runtime checks.
 
-This is a return threshold, not proof that a pump occurred and subsequently
-reversed. More complex temporal rules still need their own implementation.
-No template or existing agent is opted in automatically.
+**What changes for the model.** Flagged setups on a side the conditions forbid
+are left out before the model is asked, so they cost no call. On a side with at
+least one candle condition the general flags (breakout, uptrend and so on) are
+replaced by one flag, `entry_rule`, for each coin that meets every condition. The
+prompt then lists those coins under `ENTRY CANDIDATES`, the smallest 24-hour move
+first, with the closest stop and the nearest target the runner accepts. When no
+coin qualifies, or none can be opened because the slots or the capital are used
+up, the model is not asked about new entries at all. The conditions are checked
+once more just before each trade.
+
+Conditions compare one reading with one number. A rule about a sequence, such as
+"a spike that has already reversed", still needs its own implementation. Put the
+policy in your agent's risk configuration, not in a tactic patch. The house
+agents Leo, Mia, Carl and Sam use it for their whole entry rule; an agent
+without `entryPredicates` is unchanged.
 
 ### Strategy prose (`character/guards.md`)
 

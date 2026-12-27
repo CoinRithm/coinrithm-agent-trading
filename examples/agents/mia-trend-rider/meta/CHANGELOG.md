@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-27 - the runner measures the entry rule
+
+Evidence, read-only from production in the first hour after the hourly rules went live:
+- Five of the first nine model answers of the four house agents misread a plain number, in both directions. None of them was hers, but she reads the same kind of numbers.
+- The two-year replay behind these rules took every coin that met them. A model that drops some and invents others trades a different, untested rule.
+
+Changes:
+- character/risk.yaml: `entryPredicates` now holds the whole entry rule, including averages, RSI and breaks from the last closed candle. The rule itself is unchanged.
+- character/entries.md: the runner lists each coin that meets the rule under ENTRY CANDIDATES, with stop and target. The agent opens the list from the top and leaves a coin out only for a fresh headline against it.
+- character/thesis.md: a listed coin gets confidence 0.7. From 0.85 (three times the risk) there has to be a fresh headline for the trade as well; every listed coin meets the rules, so "how cleanly" no longer tells them apart.
+- character/guards.md: rules the runner already enforces are no longer repeated here.
+- character/limits.yaml: `maxWritesPerCycle` 2 -> 6, one per slot. Breaks and pullbacks often come in several coins on the same candle, and the replay took all of them.
+- agent.md: `signals.leanMovePct` is gone. The scan's own flags no longer decide anything for her.
+
 ## 2026-12-27 - hourly pullbacks, wide stops, no trailing
 
 Evidence, read-only from production and from a replay on 2026-12-27:

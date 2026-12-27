@@ -6,6 +6,8 @@ import {
   hostedProseBudget,
   HOSTED_PROSE_MAX_CHARS,
 } from "./resolve.js";
+import { entryConditionText, fullyRuled } from "./entryPredicates.js";
+import { loadAgent } from "./skill.js";
 
 // Every shipped example bundle must be deployable on the HOSTED path.
 //
@@ -72,4 +74,40 @@ describe("example bundles stay hosted-deployable", () => {
       ).toBe(true);
     });
   }
+});
+
+// The four house rules as the two-year replay ran them (2026-12-27). The runner
+// decides on the conditions, not on the prose, so a slip in one line of
+// risk.yaml would quietly trade a rule nobody has tested.
+describe("house entry rules match the replayed ones", () => {
+  const bitcoin = "BTC change7d >= 0%";
+  it.each([
+    [
+      "leo-breakout-hunter",
+      `long only when close at or above the high of the 20 candles before and ema20 above ema50 and change24h >= 0% and ${bitcoin}; short only when close at or below the low of the 20 candles before and ema20 at or below ema50 and change24h <= 0%`,
+    ],
+    [
+      "mia-trend-rider",
+      `long only when change7d >= 3% and change24h >= 0% and ema20 above ema50 and close above ema20 and close within 1 x atr14 of ema20 and ${bitcoin}; short only when change7d <= -3% and change24h <= 0% and ema20 at or below ema50 and close at or below ema20 and close within 1 x atr14 of ema20`,
+    ],
+    [
+      "contrarian-carl",
+      `long only when change7d >= 3% and rsi14 <= 35 and ${bitcoin}; short only when change7d <= -3% and rsi14 >= 65`,
+    ],
+    [
+      "sam-risk-managed-swinger",
+      `long only when change7d >= 3% and ema20 above ema50 and close within 1 x atr14 of ema50 and rsi14 <= 50 and ${bitcoin}; short only when change7d <= -3% and ema20 at or below ema50 and close within 1 x atr14 of ema50 and rsi14 >= 50`,
+    ],
+  ])("%s", (name, rule) => {
+    const { spec } = loadAgent(join(examplesDir, name), "hosted");
+    expect(entryConditionText(spec.risk.entryPredicates ?? [])).toBe(rule);
+    expect(fullyRuled(spec)).toBe(true);
+    // The replay entered within 30 minutes of the close, and in every coin.
+    expect(
+      spec.risk.entryPredicates?.every((c) => c.maxAgeSeconds === 1800),
+    ).toBe(true);
+    expect(spec.limits.maxWritesPerCycle).toBe(
+      spec.risk.maxConcurrentPositions,
+    );
+  });
 });

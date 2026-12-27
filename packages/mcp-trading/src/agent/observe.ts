@@ -55,7 +55,7 @@ import {
 } from "./types.js";
 import { asObj, asArr, asNum, asStr } from "./extract.js";
 import { computeIndicators, Candle, IndicatorSet } from "./indicators.js";
-import { referenceSymbols } from "./entryPredicates.js";
+import { referenceNeedsCandles, referenceSymbols } from "./entryPredicates.js";
 import { scanSetups } from "./setups.js";
 import {
   freshnessOf,
@@ -1747,6 +1747,14 @@ async function observeAll(
     if (!rs.ok || coinId == null) continue;
     const m = asObj((await client.market(String(coinId), trace)).data);
     const price = asObj(m.price);
+    const candles = referenceNeedsCandles(spec.risk.entryPredicates, symbol)
+      ? await fetchCandleContext(
+          client,
+          String(coinId),
+          indicatorRangeOf(spec),
+          trace,
+        )
+      : undefined;
     references.push({
       symbol,
       coinId: String(coinId),
@@ -1754,6 +1762,10 @@ async function observeAll(
       change24h: asNum(price.change24h),
       change7d: asNum(price.change7d),
       freshness: freshnessOf(asObj(m.observation)),
+      ...(candles?.indicators ? { indicators: candles.indicators } : {}),
+      ...(candles?.indicatorContext
+        ? { indicatorContext: candles.indicatorContext }
+        : {}),
     });
   }
 

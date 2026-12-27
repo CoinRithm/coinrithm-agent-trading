@@ -6,6 +6,7 @@ import {
 } from "./observe.js";
 import { parseSkill } from "./skill.js";
 import { renderFolderOfOne } from "./templates.js";
+import type { EntryPredicate } from "./entryPredicates.js";
 import { newState } from "./state.js";
 import { CoinRithmClient } from "./client.js";
 import { CAPITAL_VALUATION_BASIS } from "./capitalSizing.js";
@@ -48,7 +49,11 @@ describe("a coin that only an entry condition measures", () => {
     threshold: 0,
     maxAgeSeconds: 1800,
   } as const;
-  const look = async (watchlist: string[], over: Record<string, unknown>) => {
+  const look = async (
+    watchlist: string[],
+    over: Record<string, unknown>,
+    entryPredicates: EntryPredicate[] = [rule],
+  ) => {
     const resolve = vi.fn(async (q: string) =>
       okData({ match: { coinId: q === "BTC" ? "1" : q, name: q } }),
     );
@@ -64,7 +69,7 @@ describe("a coin that only an entry condition measures", () => {
       }),
       {
         ...spec,
-        risk: { ...spec.risk, watchlist, entryPredicates: [rule] },
+        risk: { ...spec.risk, watchlist, entryPredicates },
       },
       newState("r"),
     );
@@ -80,6 +85,37 @@ describe("a coin that only an entry condition measures", () => {
         coinId: "1",
         change7d: -2,
         freshness: expect.objectContaining({ status: "fresh" }),
+      }),
+    ]);
+  });
+
+  it("is read with its candles only when a condition asks for them", async () => {
+    const now = Math.floor(Date.now() / 3_600_000) * 3600;
+    const candles = vi.fn(async () =>
+      okData({
+        candles: Array.from({ length: 60 }, (_, i) => ({
+          t: now - (60 - i) * 3600,
+          o: 100 + i,
+          h: 101 + i,
+          l: 99 + i,
+          c: 100 + i,
+          v: 1,
+        })),
+      }),
+    );
+    const plain = await look(["ETH"], { candles });
+    expect(candles).not.toHaveBeenCalled();
+    expect(plain.observation.references![0]).not.toHaveProperty("indicators");
+    const asked = await look(["ETH"], { candles }, [
+      rule,
+      { side: "long", symbol: "BTC", metric: "ema20AboveEma50", is: true },
+    ]);
+    expect(candles).toHaveBeenCalledTimes(1);
+    expect(asked.observation.references).toEqual([
+      expect.objectContaining({
+        symbol: "BTC",
+        indicators: expect.objectContaining({ ema20AboveEma50: true }),
+        indicatorContext: expect.objectContaining({ barCount: 60 }),
       }),
     ]);
   });

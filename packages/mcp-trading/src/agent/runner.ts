@@ -27,6 +27,7 @@ import {
 } from "./types.js";
 import {
   canAddToFutures,
+  capitalBudgetOf,
   usesCapitalSizing,
   prepareCapitalAction,
   validateCapitalAction,
@@ -34,7 +35,8 @@ import {
 } from "./capitalSizing.js";
 import { decideMechanical } from "./mechanical.js";
 import { noteCandleLooks, restingCoins } from "./candleLooks.js";
-import { allowedSetups } from "./entryPredicates.js";
+import { entryCandidates, isRuleFlag } from "./entryCandidates.js";
+import { allowedSetups, fullyRuled, ruledSides } from "./entryPredicates.js";
 import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
 import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
@@ -927,12 +929,49 @@ async function runCycleCore(
   const flags = allowedSetups(observation.setups, spec, observation).filter(
     (s) => s.held !== undefined || !resting.includes(baseSymbol(s.symbol)),
   );
-  if (resting.length > 0 || flags.length < observation.setups.length) {
+  if (
+    resting.length > 0 ||
+    flags.length !== observation.setups.length ||
+    flags.some(isRuleFlag)
+  ) {
     observation.setups = flags;
     observationReceipt = buildObservationReceipt(observation);
     Object.assign(baseTrace, observationReceipt);
   }
+  // Complete setups: say so, and do not ask the model about one there is no
+  // room for. A spot buy needs no futures slot, but the same capital.
+  const ruled = ruledSides(spec).length > 0;
+  const { candidates, noRoom } = ruled
+    ? entryCandidates(spec, observation)
+    : { candidates: [], noRoom: [] };
+  if (candidates.length > 0)
+    log(
+      `entry rule met: ${candidates.map((c) => `${c.symbol} ${c.side}`).join(", ")}`,
+    );
+  const refused = noRoom
+    .map((n) => `${n.symbol} ${n.side} (${n.reason})`)
+    .join(", ");
+  if (noRoom.length > 0) {
+    log(`entry rule met without room for the trade: ${refused}`);
+    const spot = spec.venues.includes("spot");
+    const usable = observation.setups.filter((s) => {
+      const blocked = isRuleFlag(s)
+        ? noRoom.find((n) => n.symbol === s.symbol && n.side === s.bias)
+        : undefined;
+      return (
+        !blocked ||
+        (spot && s.bias === "long" && !blocked.reason.startsWith("capital_"))
+      );
+    });
+    if (usable.length < observation.setups.length) {
+      observation.setups = usable;
+      observationReceipt = buildObservationReceipt(observation);
+      Object.assign(baseTrace, observationReceipt);
+    }
+  }
   const gate = evaluateGate(observation, state, policy, nowMs, spec.risk);
+  if (!gate.fire && noRoom.length > 0)
+    gate.reason = `entry rule met, but no room for another trade: ${refused}`;
   const minimumMs = Number.isFinite(deps.minModelIntervalSeconds)
     ? Math.max(0, deps.minModelIntervalSeconds ?? 0) * 1000
     : 0;
@@ -1063,6 +1102,7 @@ async function runCycleCore(
       ...(spec.risk.holdToStopOrTarget === true
         ? { openTrades: spec.risk }
         : {}),
+      ...(ruled ? { entryRule: { candidates, whole: fullyRuled(spec) } } : {}),
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),
       ...(usesCapitalSizing(spec) ? { capitalSizing: spec.capitalSizing } : {}),
@@ -1106,9 +1146,18 @@ async function runCycleCore(
         `position ids limited to [${positionIdLimit.allowedPositionIds.join(", ")}] on schema-enforcing routes`,
       );
     }
-    const maxTokens = chosenDecisionMaxTokens(spec);
+    const ownLimit = chosenDecisionMaxTokens(spec);
+    // One entry takes about 150 tokens. More than four on one candle would be
+    // cut off at the default 1024, so the runner asks for more room itself.
+    const maxTokens =
+      ownLimit ??
+      (candidates.length > 4
+        ? chosenDecisionMaxTokens({ ...spec, decisionMaxTokens: 2_048 })
+        : undefined);
     if (maxTokens !== undefined)
-      log(`answer limit ${maxTokens} tokens (own setting)`);
+      log(
+        `answer limit ${maxTokens} tokens (${ownLimit === undefined ? "many entry candidates" : "own setting"})`,
+      );
     const res = await provider.decide({
       system,
       user,
@@ -1394,18 +1443,14 @@ async function runCycleCore(
   let riskIncreasesThisCycle = 0;
   let openCount = observation.openPositions.length;
   // RUNNING totals so multiple opens in one cycle accumulate correctly.
-  let openMarginMusd = observation.openPositions
-    .filter((p) => p.venue === "futures")
-    .reduce((s, p) => s + (p.marginMusd ?? 0), 0);
+  const startBudget = capitalBudgetOf(observation);
+  let openMarginMusd = startBudget.openMarginMusd;
   let cashAvailableMusd = observation.cashAvailableMusd;
   const capitalSizingEnabled = usesCapitalSizing(
     spec,
     providerName === "mechanical",
   );
-  let committedCapitalMusd =
-    observation.capitalBook?.status === "ready"
-      ? observation.capitalBook.committedCapitalMusd
-      : 0;
+  let committedCapitalMusd = startBudget.committedCapitalMusd;
   const capitalBudget = () => ({
     cashAvailableMusd: cashAvailableMusd ?? Number.NaN,
     committedCapitalMusd,

@@ -2,6 +2,7 @@
 // transcript, historical attestation, or promise of deterministic model replay.
 import type { AgentSpec, Observation, RunState } from "./types.js";
 import { buildDailyRiskBudget, type DailyRiskBudget } from "./prompt.js";
+import { INDICATOR_RANGES } from "./signals.js";
 import { sha256, stableStringify } from "./util.js";
 import {
   sourceTimestamp,
@@ -18,6 +19,7 @@ import {
 } from "./pmContext.js";
 
 export const DECISION_INPUT_MAX_BYTES = 16 * 1024;
+const CANDLE_RANGES = Object.keys(INDICATOR_RANGES);
 export type DecisionInputPhase =
   "before_observation" | "observed" | "decision_input";
 type Scalar = string | number | boolean | null;
@@ -249,7 +251,7 @@ export function buildDecisionInputRecord(
     ...(r.indicatorContext
       ? {
           indicatorContext: {
-            range: code(obj(r.indicatorContext).range, ["1D"]),
+            range: code(obj(r.indicatorContext).range, CANDLE_RANGES),
             asOf: sourceTimestamp(obj(r.indicatorContext).asOf) ?? null,
             intervalStatus: code(obj(r.indicatorContext).intervalStatus, [
               "regular",
@@ -381,6 +383,7 @@ export function buildDecisionInputRecord(
       "uptrend",
       "downtrend",
       "stretched",
+      "entry_rule",
     ]),
     bias: code(r.bias, ["long", "short", "fade-long", "fade-short"]),
     strength: num(r.strength),
@@ -598,7 +601,7 @@ function validRow(value: unknown, keys: string[]): boolean {
       return sourceTimestamp(v) === v;
     if (key === "sentimentTotalVotes") return count(v) !== null;
     if (key === "basis") return code(v, FRESHNESS_BASES) !== null;
-    if (key === "range") return code(v, ["1D"]) !== null;
+    if (key === "range") return code(v, CANDLE_RANGES) !== null;
     if (key === "intervalStatus")
       return code(v, ["regular", "irregular", "unknown"]) !== null;
     if (key === "policyVersion")
@@ -648,6 +651,7 @@ function validRow(value: unknown, keys: string[]): boolean {
           "uptrend",
           "downtrend",
           "stretched",
+          "entry_rule",
           "fade-long",
           "fade-short",
           "fresh",

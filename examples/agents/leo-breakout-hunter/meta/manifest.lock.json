@@ -1,18 +1,18 @@
 {
-  "configHash": "sha256:6f68a9a5653e2be71c5e1ae9ddd6d0d37cafa64c98f883af8f819944c8ce6fe1",
+  "configHash": "sha256:2fdc1bf3dd7e03a373a5d85c850b655fc5b6b508d77c002af63de3e027c0983e",
   "contentHashes": {
     "agent.md": "sha256:308e6fe26577a84d3fd7d7ef2ac3ab10c59aa53010eacdf8129d34644c5d1961",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
-    "character/entries.md": "sha256:655ed81066f61fc3cc75fe87b6006864db57d40888bd13d8b80c4a17b88fbf3f",
-    "character/exits.md": "sha256:f675996bbaa577b8abc5d7e9fbab9a5fe3d480198b6db41bd5146ea2aa4c61bc",
-    "character/guards.md": "sha256:608bfd88d8e6ada7d17921b48e06489b87e287bc110b6956f4a40facca6d79e9",
-    "character/limits.yaml": "sha256:94fcf0780badc87602f88ab9b7ba15abeb248bbeb9a7bdb32badf194a495934c",
+    "character/entries.md": "sha256:ec24413325a1ace2356f5f20b8f502c70e29e11e5f00eaa75e93b0b178668850",
+    "character/exits.md": "sha256:f15cad488f3ddcd211686d7e5c75a8c96803b6194c93014c8452d549b8884b23",
+    "character/guards.md": "sha256:9c8cca65064fb53d4e0373b6ffd4402735112fa3dd2f88865c267fe707dc50c0",
+    "character/limits.yaml": "sha256:83acd92bed945420843194a3356dc7c518caeb35e07e8e0abf8a92bcffd330ba",
     "character/persona.md": "sha256:bbd2949c0ed8ada357d34d5ad9a5ba57a511813c8258cf093d698134243a3450",
     "character/research.md": "sha256:abde4e1e6622b933c0599dabbc165650a25a176126b5bd7de8a9145075be7aee",
-    "character/risk.yaml": "sha256:2a1abe423b45395206cb53d958c62bf73a71838c78d9029d159c03695f58442d",
+    "character/risk.yaml": "sha256:61a47394e7c74789108d3bfbdafb9c9c3b72fd7238233413661357a80641e80d",
     "character/sizing.md": "sha256:e565e842c4dd5308ba5c39749f337ba1c8d6ab5aa5134efcd8af2e7d7e5e8dd8",
     "character/sizing.yaml": "sha256:78f24234cac0b2085e5f065136d4c7a3c118a410bb8410929aa8290044cd05d0",
-    "character/thesis.md": "sha256:ead3361ddf6074472bd3855ad24b6cbc61c95819d87d5a0aa17fab026b03c486",
+    "character/thesis.md": "sha256:60c855a03b6160bfcf4dc33fedb05995b3167c26a1e880ea0aefb05cf5d1c4eb",
     "character/universe.yaml": "sha256:2ef65d5e726954793402b976f168d17e1d29c4ff65627f594c5e127598d6707f",
     "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:b2457f7fee4be0e20b52669184502626ed54778a64f7dd4abda88398caa7fa4d",
@@ -101,7 +101,7 @@
       "maxDailyLossMusd": 0,
       "maxOpenMarginMusd": 35000,
       "maxTradesPerDay": 0,
-      "maxWritesPerCycle": 2
+      "maxWritesPerCycle": 6
     },
     "mode": "self-host",
     "model": {
@@ -120,6 +120,18 @@
     "risk": {
       "entryPredicates": [
         {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "brokeRecentHigh",
+          "side": "long"
+        },
+        {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "long"
+        },
+        {
           "maxAgeSeconds": 1800,
           "metric": "change24h",
           "operator": "gte",
@@ -133,6 +145,18 @@
           "side": "long",
           "symbol": "BTC",
           "threshold": 0
+        },
+        {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "brokeRecentLow",
+          "side": "short"
+        },
+        {
+          "is": false,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "short"
         },
         {
           "maxAgeSeconds": 1800,
@@ -241,7 +265,7 @@
       "maxDailyLossMusd": 0,
       "maxOpenMarginMusd": 35000,
       "maxTradesPerDay": 1000000,
-      "maxWritesPerCycle": 2
+      "maxWritesPerCycle": 6
     },
     "model": {
       "name": "claude-sonnet-4-6",
@@ -260,6 +284,18 @@
       "blocklist": [],
       "entryPredicates": [
         {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "brokeRecentHigh",
+          "side": "long"
+        },
+        {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "long"
+        },
+        {
           "maxAgeSeconds": 1800,
           "metric": "change24h",
           "operator": "gte",
@@ -273,6 +309,18 @@
           "side": "long",
           "symbol": "BTC",
           "threshold": 0
+        },
+        {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "brokeRecentLow",
+          "side": "short"
+        },
+        {
+          "is": false,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "short"
         },
         {
           "maxAgeSeconds": 1800,

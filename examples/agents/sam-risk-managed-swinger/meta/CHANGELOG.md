@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-27 - the runner measures the entry rule
+
+Evidence, read-only from production in the first hour after the hourly rules went live:
+- Five of the first nine model answers of the four house agents misread a plain number, in both directions. Sam proposed three longs in BNB at RSI 60 to 62 where his rule says 50 or less, and skipped once because "4.57% is above the 20% storm rule".
+- The two-year replay behind these rules took every coin that met them. A model that drops some and invents others trades a different, untested rule.
+
+Changes:
+- character/risk.yaml: `entryPredicates` now holds the whole entry rule, including averages, RSI and breaks from the last closed candle. The rule itself is unchanged.
+- character/entries.md: the runner lists each coin that meets the rule under ENTRY CANDIDATES, with stop and target. The agent opens the list from the top and leaves a coin out only for a fresh headline against it.
+- character/entries.md: the storm rule (no entry with a stop more than 20% away) and the two-loss reset are gone. Neither was part of the tested rule, and the wide-stop case is already handled by the position size.
+- character/guards.md: rules the runner already enforces are no longer repeated here.
+- character/limits.yaml: `maxWritesPerCycle` 2 -> 5, one per slot. Breaks and pullbacks often come in several coins on the same candle, and the replay took all of them.
+- agent.md: `signals.pullbackAtr` is gone. The scan's own flags no longer decide anything for him.
+
 ## 2026-12-27 - 4-hour swings, wide stops, no trailing
 
 Evidence, read-only from production and from a replay on 2026-12-27:
