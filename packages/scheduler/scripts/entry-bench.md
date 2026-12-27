@@ -76,6 +76,8 @@ The SQL derives flags without exporting amounts or positions. No open futures po
 
 ## Perpetual scoring
 
+Run `npm run test:entry-bench` in `packages/scheduler` to check the evaluator with synthetic fixtures only. The scheduler CI job runs these Node tests after Vitest checks runtime coverage. Neither check requires a private benchmark export.
+
 The CLI reads two JSONL files without database or provider clients. Use Node 22.20+ or 24. From packages/scheduler run the following. All IDs, prices and costs below are illustrative.
 
 ```sh
