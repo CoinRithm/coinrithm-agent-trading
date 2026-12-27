@@ -35,7 +35,15 @@ Read `entryCoverage` first, both overall and for each roster slot. The existing 
 
 ## Compare with a random time
 
-Read `randomTime.all.meanBps.delta` alongside the original `all.meanBps.delta`. A positive value means the actual entries outperformed the corresponding alternative in that sample. The samples can differ. An agent with no skips can still have a random-time comparison.
+Use `sameEntries.all` to compare all alternatives on exactly the same executed opens. Its `meanBps` reports actual performance, cash, a long position, the matched skip and a random time. Each `vs` field subtracts that alternative from actual performance before rounding. Check `sameEntries.basis` for net perpetual returns or gross hourly direction. Use `sameEntries.byRosterSlot` for individual agents.
+
+Read `coverage` and `entryUtcDays` with these means. Only `both` contributes to the means and day count. If no entry has both controls, every mean is null. The four counts partition the scored entries. Missing actual outcomes appear separately in `entryCoverage.unavailable`. Verify these totals for each sample.
+
+- `both + skipOnly` equals `all.pairs`.
+- `both + randomOnly` equals `randomTime.all.pairs`.
+- Adding `both`, `skipOnly`, `randomOnly` and `neither` gives `entryCoverage.scored.entries`.
+
+Keep the broader estimates alongside this comparison. In one synthetic example, two entries beat random timing by 100 bps on average. Only one entry had a matched skip. That entry trailed both alternatives by 100 bps. The difference came from which entries were measurable. The smaller sample can also be selective.
 
 - Draw one time for each eligible entry before loading prices. Seed 74634, cycle, asset identity and side determine the draw. Shared entries keep the same draw across cohorts with the same time assumptions. No raw identifiers appear in the report.
 - Sample from the minute or hourly grid starting strictly after the training start plus the configured delay. The control must exit strictly before the hidden week. Exclude every window touching the actual trade, including shared endpoints. The same side, horizon and cost assumptions apply. Different entries can draw the same control.

@@ -528,6 +528,115 @@ test("random time uses the same draw across cohorts and never redraws a missing 
     control_incomplete_path: 1,
   });
 });
+function fourDays(spreadBps) {
+  return Array.from({ length: 4 * 1440 }, (_, i) => ({
+    ...asset,
+    t: iso(Date.parse(cfg.start) + min * i),
+    market: "perpetual",
+    mid: 100,
+    spreadBps,
+    fundingBps: 0,
+  }));
+}
+
+test("the same entries can lose to both alternatives when the broader clock result is positive", async () => {
+  const options = {
+    ...cfg,
+    end: "2026-12-12T00:00:00Z",
+    feeBps: 0,
+    slippageBps: 0,
+  };
+  const rows = [cycle(0), cycle(1, null), { ...cycle(2), route: 2 }];
+  const bars = fourDays(0);
+  const exitMinute =
+    (base - Date.parse(cfg.start)) / min + 1 + options.horizonMinutes;
+  bars[exitMinute].mid = 99;
+  bars[exitMinute + 2 * 1440].mid = 103;
+  const r = await evaluate(rows, bars, options);
+  assert.equal(r.randomTime.all.meanBps.delta, 100);
+  assert.equal(r.all.meanBps.delta, -100);
+  const shared = r.sameEntries.all;
+  assert.deepEqual(shared.coverage, {
+    both: 1,
+    skipOnly: 0,
+    randomOnly: 1,
+    neither: 0,
+  });
+  assert.equal(shared.entryUtcDays, 1);
+  assert.deepEqual(shared.meanBps, {
+    actual: -100,
+    cash: 0,
+    long: -100,
+    matchedSkip: 0,
+    randomTime: 0,
+    vsLong: 0,
+    vsMatchedSkip: -100,
+    vsRandomTime: -100,
+  });
+  assert.deepEqual(r.sameEntries.byRosterSlot[0], shared);
+  assert.equal(r.sameEntries.byRosterSlot[1].meanBps.actual, null);
+  // Two fills on one cycle get only one skip. Joining by cycle would count both.
+  rows[0].actions.push({ ...rows[0].actions[0] });
+  const repeated = await evaluate(rows, bars, options);
+  assert.equal(repeated.sameEntries.all.coverage.both, 1);
+  assert.equal(repeated.sameEntries.all.coverage.randomOnly, 2);
+});
+
+test("the intersection compares net returns with costs and separates missing controls from missing entries", async () => {
+  const [rows, bars] = fixture();
+  const r = await evaluate([...rows, cycle(3, "short")], bars, cfg);
+  assert.deepEqual(r.sameEntries.all.coverage, {
+    both: 0,
+    skipOnly: 1,
+    randomOnly: 0,
+    neither: 0,
+  });
+  assert.ok(Object.values(r.sameEntries.all.meanBps).every((x) => x === null));
+  assert.equal(r.entryCoverage.unavailable.incomplete_path, 1);
+  const gaps = await evaluate(rows, bars.slice(0, 122), cfg);
+  assert.equal(gaps.sameEntries.all.coverage.neither, 1);
+  const full = fourDays(4);
+  for (const bar of bars)
+    full[(Date.parse(bar.t) - Date.parse(cfg.start)) / min] = bar;
+  const scored = await evaluate(rows, full, {
+    ...cfg,
+    end: "2026-12-12T00:00:00Z",
+  });
+  assert.equal(scored.sameEntries.all.meanBps.actual, 80.91);
+  assert.equal(scored.sameEntries.all.meanBps.matchedSkip, -19);
+  assert.equal(scored.sameEntries.all.meanBps.randomTime, -18);
+  assert.equal(scored.sameEntries.all.meanBps.vsRandomTime, 98.91);
+  assert.equal(scored.sameEntries.basis, "net");
+});
+
+test("hourly overlap uses the same short and long windows and leaks no row identifiers", async () => {
+  const [rows, bars] = hours();
+  const full = Array.from({ length: 6 * 24 }, (_, i) => ({
+    ...asset,
+    market: "paper-hourly",
+    volumeMissingVenues: 0,
+    openUsd: 100,
+    t: iso(Date.parse(cfg.start) + (i - 24) * 60 * min),
+  }));
+  for (const bar of bars)
+    full[24 + (Date.parse(bar.t) - Date.parse(cfg.start)) / (60 * min)] = bar;
+  const options = { ...hourly, end: "2026-12-13T00:00:00Z" };
+  await withExports(options, [rows, full], async (run) => {
+    const result = await run();
+    assert.equal(result.status, 0);
+    const shared = JSON.parse(result.stdout).sameEntries;
+    assert.equal(shared.basis, "gross direction only");
+    assert.equal(shared.all.coverage.both, 1);
+    assert.equal(shared.all.meanBps.actual, 200);
+    assert.equal(shared.all.meanBps.vsLong, 400);
+    assert.equal(shared.all.meanBps.vsMatchedSkip, 300);
+    assert.doesNotMatch(
+      JSON.stringify(shared),
+      /net|fees|funding|slippage|spread|sha256:|BTC|cycle|agent/i,
+    );
+  });
+});
+
 test("hourly timing compares direction at the next open without claiming net returns", async () => {
   const [rows, bars] = hours();
   bars[25].openUsd = 800; // current hour does not enter volatility or the entry price

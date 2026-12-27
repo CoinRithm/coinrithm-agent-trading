@@ -168,15 +168,60 @@ function pair(r, a, b, hourly) {
   };
 }
 
+// Compare both alternatives on the very same fills. Keep one row per open,
+// since a cycle can place several orders but use a given skip only once.
+function sharedSample(rows, hourly) {
+  const coverage = { both: 0, skipOnly: 0, randomOnly: 0, neither: 0 };
+  const days = new Set();
+  const common = [];
+  for (const { t, result, skip, clock } of rows) {
+    if (typeof result === "string") continue;
+    if (!skip || !clock) {
+      count(coverage, skip ? "skipOnly" : clock ? "randomOnly" : "neither");
+      continue;
+    }
+    coverage.both++;
+    days.add(Math.floor(t / day));
+    const actual = hourly ? result.gross : result.net;
+    const long = hourly ? result.longGross : result.longNet;
+    const matchedSkip = hourly ? skip.gross : skip.net;
+    const randomTime = hourly ? clock.gross : clock.net;
+    common.push({
+      actual,
+      cash: 0,
+      long,
+      matchedSkip,
+      randomTime,
+      vsLong: actual - long,
+      vsMatchedSkip: actual - matchedSkip,
+      vsRandomTime: actual - randomTime,
+    });
+  }
+  const meanBps = {};
+  for (const key of [
+    "actual",
+    "cash",
+    "long",
+    "matchedSkip",
+    "randomTime",
+    "vsLong",
+    "vsMatchedSkip",
+    "vsRandomTime",
+  ])
+    meanBps[key] = round(average(common.map((r) => r[key])));
+  return { coverage, entryUtcDays: days.size, meanBps };
+}
+
 function clockComparison(outcomes, tapes, measure, cfg, hourly) {
   const pairs = [],
     coverage = [],
     days = new Set();
   // Skip matching groups paired entries first. Restore day order for resampling.
-  for (const { trade, result, agent, t } of [...outcomes].sort(
+  for (const { trade, result, agent, t, skip } of [...outcomes].sort(
     (a, b) => a.t - b.t,
   )) {
     const window = trade.clock;
+    let clock;
     let reason = null;
     if (typeof result !== "string") {
       if (!window) reason = "no_nonoverlapping_time";
@@ -184,19 +229,32 @@ function clockComparison(outcomes, tapes, measure, cfg, hourly) {
         const control = measure(tapes.get(trade.coin), window, trade.side, cfg);
         if (typeof control === "string") reason = "control_" + control;
         else {
+          clock = control;
           pairs.push(pair(trade, result, control, hourly));
           days.add(Math.floor(window.entry / day));
         }
       }
     }
-    coverage.push({ agent, t, result, reason });
+    coverage.push({ agent, t, result, reason, skip, clock });
   }
   return {
-    seed: clockSeed,
-    controlUtcDays: days.size,
-    entryCoverage: entryCoverage(coverage, hourly),
-    all: summary(pairs, hourly),
-    byRosterSlot: rosterSummaries(cfg.agents, pairs, coverage, hourly),
+    sameEntries: {
+      basis: hourly ? "gross direction only" : "net",
+      all: sharedSample(coverage, hourly),
+      byRosterSlot: cfg.agents.map((agent) =>
+        sharedSample(
+          coverage.filter((r) => r.agent === agent),
+          hourly,
+        ),
+      ),
+    },
+    randomTime: {
+      seed: clockSeed,
+      controlUtcDays: days.size,
+      entryCoverage: entryCoverage(coverage, hourly),
+      all: summary(pairs, hourly),
+      byRosterSlot: rosterSummaries(cfg.agents, pairs, coverage, hourly),
+    },
   };
 }
 
@@ -585,6 +643,7 @@ export async function evaluate(cycles, bars, cfg) {
       t: r.entry,
       agent: r.agent,
       result: a,
+      skip: typeof b === "string" ? undefined : b,
       reason: typeof b === "string" ? "control_" + b : null,
     });
     if (typeof a === "string" || typeof b === "string") {
@@ -620,7 +679,7 @@ export async function evaluate(cycles, bars, cfg) {
     },
     stats,
     exclusions,
-    randomTime: clockComparison(outcomes, tapes, measure, cfg, hourly),
+    ...clockComparison(outcomes, tapes, measure, cfg, hourly),
     entryCoverage: entryCoverage(outcomes, hourly),
     all: summary(pairs, hourly),
     byRosterSlot: rosterSummaries(agents, pairs, outcomes, hourly),
