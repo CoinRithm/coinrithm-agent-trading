@@ -25,8 +25,9 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
 - Agent runner: optional `risk.holdToStopOrTarget` leaves a futures trade with a
   stop and a target alone, for 30 days at most. The runner refuses to close it
   early or move its levels (`held_to_stop_or_target`), drops earlier exits from
-  its thesis and does not ask the model about it. Agents without the setting are
-  unchanged.
+  its thesis and does not ask the model about it. Trades that are already open
+  when the setting is switched on follow it too, and get their own stated exits
+  back when it is switched off. Agents without the setting are unchanged.
 - Agent prompt: open positions follow the strategy's own exit rules. The old text
   told every agent to move the stop to entry and trail it, which earned less
   than leaving the trade alone in the same two-year test.

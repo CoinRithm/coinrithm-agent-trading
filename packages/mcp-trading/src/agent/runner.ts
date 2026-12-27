@@ -721,6 +721,7 @@ async function runCycleCore(
   // gone. Before the receipt, so the hash covers exactly what the model sees.
   // PM theses are pruned only when the pm venue was actually read.
   const thesisMaint = attachTheses(observation, state, nowMs, {
+    risk: spec.risk,
     prunePm: spec.venues.includes("pm"),
   });
   for (const key of thesisMaint.pruned)

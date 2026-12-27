@@ -355,8 +355,9 @@ triggerPolicy:
   (`held_to_stop_or_target`), and an open trade like that does not wake the
   model. Its stop, its target and a fixed limit of 30 days still close it, and so
   do your kill switches. A price level or a shorter time stop the model writes in
-  its thesis is dropped with a note. A trade without a stop or a target stays
-  manageable.
+  its thesis is dropped with a note. Trades that were open before you set it are
+  covered too, and their own exits count again when you turn it off. A trade
+  without a stop or a target stays manageable.
   The test above never closes a trade early, so this keeps a live record
   comparable with it. Whether closing by hand costs money is open.
 - `signals.pullbackAtr` adds a flag for a standing EMA20/EMA50 trend whose price

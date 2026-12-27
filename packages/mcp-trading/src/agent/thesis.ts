@@ -28,6 +28,7 @@ import {
   ThesisView,
   Venue,
 } from "./types.js";
+import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 import { STOP_FLOOR_SLACK } from "./stopFloor.js";
 
 // A time stop shorter than an hour on a 3-minute cadence is the churn this
@@ -258,7 +259,7 @@ export function holdMinutesOf(
 }
 
 function view(
-  t: PositionThesis,
+  t: Thesis,
   holdMinutes: number,
   invalidatedBy: string | undefined,
 ): ThesisView {
@@ -336,10 +337,9 @@ export function attachTheses(
   observation: Observation,
   state: RunState,
   nowMs: number,
-  opts: { prunePm: boolean },
+  opts: { prunePm: boolean; risk?: OpenTradeRisk },
 ): { attached: number; pruned: string[] } {
-  const theses = state.theses;
-  if (!theses) return { attached: 0, pruned: [] };
+  const theses = state.theses ?? {};
   const live = new Set<string>();
   let attached = 0;
   for (const pos of observation.openPositions) {
@@ -347,8 +347,27 @@ export function attachTheses(
     const key = thesisKey("futures", pos.id);
     live.add(key);
     const t = theses[key];
-    if (!t) continue;
-    pos.thesis = evaluateFuturesThesis(t, pos, nowMs);
+    // The setting or the second protective level can arrive after entry.
+    // Evaluate the current rule without overwriting an earlier saved thesis.
+    if (runsAlone(opts.risk, pos)) {
+      const opened = [pos.openedAt, t?.openedAt]
+        .map((at) => Date.parse(at ?? ""))
+        .find(Number.isFinite);
+      if (opened === undefined) continue; // never guess an opening time
+      const minutes = Math.max(0, Math.floor((nowMs - opened) / 60_000));
+      const limit = THESIS_MAX_HOLD_MINUTES;
+      pos.thesis = view(
+        {
+          summary: t?.summary ?? "(no summary stated)",
+          invalidation: { maxHoldMinutes: limit },
+        },
+        minutes,
+        minutes >= limit ? `held ${minutes}m, time stop ${limit}m` : undefined,
+      );
+    } else {
+      if (!t) continue;
+      pos.thesis = evaluateFuturesThesis(t, pos, nowMs);
+    }
     attached += 1;
   }
   for (const pos of observation.pmPositions ?? []) {

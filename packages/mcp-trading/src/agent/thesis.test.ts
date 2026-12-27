@@ -442,6 +442,41 @@ describe("evaluatePmThesis", () => {
 });
 
 describe("attachTheses / thesisExits / pruning", () => {
+  const hold = { prunePm: true, risk: { holdToStopOrTarget: true } };
+  const protectedTrade = { stopLossPrice: 60000, takeProfitPrice: 71000 };
+
+  it("applies hold to an older thesis without replacing the saved exit", () => {
+    const state = newState("r");
+    const prior = futuresThesis();
+    state.theses = { [thesisKey("futures", 52)]: prior };
+    const position = futuresPos({
+      ...protectedTrade,
+      markPrice: 63000,
+      openedAt: minutesAgo(300),
+    });
+    const o = obs({ openPositions: [position] });
+    attachTheses(o, state, NOW, hold);
+    expect(thesisExits(o)).toHaveLength(0);
+    expect(position.thesis?.invalidation).toEqual({ maxHoldMinutes: 43200 });
+    expect(state.theses["futures:52"]).toEqual(futuresThesis());
+    attachTheses(o, state, NOW, { prunePm: true });
+    expect(thesisExits(o)).toHaveLength(1);
+    delete position.takeProfitPrice;
+    attachTheses(o, state, NOW, hold);
+    expect(thesisExits(o)).toHaveLength(1);
+  });
+
+  it("times a protected trade from its actual open without saved state", () => {
+    const state = newState("r");
+    const open = futuresPos({ ...protectedTrade, openedAt: minutesAgo(43200) });
+    const o = obs({ openPositions: [open] });
+    attachTheses(o, state, NOW - 1, hold);
+    expect(thesisExits(o)).toHaveLength(0);
+    attachTheses(o, state, NOW, hold);
+    expect(thesisExits(o)).toHaveLength(1);
+    expect(state.theses).toBeUndefined();
+  });
+
   it("attaches evaluated views to the matching positions and prunes orphans", () => {
     const state = newState("r");
     state.theses = {

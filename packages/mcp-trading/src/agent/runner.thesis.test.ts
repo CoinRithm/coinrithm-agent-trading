@@ -688,6 +688,31 @@ describe("runCycle: thesis evaluation and exits", () => {
     expect(r.planned[0].reason).toMatch(/time stop 240m/);
   });
 
+  it("checks hold on positions opened before it was enabled", async () => {
+    for (const expired of [false, true]) {
+      const client = baseClient({
+        futuresPositions: async () =>
+          okData({
+            positions: [
+              heldBtc({
+                markPrice: 63900,
+                openedAt: minutesAgo(expired ? 43201 : 300),
+              }),
+            ],
+          }),
+      });
+      const d = deps({ live: false }, client);
+      d.spec.risk.holdToStopOrTarget = true;
+      if (!expired)
+        d.state.theses = { [thesisKey("futures", 52)]: btcThesis() };
+      const r = await runCycle(d);
+      expect(r.planned.some((p) => p.code === "thesis_invalidated")).toBe(
+        expired,
+      );
+      expect(client.closeFutures).not.toHaveBeenCalled();
+    }
+  });
+
   it("dry-run: the exit is planned, never written, and the model still sees the broken thesis", async () => {
     const client = baseClient({
       futuresPositions: async () =>
