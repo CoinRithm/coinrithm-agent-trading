@@ -8,6 +8,18 @@ Use the approved private server only. Verify each of the five house agent IDs an
 
 Freeze an exclusive UTC midnight end and a training start before reading outcomes. The newest seven days before end stay sealed. The SQL and evaluator both enforce that boundary. Only an authorized operator should run entry-cycles.sql against the verified scheduler database in read-only mode. Supply psql variables roster (a JSON array of five objects with integer id and owner), start and end (UTC). Use -X -qAt -v ON_ERROR_STOP=1 and a private output file. Reject incomplete exports and empty results. Never send input rows in chat. Inspect aggregate coverage first.
 
+## Verify the files before interpreting results
+
+Use the matching SQL scripts and CLI revision together. Run each SQL file with psql's `-f` option, wait for a successful exit and preserve the final JSON line. Both SQL scripts emit a footer with the [psql row count](https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-VARIABLES), file kind, requested start and exclusive end. The end includes the seven days withheld from the data. A separate perpetual data producer must also write a footer once its source has completed successfully. For example, a file with 244 minute observations ends with this line.
+
+```json
+{"entryExport":"perpetual","rows":244,"start":"2026-12-01T00:00:00Z","end":"2026-12-24T00:00:00Z"}
+```
+
+The CLI checks both files and reports `exportRows` excluding footers. Regenerate older files at the source. Never count a possibly interrupted local copy and add its own footer. A missing row can reverse the measured return even when every remaining line parses. In the synthetic test, omitting the last losing entry changed the mean from −168.865 to +80.91 basis points.
+
+This detects interrupted transfers and accidental file mix-ups. Matching counts do not prove source coverage, roster identity, authenticity or completeness of the retained history. Check those separately. The in-memory `evaluate` function takes already decoded rows for tests. Use the CLI for file checks.
+
 ## Check what the matched sample leaves out
 
 Read `entryCoverage` first, both overall and for each roster slot. The existing `all` result describes only complete matched pairs. An entry can have a measured loss even when no comparable skip exists. A positive matched result can therefore coexist with losses across the broader sample.

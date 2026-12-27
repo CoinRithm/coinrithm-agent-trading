@@ -72,4 +72,7 @@ SELECT jsonb_build_object(
    'executed',p->'executed','replayed',p->'executionReplayed'))
    FROM jsonb_array_elements(actions) p),'[]'::jsonb)
 ) FROM cycles ORDER BY ts,id;
+-- Keep this immediately after the data SELECT. psql supplies its row count.
+SELECT jsonb_build_object('entryExport','cycles','rows',:'ROW_COUNT'::bigint,
+  'start',:'start'::timestamptz,'end',:'end'::timestamptz);
 COMMIT;

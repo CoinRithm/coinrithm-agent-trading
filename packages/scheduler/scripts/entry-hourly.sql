@@ -29,4 +29,7 @@ WHERE (SELECT count(*)=count(DISTINCT ucid) AND count(*)=(SELECT count(*) FROM r
   AND b.cutoff=date_trunc('day',b.cutoff)
   AND p."timestamp"=date_trunc('hour',p."timestamp")
 ORDER BY p.ucid,p."timestamp";
+-- Keep this immediately after the data SELECT. psql supplies its row count.
+SELECT jsonb_build_object('entryExport','paper-hourly','rows',:'ROW_COUNT'::bigint,
+  'start',:'start'::timestamptz,'end',:'end'::timestamptz);
 COMMIT;

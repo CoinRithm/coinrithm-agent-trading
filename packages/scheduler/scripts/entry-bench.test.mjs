@@ -232,38 +232,101 @@ test("missing own outcomes stay unknown and lost controls never erase valid retu
   assert.equal(lost.entryCoverage.outsidePairs.meanBps.net, null);
   assert.deepEqual(lost.entryCoverage.outsideReasons, {});
 });
-test("real CLI with synthetic files writes aggregates only and cannot echo malformed input", async () => {
+async function withExports(options, data, check) {
   const fs = await import("node:fs/promises"),
     os = await import("node:os"),
     path = await import("node:path"),
     { spawnSync } = await import("node:child_process"),
     { fileURLToPath } = await import("node:url");
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "entry-test-"));
-  const [cycles, ticks] = fixture(),
-    files = ["cycles.jsonl", "ticks.jsonl"].map((x) => path.join(dir, x));
+  const files = ["cycles.jsonl", "ticks.jsonl"].map((x) => path.join(dir, x));
+  const serialize = (rows) =>
+    rows.map((x) => JSON.stringify(x)).join("\n") + "\n";
+  const exports = data.map((rows, i) => [
+    ...rows,
+    {
+      entryExport: i === 0 ? "cycles" : (options.market ?? "perpetual"),
+      rows: rows.length,
+      start: options.start.replace("Z", "+00:00"),
+      end: options.end.replace("Z", "+00:00"),
+    },
+  ]);
   try {
-    for (const [i, rows] of [cycles, ticks].entries())
-      await fs.writeFile(
-        files[i],
-        rows.map((x) => JSON.stringify(x)).join("\n") + "\n",
-      );
     const cli = fileURLToPath(import.meta.resolve("./entry-bench.mjs"));
-    const run = () =>
-      spawnSync("node", [cli, JSON.stringify(cfg), ...files], {
+    const run = async (change) => {
+      const inputs = globalThis.structuredClone(exports);
+      change?.(inputs);
+      for (const [i, rows] of inputs.entries())
+        await fs.writeFile(
+          files[i],
+          typeof rows === "string" ? rows : serialize(rows),
+        );
+      return spawnSync("node", [cli, JSON.stringify(options), ...files], {
         encoding: "utf8",
       });
-    const result = run();
-    assert.equal(result.status, 0);
-    assert.equal(JSON.parse(result.stdout).all.pairs, 1);
-    await fs.writeFile(files[0], "{bad-input-private-marker");
-    const invalid = run();
-    assert.equal(invalid.status, 1);
-    assert.equal(invalid.stdout, "");
-    assert(!invalid.stderr.includes("private-marker"));
+    };
+    await check(run);
   } finally {
     for (const f of files) await fs.rm(f, { force: true });
     await fs.rmdir(dir);
   }
+}
+
+test("CLI checks counts for both markets and cannot echo malformed input", async () => {
+  for (const [options, data] of [
+    [cfg, fixture()],
+    [hourly, hours()],
+  ]) {
+    await withExports(options, data, async (run) => {
+      const result = await run();
+      assert.equal(result.status, 0);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.all.pairs, 1);
+      assert.deepEqual(report.exportRows, {
+        cycles: 2,
+        [options.market ?? "perpetual"]: data[1].length,
+      });
+      assert(!result.stdout.includes("sha256:"));
+      const invalid = await run(
+        (inputs) => (inputs[0] = "{bad-input-private-marker"),
+      );
+      assert.equal(invalid.status, 1);
+      assert.equal(invalid.stdout, "");
+      assert(!invalid.stderr.includes("private-marker"));
+    });
+  }
+});
+
+test("CLI withholds a misleading profit when the final losing entry or its price goes missing", async () => {
+  const [cycles, ticks] = fixture();
+  cycles.push(cycle(2));
+  ticks.push(...tape(2, -4));
+  await withExports(cfg, [cycles, ticks], async (run) => {
+    const full = await run();
+    assert.equal(full.status, 0);
+    assert.equal(
+      JSON.parse(full.stdout).entryCoverage.scored.meanBps.net,
+      -168.865,
+    );
+    for (const change of [
+      (x) => x.splice(-2),
+      (x) => x.splice(-2, 1),
+      (x) => x.pop(),
+      (x) => x.push(x[0]),
+      (x) => x.push(x.at(-1)),
+      (x) => (x.at(-1).start = "2026-11-30T00:00:00Z"),
+      (x) => (x.at(-1).end = "2026-12-25T00:00:00Z"),
+      (x) => (x.at(-1).entryExport = "paper-hourly"),
+      (x) => x.splice(0, x.length, { ...x.at(-1), rows: 0 }),
+    ]) {
+      for (const i of [0, 1]) {
+        const partial = await run((inputs) => change(inputs[i]));
+        assert.equal(partial.status, 1);
+        assert.equal(partial.stdout, "");
+        assert.match(partial.stderr, /export footers/);
+      }
+    }
+  });
 });
 
 const hourly = {

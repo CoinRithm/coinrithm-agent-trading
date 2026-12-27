@@ -561,10 +561,38 @@ export async function evaluate(cycles, bars, cfg) {
     ),
   };
 }
-async function* lines(path) {
+// A clean EOF can follow a complete JSON row in the middle of an export.
+// Validate the producer's final count and partition before releasing results.
+async function* lines(path, kind, cfg, counts) {
   const input = createReadStream(path, { encoding: "utf8" });
-  const stream = createInterface({ input, crlfDelay: Infinity });
-  for await (const line of stream) if (line.trim()) yield JSON.parse(line);
+  let rows = 0,
+    finished = false;
+  try {
+    const stream = createInterface({ input, crlfDelay: Infinity });
+    for await (const line of stream) {
+      if (!line.trim()) continue;
+      check(!finished, "rows after export footer");
+      const row = JSON.parse(line);
+      if (Object.hasOwn(row, "entryExport")) {
+        check(
+          row.entryExport === kind &&
+            rows > 0 &&
+            row.rows === rows &&
+            timestamp(row.start) === timestamp(cfg.start) &&
+            timestamp(row.end) === timestamp(cfg.end),
+          "incomplete or mismatched export",
+        );
+        finished = true;
+      } else {
+        rows++;
+        yield row;
+      }
+    }
+    check(finished, "missing export footer");
+    counts[kind] = rows;
+  } finally {
+    input.destroy();
+  }
 }
 if (
   process.argv[1] &&
@@ -572,15 +600,19 @@ if (
 ) {
   try {
     const [options, cycles, prices] = process.argv.slice(2);
+    const cfg = JSON.parse(options);
+    const exportRows = {};
     const report = await evaluate(
-      lines(cycles),
-      lines(prices),
-      JSON.parse(options),
+      lines(cycles, "cycles", cfg, exportRows),
+      lines(prices, cfg.market ?? "perpetual", cfg, exportRows),
+      cfg,
     );
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(
+      JSON.stringify({ ...report, exportRows }, null, 2) + "\n",
+    );
   } catch {
     process.stderr.write(
-      "Invalid or out-of-scope input. Check house roster, projection, partition and price data.\n",
+      "Invalid or out-of-scope input. Check export footers, house roster, projection, partition and price data.\n",
     );
     process.exitCode = 1;
   }
