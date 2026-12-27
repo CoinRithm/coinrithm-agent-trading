@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { evaluate } from "./entry-bench.mjs";
 
 const min = 60000,
@@ -375,7 +376,12 @@ async function withExports(options, data, check) {
         encoding: "utf8",
       });
     };
-    await check(run);
+    await check(
+      run,
+      exports.map((rows) =>
+        createHash("sha256").update(serialize(rows)).digest("hex"),
+      ),
+    );
   } finally {
     for (const f of files) await fs.rm(f, { force: true });
     await fs.rmdir(dir);
@@ -387,10 +393,14 @@ test("CLI checks counts for both markets and cannot echo malformed input", async
     [cfg, fixture()],
     [hourly, hours()],
   ]) {
-    await withExports(options, data, async (run) => {
+    await withExports(options, data, async (run, [cycles, prices]) => {
       const result = await run();
       assert.equal(result.status, 0);
       const report = JSON.parse(result.stdout);
+      assert.deepEqual(report.exportSha256, {
+        cycles,
+        [options.market ?? "perpetual"]: prices,
+      });
       if (options === cfg) {
         assert.equal(report.method, "house-entry-timing-v2");
         const old = await run((inputs) => {
@@ -421,6 +431,43 @@ test("CLI checks counts for both markets and cannot echo malformed input", async
       assert(!invalid.stderr.includes("private-marker"));
     });
   }
+});
+
+test("pinned exports reject revised rows even when both footers still match", async () => {
+  const options = { ...cfg };
+  await withExports(options, fixture(), async (run) => {
+    const first = await run();
+    assert.equal(first.status, 0);
+    const pin = JSON.parse(first.stdout).exportSha256;
+    assert.match(pin.cycles, /^[a-f0-9]{64}$/);
+    assert.match(pin.perpetual, /^[a-f0-9]{64}$/);
+    options.expectedExportSha256 = pin;
+    assert.equal((await run()).stdout, first.stdout);
+    for (const change of [
+      ([cycles]) => (cycles[0].route = 2),
+      ([, bars]) => (bars.at(-2).mid = 73),
+      ([, bars]) => {
+        bars.shift();
+        bars.at(-1).rows--;
+      },
+    ]) {
+      const replay = await run(change);
+      assert.equal(replay.status, 1);
+      assert.equal(replay.stdout, "");
+      assert(!replay.stderr.includes(pin.cycles));
+    }
+    for (const invalid of [
+      null,
+      {},
+      { cycles: pin.cycles },
+      { ...pin, other: 1 },
+    ]) {
+      options.expectedExportSha256 = invalid;
+      const replay = await run();
+      assert.equal(replay.status, 1);
+      assert.equal(replay.stdout, "");
+    }
+  });
 });
 
 test("CLI withholds a misleading profit when the final losing entry or its price goes missing", async () => {

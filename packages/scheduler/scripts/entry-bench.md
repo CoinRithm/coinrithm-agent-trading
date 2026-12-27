@@ -24,6 +24,10 @@ The CLI checks both files and reports `exportRows` excluding footers. Regenerate
 
 This detects interrupted transfers and accidental file mix-ups. Matching counts do not prove source coverage, roster identity, authenticity or completeness of the retained history. Check those separately. The in-memory `evaluate` function takes already decoded rows for tests. Use the CLI for file checks.
 
+**Reproducing a run.** The CLI also reports `exportSha256` for the two complete files. For comparisons on identical inputs, copy that entire object into the next CLI options as `expectedExportSha256`. Supply both `cycles` and the selected market (`paper-hourly` or `perpetual`). Keep these hashes private. A missing key, an extra key or a changed byte in either file, including the footer or line endings, stops the pinned run without a report. This checks file identity only. Keep the roster order, code revision and time assumptions fixed when comparing cohorts.
+
+An unpinned re-export of the same dates can lose early prices as the rolling history expires. Even a change confined to the warm-up hours can remove matches and change later seeded selections. Treat changed inputs as a new sample. Never extend retention to make the check pass.
+
 ## Check what the matched sample leaves out
 
 Start with `openEvidence`. Each planned futures open after the cycle, cohort and time checks contributes to exactly one count. The counts sum to `stats.plannedOpens` and `eligible` equals `entryCoverage.eligible`. Missing counts mean zero. This separates excluded opens from skipped watch candidates in the broader `exclusions` totals.

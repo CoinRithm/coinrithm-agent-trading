@@ -742,11 +742,14 @@ export async function evaluate(cycles, bars, cfg) {
 }
 // A clean EOF can follow a complete JSON row in the middle of an export.
 // Validate the producer's final count and partition before releasing results.
-async function* lines(path, kind, cfg, counts) {
-  const input = createReadStream(path, { encoding: "utf8" });
+async function* lines(path, kind, cfg, counts, digests) {
+  const hash = createHash("sha256");
+  const input = createReadStream(path);
   let rows = 0,
     finished = false;
   try {
+    // Hash the same bytes we evaluate, including line endings and the footer.
+    input.on("data", (chunk) => hash.update(chunk));
     const stream = createInterface({ input, crlfDelay: Infinity });
     for await (const line of stream) {
       if (!line.trim()) continue;
@@ -770,6 +773,9 @@ async function* lines(path, kind, cfg, counts) {
     }
     check(finished, "missing export footer");
     counts[kind] = rows;
+    digests[kind] = hash.digest("hex");
+    if (cfg.expectedExportSha256 !== undefined)
+      check(cfg.expectedExportSha256[kind] === digests[kind], "export changed");
   } finally {
     input.destroy();
   }
@@ -782,17 +788,28 @@ if (
     const [options, cycles, prices] = process.argv.slice(2);
     const cfg = JSON.parse(options);
     const exportRows = {};
+    const exportSha256 = {};
+    const expected = cfg.expectedExportSha256;
+    const market = cfg.market ?? "perpetual";
+    if (expected !== undefined)
+      check(
+        expected !== null &&
+          typeof expected === "object" &&
+          Object.keys(expected).length === 2 &&
+          [market, "cycles"].every((key) => Object.hasOwn(expected, key)),
+        "invalid export pins",
+      );
     const report = await evaluate(
-      lines(cycles, "cycles", cfg, exportRows),
-      lines(prices, cfg.market ?? "perpetual", cfg, exportRows),
+      lines(cycles, "cycles", cfg, exportRows, exportSha256),
+      lines(prices, market, cfg, exportRows, exportSha256),
       cfg,
     );
     process.stdout.write(
-      JSON.stringify({ ...report, exportRows }, null, 2) + "\n",
+      JSON.stringify({ ...report, exportRows, exportSha256 }, null, 2) + "\n",
     );
   } catch {
     process.stderr.write(
-      "Invalid or out-of-scope input. Check export footers, house roster, projection, partition and price data.\n",
+      "Invalid or out-of-scope input. Check export footers, hashes, house roster, projection, partition and price data.\n",
     );
     process.exitCode = 1;
   }
