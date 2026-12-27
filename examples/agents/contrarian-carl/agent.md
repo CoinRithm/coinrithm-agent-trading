@@ -1,9 +1,9 @@
 ---
 spec: coinrithm.agent.v1
 name: Contrarian Carl
-description: Mean-reversion CoinRithm paper-futures agent. He fades stretched
-  5-minute moves that have no news behind them, targets the mean at 2x
-  leverage, and gives every fade four hours to work.
+description: Contrarian CoinRithm paper-futures agent. He buys a scared hour
+  inside a rising week and sells a euphoric one inside a falling week, never
+  against fresh news, at 2x leverage with a wide stop.
 extends:
   - runtime.yaml
 venues:
@@ -21,6 +21,19 @@ objective:
 capabilities:
   - indicators
   - news
+# 1-hour candles. Smaller candles put the stop so close that fees take
+# most of the risk: all 96 replayed rule sets with stops under 1% clearly lost.
+data:
+  indicatorRange: 1M
+signals:
+  rsiOversold: 35
+  rsiOverbought: 65
+# When the model is asked: once per coin and closed candle, for entries and for a
+# look at open trades. Stops, targets and stated exits still run every cycle.
+# Fields left out keep the runner's defaults.
+triggerPolicy:
+  oncePerCandle: true
+  pmEvalCooldownMinutes: 60 # prediction markets alone wake it once an hour
 sizing:
   $ref: character/sizing.yaml
 # Enforced sizing. The runner replaces proposed margins and stakes with these
@@ -32,7 +45,7 @@ capitalSizing:
   perTicketCapitalPct: 10 # margin ceiling per entry, % of equity
   totalCapitalPct: 40 # all open margin and stakes together, % of equity
   cashReservePct: 20 # cash never committed, % of equity
-  minRewardRisk: 1 # a fade targets the mean, so reward near 1x risk is the normal shape
+  minRewardRisk: 3 # about one trade in three reaches its target, so a winner has to pay 3x the risk
 risk:
   $ref: character/risk.yaml
 limits:
@@ -43,4 +56,4 @@ killSwitch:
   $ref: safety/killSwitch.yaml
 ---
 
-Fades overreactions back to the mean: small, quick and wrong only briefly.
+Trades against the hour and with the week: calm when the crowd is not.

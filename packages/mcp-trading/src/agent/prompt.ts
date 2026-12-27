@@ -20,6 +20,7 @@ import {
   LastRejection,
   type ObjectivePrimary,
   type OpenPosition,
+  type WatchEntry,
 } from "./types.js";
 import { pmQualityOf, pmDecisionSupportOf } from "./pmContext.js";
 import { canAddToFutures, usesCapitalSizing } from "./capitalSizing.js";
@@ -28,6 +29,12 @@ import { serializePromptObservation } from "./promptTables.js";
 import { TRIGGER_PRICE_EPS } from "./decisionValidator.js";
 import { futuresEntryChoices } from "./futuresEligibility.js";
 import { baseSymbol } from "./setups.js";
+import {
+  hasStopFloor,
+  stopFloorLabel,
+  stopFloorOf,
+  type StopFloorRisk,
+} from "./stopFloor.js";
 
 // Prompt-only context, not an Observation receipt or a new persisted counter.
 export interface DailyRiskBudget {
@@ -278,6 +285,16 @@ export function buildSystemPrompt(
     ...(hasFutures
       ? [
           `- futures: maxLeverage ${r.maxLeverage}, maxConcurrentPositions ${r.maxConcurrentPositions}, requireStopLoss ${r.requireStopLoss} (long stop below entry, short stop above)`,
+          ...(hasStopFloor(r)
+            ? [
+                `- MINIMUM STOP DISTANCE ${stopFloorLabel(r)}: a futures_open whose stopLossPrice is closer than that to the current price is rejected (stop_too_close). Fees are a fixed share of the position, so a tight stop hands them most of what you risk. The closest accepted stop per coin is printed each cycle; use it or a structural level beyond it, with a smaller position. A thesis price level closes the trade like a stop, so one inside this distance is dropped: when your stop already marks the level, state only maxHoldMinutes.`,
+              ]
+            : []),
+        ]
+      : []),
+    ...(spec.triggerPolicy?.oncePerCandle === true && hasCoinVenue
+      ? [
+          `- ONE DECISION PER CANDLE: you judge each coin once when its ${barLabel(indicatorRangeOf(spec))} candle closes. A new entry on a coin whose latest closed candle you already judged is rejected (candle_already_judged) and waits for the next one, so decide on the closed candle, not on the move since. Your stops, targets and stated invalidations keep running between your calls.`,
         ]
       : []),
     ...(r.direction
@@ -514,7 +531,7 @@ export function buildSystemPrompt(
           hasPm
             ? "- If observation.setups is EMPTY: no coin has a flagged structure right now; skip new coin entries and just manage any open positions. PM is judged separately by the PM BAR: an empty setups list is not a reason to open a PM bet, and skipping PM stays valid."
             : "- If observation.setups is EMPTY: no coin has a flagged structure right now — skip new entries and just manage any open positions.",
-          `- A setup tagged \`held\` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: trail the stop toward your target, ${canAdd ? "ADD only if you have margin room AND fresh conviction, " : ""}or cut if the thesis broke.`,
+          `- A setup tagged \`held\` (held: long|short) is a position you ALREADY hold. Do NOT propose a new open on it — that only hits the margin cap and wastes the cycle. MANAGE it instead: ${v1 ? "trail the stop toward your target" : "apply your exit rules"}, ${canAdd ? "ADD only if you have margin room AND fresh conviction, " : ""}or cut if the thesis broke.`,
           "",
           "## After you act — hold with conviction, do not churn",
           "A position is a thesis that needs TIME to work. Once you are in WITH a stop, let the stop or your target close it: do NOT bail on the next cycle over a small adverse tick, and do NOT manually close a fresh position unless the thesis is structurally invalidated (the level broke, the trend flipped) — not merely because price wiggled against you. A trade opened and closed minutes later just donates the round-trip fee + spread to noise.",
@@ -523,7 +540,13 @@ export function buildSystemPrompt(
             : "Place each stop at a real structural level with ROOM to breathe — past the swing or extreme by a sensible margin — and size the position DOWN to keep the risk small. A stop hugging your entry gets clipped by normal volatility and bleeds you a cut at a time. After a stop-out, do not immediately re-enter the same name and direction (that level is hot — wait for a genuinely fresh setup). Decisive entries, patient holds.",
           "",
           "## Manage your open positions — ride winners, cut losers",
-          `Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move${v1 || hasFutures ? " with futures_set_sltp" : ""} so a winner keeps running instead of being cut early${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`,
+          v1
+            ? `Each cycle, look at your OPEN positions FIRST, not just new entries. A position that is working is your best opportunity: once it moves your way, move the stop to breakeven and then TRAIL it behind the move with futures_set_sltp so a winner keeps running instead of being cut early${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`
+            : // Two years of prices, 30 coins (2026-12-27): moving the stop to
+              // entry after 1x the risk, or trailing from the start, earned less
+              // than leaving it alone in every rule set replayed; after 2x it
+              // made no difference.
+              `Each cycle, look at your OPEN positions FIRST, not just new entries. Follow the exit rules of your strategy. Where it names none, leave the stop and target alone${hasFutures ? " until the trade has earned twice what it risked, then move the stop to entry with futures_set_sltp" : ""}: a stop pulled up early turns a trade that only needs time into a small loss plus fees${canAdd ? " — and you may ADD to a confirming winner (scale in, never beyond your caps)" : ""}. A position that is clearly wrong (its \`thesis.status\` reads invalidated, the level broke, the catalyst resolved against you) is cut cleanly instead of nursed; a position whose thesis is intact is held. Riding one good trade beats opening ten fresh ones.`,
         ]
       : []),
   ].join("\n");
@@ -591,6 +614,46 @@ function spotBookOf(obs: Observation): {
   return { lines, orders, coins: owned > 0 || unlisted !== undefined };
 }
 
+/** Five significant digits, rounded away from the price: always accepted. */
+function stopLimit(value: number, direction: "down" | "up"): number {
+  const step = 10 ** (Math.floor(Math.log10(value)) - 4);
+  const n = value / step;
+  return Number(
+    ((direction === "down" ? Math.floor(n) : Math.ceil(n)) * step).toPrecision(
+      5,
+    ),
+  );
+}
+
+/**
+ * The agent's minimum stop distance as prices, per coin that can be opened now.
+ * Small models follow a printed limit far better than a distance to work out.
+ */
+export function stopFloorLines(
+  watch: readonly WatchEntry[],
+  risk: StopFloorRisk,
+  skip: readonly string[] = [],
+): string[] {
+  const skipped = new Set(skip.map((s) => baseSymbol(s)));
+  const rows = watch.flatMap((w) => {
+    if (skipped.has(baseSymbol(w.symbol))) return [];
+    const price = w.priceUsd;
+    const floor = stopFloorOf(risk, w, price);
+    // A distance of the whole price or more leaves no stop for a long.
+    if (!price || !floor || "problem" in floor || floor.pct >= 100) return [];
+    const away = floor.pct / 100;
+    return [
+      `- ${w.symbol} at ${price}: long stop ${stopLimit(price * (1 - away), "down")} or lower, short stop ${stopLimit(price * (1 + away), "up")} or higher (${Number(floor.pct.toFixed(2))}% away)`,
+    ];
+  });
+  return rows.length === 0
+    ? []
+    : [
+        `STOP LIMITS for a new futures_open right now (minimum distance ${stopFloorLabel(risk)}). These are the closest stops that are accepted:`,
+        ...rows,
+      ];
+}
+
 export function buildUserPrompt(
   obs: Observation,
   journal?: Array<{ at: string; did: string }>,
@@ -603,6 +666,7 @@ export function buildUserPrompt(
     excludeActionTypes?: readonly DecisionActionExclusion[];
     lastRejections?: readonly LastRejection[];
     requireStopLoss?: boolean;
+    stopFloor?: StopFloorRisk;
     promptV1?: boolean;
   } = {},
 ): string {
@@ -723,6 +787,13 @@ export function buildUserPrompt(
           .map((p) => (p.symbol as string).toUpperCase()),
       ),
     );
+    if (opts.stopFloor)
+      lines.push(
+        ...stopFloorLines(obs.watch, opts.stopFloor, [
+          ...held,
+          ...(entryChoices?.blocked ?? []).map((e) => e.symbol),
+        ]),
+      );
     const minRewardRisk = opts.capitalSizing?.minRewardRisk;
     if (
       typeof minRewardRisk === "number" &&

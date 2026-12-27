@@ -1,19 +1,19 @@
 {
-  "configHash": "sha256:8a3dcf13cc47ac7d10c0cbb047b080a0e598c15948c838cc5356947038628b54",
+  "configHash": "sha256:99ecfb4472205962de0bfd6ba326b1c536e0168210859eff6048d1c0a7a6f034",
   "contentHashes": {
-    "agent.md": "sha256:367ba9cbeb144e22b7fa8e199db246e581c7e10583ad9d372aeaa445d150042b",
+    "agent.md": "sha256:ae200080cce8609cc2915b4ecdc54317e05a14bbcfdd5fffa3bdddea9fad38f9",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
-    "character/entries.md": "sha256:bf20df96b3d80a9728003a677b16519dcf5fd315024d10bcf71d568114b57467",
-    "character/exits.md": "sha256:5bc15d197f90c894bb952e213a07b6dbe21dac873773f5b35a841a36597bf682",
-    "character/guards.md": "sha256:baae72888100bd7a2f2bc13440ffc876be3b39654e3dbd1076fb023eeeb122cf",
+    "character/entries.md": "sha256:1d7c3d14c7958dfeb8136a9afbf297a206e75f35bf8ad2df7debc8cceee9b683",
+    "character/exits.md": "sha256:7c688160cfdff9d19d0a0eea0c180cce5f886588af8ecd45d67f4429ef0d8c5c",
+    "character/guards.md": "sha256:608bfd88d8e6ada7d17921b48e06489b87e287bc110b6956f4a40facca6d79e9",
     "character/limits.yaml": "sha256:94fcf0780badc87602f88ab9b7ba15abeb248bbeb9a7bdb32badf194a495934c",
-    "character/persona.md": "sha256:7b43d4cac3d97a44969d256048a998d9a7b74f9ad3e3c487c4a63dadbf605196",
-    "character/research.md": "sha256:487abdd2cda120da6eab540e921dfc5e2f5196af8014ef09e0244a3b6084dbda",
-    "character/risk.yaml": "sha256:b7dd1def9d795173380fafa917b1534487312da5748765726c2fbdc3d4c77744",
-    "character/sizing.md": "sha256:81a8400b04da5425820ad5ded66a8cfa3d7e24668d32b6481a7b82463f7a5ae7",
-    "character/sizing.yaml": "sha256:9076c4ba169099cece52cb49c27c4c220649cea4ab21e73033fae83f30da045f",
-    "character/thesis.md": "sha256:060cc733ca840642f2ee31fa91fb549ec80fb1b264b4f8848eb9a7c70cef7968",
-    "character/universe.yaml": "sha256:9c52bc5e5c402408bfd0088494c8e891d0dc50676fbaf8c2335167a5fbfb3400",
+    "character/persona.md": "sha256:bbd2949c0ed8ada357d34d5ad9a5ba57a511813c8258cf093d698134243a3450",
+    "character/research.md": "sha256:6b94095efb5f17f6e19016d9dd5d96709dac54488a3ce6c8e55cc0e09967891f",
+    "character/risk.yaml": "sha256:c572b00eb1cade41cb80040fe6159b0e3eb083ab12a53af5c81b2adf37128559",
+    "character/sizing.md": "sha256:e565e842c4dd5308ba5c39749f337ba1c8d6ab5aa5134efcd8af2e7d7e5e8dd8",
+    "character/sizing.yaml": "sha256:78f24234cac0b2085e5f065136d4c7a3c118a410bb8410929aa8290044cd05d0",
+    "character/thesis.md": "sha256:ead3361ddf6074472bd3855ad24b6cbc61c95819d87d5a0aa17fab026b03c486",
+    "character/universe.yaml": "sha256:2ef65d5e726954793402b976f168d17e1d29c4ff65627f594c5e127598d6707f",
     "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:b2457f7fee4be0e20b52669184502626ed54778a64f7dd4abda88398caa7fa4d",
     "runtime.yaml": "sha256:bf074f710fa3edd8858ab7d682b3151b1571d725119790e5a80cef33ad3f92a2",
@@ -45,6 +45,7 @@
       "abstention": "character/abstention.yaml",
       "capabilities": "agent.md",
       "capitalSizing": "agent.md",
+      "data": "agent.md",
       "description": "agent.md",
       "functionality": "functionality/coinrithm.yaml",
       "killSwitch": "safety/killSwitch.yaml",
@@ -58,6 +59,7 @@
       "spec": "agent.md",
       "sync": "agent.md",
       "trigger": "runtime.yaml",
+      "triggerPolicy": "agent.md",
       "universe": "character/universe.yaml",
       "venues": "agent.md"
     }
@@ -75,17 +77,20 @@
       "cashReservePct": 20,
       "futuresRiskPct": 0.75,
       "highConviction": {
-        "futuresRiskPct": 5,
+        "futuresRiskPct": 2.5,
         "minConfidence": 0.85,
         "perTicketCapitalPct": 50
       },
-      "minRewardRisk": 2,
+      "minRewardRisk": 3,
       "perTicketCapitalPct": 10,
       "pmMaxLossPct": 1,
       "totalCapitalPct": 70,
       "version": "equity_fraction_v1"
     },
-    "description": "Breakout CoinRithm paper-futures agent. He trades the first close through a 20-bar range in the direction of the day, prefers breaks out of a coil or with fresh news, and cuts a failed break at the level.",
+    "data": {
+      "indicatorRange": "1M"
+    },
+    "description": "Breakout CoinRithm paper-futures agent. He trades the first hourly close through a 20-bar range in the direction of the day, puts the stop six average ranges away and leaves the trade alone until stop or target.",
     "killSwitch": {
       "maxConsecutiveModelFailures": 15,
       "maxConsecutiveRejects": 0,
@@ -113,8 +118,9 @@
       ]
     },
     "risk": {
-      "maxConcurrentPositions": 3,
+      "maxConcurrentPositions": 6,
       "maxLeverage": 4,
+      "minStopDistanceAtr": 6,
       "perTradeMarginMusd": 30000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
@@ -124,14 +130,19 @@
         "BTC",
         "ETH",
         "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA",
+        "LINK",
         "AVAX",
-        "LINK"
+        "SUI"
       ]
     },
     "sizing": {
-      "stop": "1 x atr14 back inside the broken level",
-      "style": "range breakouts, holds of hours to a day",
-      "target": "at least 2 x the stop; the prior range height added to the level"
+      "stop": "6 x atr14 (1-hour candles), enforced by risk.minStopDistanceAtr",
+      "style": "range breakouts on hourly closes, holds of days",
+      "target": "3 x the stop distance; stop and target stay where they are"
     },
     "spec": "coinrithm.agent.v1",
     "sync": {
@@ -141,18 +152,22 @@
       "cadence": "1h",
       "timezone": "UTC"
     },
+    "triggerPolicy": {
+      "oncePerCandle": true,
+      "pmEvalCooldownMinutes": 60
+    },
     "universe": {
       "excludeSectors": [
         "pegged-assets"
       ],
       "excludeStablecoins": true,
-      "minVolume24hUsd": 10000000,
+      "minVolume24hUsd": 50000000,
       "rank": {
         "max": 100,
         "min": 1
       },
       "resolveTop": 6,
-      "sort": "abs_change_24h"
+      "sort": "volume_24h"
     },
     "venues": [
       "futures",
@@ -177,17 +192,20 @@
       "cashReservePct": 20,
       "futuresRiskPct": 0.75,
       "highConviction": {
-        "futuresRiskPct": 5,
+        "futuresRiskPct": 2.5,
         "minConfidence": 0.85,
         "perTicketCapitalPct": 50
       },
-      "minRewardRisk": 2,
+      "minRewardRisk": 3,
       "perTicketCapitalPct": 10,
       "pmMaxLossPct": 1,
       "totalCapitalPct": 70,
       "version": "equity_fraction_v1"
     },
-    "description": "Breakout CoinRithm paper-futures agent. He trades the first close through a 20-bar range in the direction of the day, prefers breaks out of a coil or with fresh news, and cuts a failed break at the level.",
+    "data": {
+      "indicatorRange": "1M"
+    },
+    "description": "Breakout CoinRithm paper-futures agent. He trades the first hourly close through a 20-bar range in the direction of the day, puts the stop six average ranges away and leaves the trade alone until stop or target.",
     "killSwitch": {
       "maxConsecutiveModelFailures": 15,
       "maxConsecutiveRejects": 0,
@@ -215,8 +233,9 @@
     },
     "risk": {
       "blocklist": [],
-      "maxConcurrentPositions": 3,
+      "maxConcurrentPositions": 6,
       "maxLeverage": 4,
+      "minStopDistanceAtr": 6,
       "perTradeMarginMusd": 30000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
@@ -226,8 +245,13 @@
         "BTC",
         "ETH",
         "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA",
+        "LINK",
         "AVAX",
-        "LINK"
+        "SUI"
       ]
     },
     "spec": "coinrithm.agent.v1",
@@ -243,7 +267,8 @@
       "debounceMinutes": 0,
       "maxLlmCallsPerHour": 0,
       "mode": "event_driven",
-      "pmEvalCooldownMinutes": 10,
+      "oncePerCandle": true,
+      "pmEvalCooldownMinutes": 60,
       "skipLlmWhenNoTrigger": true
     },
     "universe": {
@@ -251,13 +276,13 @@
         "pegged-assets"
       ],
       "excludeStablecoins": true,
-      "minVolume24hUsd": 10000000,
+      "minVolume24hUsd": 50000000,
       "rank": {
         "max": 100,
         "min": 1
       },
       "resolveTop": 6,
-      "sort": "abs_change_24h"
+      "sort": "volume_24h"
     },
     "venues": [
       "futures",

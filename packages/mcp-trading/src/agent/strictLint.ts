@@ -49,6 +49,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "strongMovePct",
     "leanMovePct",
     "minStrength",
+    "pullbackAtr",
   ],
   data: ["indicatorRange"],
   universe: [
@@ -68,6 +69,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "maxLlmCallsPerHour",
     "debounceMinutes",
     "pmEvalCooldownMinutes",
+    "oncePerCandle",
   ],
   model: ["provider", "name", "baseUrl"],
   risk: [
@@ -75,6 +77,8 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "perTradeMarginMusd",
     "maxConcurrentPositions",
     "requireStopLoss",
+    "minStopDistancePct",
+    "minStopDistanceAtr",
     "watchlist",
     "blocklist",
     "direction",

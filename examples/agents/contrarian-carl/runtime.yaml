@@ -3,5 +3,5 @@ model:
   provider: anthropic
   name: claude-sonnet-4-6
 trigger:
-  cadence: 4h
+  cadence: 1h
   timezone: UTC

@@ -191,6 +191,15 @@ export function validateSkill(
     );
   }
 
+  const oncePerCandle = isObj(raw.triggerPolicy)
+    ? raw.triggerPolicy.oncePerCandle
+    : undefined;
+  if (oncePerCandle !== undefined && typeof oncePerCandle !== "boolean")
+    add(
+      "skill_trigger_once_per_candle",
+      "triggerPolicy.oncePerCandle must be true or false",
+    );
+
   // Venues
   if (!Array.isArray(raw.venues) || raw.venues.length === 0) {
     add("skill_venues", "venues must be a non-empty list");
@@ -236,6 +245,22 @@ export function validateSkill(
       );
     if (typeof r.requireStopLoss !== "boolean")
       add("skill_risk_sl", "risk.requireStopLoss must be true or false");
+    if (r.minStopDistancePct !== undefined) {
+      const d = r.minStopDistancePct;
+      if (typeof d !== "number" || !Number.isFinite(d) || d < 0.1 || d > 20)
+        add(
+          "skill_risk_stop_distance",
+          "risk.minStopDistancePct must be a number between 0.1 and 20 (% of the price; omit for no floor)",
+        );
+    }
+    if (r.minStopDistanceAtr !== undefined) {
+      const d = r.minStopDistanceAtr;
+      if (typeof d !== "number" || !Number.isFinite(d) || d < 0.5 || d > 20)
+        add(
+          "skill_risk_stop_distance",
+          "risk.minStopDistanceAtr must be a number between 0.5 and 20 (times atr14; omit for no floor)",
+        );
+    }
     if (!Array.isArray(r.watchlist) || r.watchlist.length === 0)
       add(
         "skill_risk_watchlist",

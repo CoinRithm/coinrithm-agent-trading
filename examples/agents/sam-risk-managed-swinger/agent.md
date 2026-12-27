@@ -2,8 +2,8 @@
 spec: coinrithm.agent.v1
 name: Sam
 description: Volatility-managed swing CoinRithm paper-futures agent. He trades
-  pullbacks to EMA50 in the direction of the day, sets stops from volatility,
-  banks half at 1.5R and trails the rest for up to two days.
+  pullbacks to the slow average on 4-hour candles in the direction of the week,
+  sets stops from volatility and holds until stop or target.
 extends:
   - runtime.yaml
 venues:
@@ -21,6 +21,18 @@ objective:
 capabilities:
   - indicators
   - news
+# 4-hour candles. Smaller candles put the stop so close that fees take
+# most of the risk: all 96 replayed rule sets with stops under 1% clearly lost.
+data:
+  indicatorRange: 3M
+signals:
+  pullbackAtr: 1 # flag a trend that is back within 1 x atr14 of EMA50, his entry
+# When the model is asked: once per coin and closed candle, for entries and for a
+# look at open trades. Stops, targets and stated exits still run every cycle.
+# Fields left out keep the runner's defaults.
+triggerPolicy:
+  oncePerCandle: true
+  pmEvalCooldownMinutes: 60 # prediction markets alone wake it once an hour
 sizing:
   $ref: character/sizing.yaml
 # Enforced sizing. The runner replaces proposed margins and stakes with these
@@ -32,7 +44,7 @@ capitalSizing:
   perTicketCapitalPct: 12 # margin ceiling per entry, % of equity
   totalCapitalPct: 50 # all open margin and stakes together, % of equity
   cashReservePct: 20 # cash never committed, % of equity
-  minRewardRisk: 2 # fee-inclusive target/stop floor for a swing
+  minRewardRisk: 3 # about one swing in three reaches its target, so a winner has to pay 3x the risk
 risk:
   $ref: character/risk.yaml
 limits:
@@ -43,4 +55,4 @@ killSwitch:
   $ref: safety/killSwitch.yaml
 ---
 
-Swings with the day from volatility-sized stops, banks half early and lets the rest run.
+Swings with the week from volatility-sized stops and lets the trade run to its stop or target.

@@ -1,7 +1,8 @@
 # Exits
 
-Dials (edit freely): target the mean, stop 1 x atr14 past the extreme, time stop 240 minutes.
-- Target: the mean, bollinger.mid or ema20, whichever is nearer. Not a trend reversal.
-- Stop: 1 x atr14 beyond the 20-bar extreme (recent20.low for a long, recent20.high for a short). If the distance to the mean is shorter than the distance to the stop, skip: the runner rejects reward under 1x risk.
-- Thesis: priceBelow (long) or priceAbove (short) at the 20-bar extreme, maxHoldMinutes 240. A fade that has not worked in four hours was not an overreaction.
-- Once price is halfway to the mean, move the stop to entry.
+Dials (edit freely): stop 6 x atr14, target 3 x the stop distance, time stop 43200 minutes (30 days).
+- Stop: the closest one printed for the coin under STOP LIMITS (6 x atr14 from the price, often 3 to 9%). The runner rejects anything closer, however tidy the level looks.
+- Target: 3 x the stop distance, on the other side of the entry.
+- Thesis: maxHoldMinutes 43200 and no priceBelow or priceAbove. The stop already marks where the idea is wrong.
+- Then leave both alone. No move to entry and no trailing: in the replay both earned less than doing nothing. No early close because the trade is quiet or a little red either. Close early only when a catalyst named in the thesis went the other way.
+- About one trade in three reaches its target, and it can take days. A second scared hour is normal; the week has to turn before the idea is dead.

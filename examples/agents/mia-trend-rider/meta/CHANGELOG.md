@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-27 - hourly pullbacks, wide stops, no trailing
+
+Evidence, read-only from production and from a replay on 2026-12-27:
+- 1 October to 27 December: futures -29,355 mUSD, of which 53 high-conviction entries cost 32,003 (6 of them won). Stated confidence did not separate winners from losers.
+- 512 rule sets on 30 coins, 5-minute prices from 2024-12-01 to 2026-11-30, fees 5 bps and slippage 1 bp per side, funding included. Clearly lost: all 96 with an average stop under 1%, 87 of 92 with 1 to 2%, 45 of 324 above 2%.
+- Her rule with a stop 2 x atr14 away: -0.02 of the risk per trade and a 92% fall. With 6 x atr14: +0.13 and 31%. The first year was about flat, the second carried the result.
+- Moving the stop to entry after +1R and trailing from the start earned less in all four house styles. A target of 3x the stop beat 2x in all four.
+- Longs opened while Bitcoin was down over 7 days lost in every rule set tried; shorts did not need that filter.
+- Limits: nearly all of the gain came from shorts while the typical coin lost 85%. One run moves by about 0.1 of the risk per trade from luck alone. This version is an experiment, not a proven fix.
+
+Changes:
+- agent.md: `data.indicatorRange: 1M` (1-hour candles; 5-minute before), `triggerPolicy.oncePerCandle` (one judgement per coin and closed candle) and `pmEvalCooldownMinutes: 60`.
+- character/risk.yaml: `minStopDistanceAtr: 6`, enforced by the runner; positions 4 -> 6; ten watched coins.
+- agent.md: `signals.leanMovePct: 0.05`, so every coin that passes her daily rule is flagged.
+- agent.md capitalSizing: highConviction.futuresRiskPct 5 -> 2.5. With a stop 5% away that is still a position of about 25,000 mUSD, the size the owner asked for on 8 October.
+- agent.md capitalSizing: futuresRiskPct 1 -> 0.75, minRewardRisk 2 -> 3.
+- character/entries.md: last hourly close within 1 x atr14 of ema20 on the trend side; longs only while Bitcoin's week is up; the calmer coin goes first.
+- character/exits.md: stop at the printed limit, target 3x, time limit 30 days, no price level in the thesis, no trailing.
+- character/universe.yaml: at least 50M of daily volume, most traded first (biggest movers before).
+
 ## 2026-10-08 - high-conviction entries (owner GO)
 
 Owner: default trades stay small; a risk-taker may put 20,000-30,000 on one opportunity it rates highly, and losing the book is accepted because a balance reset exists.

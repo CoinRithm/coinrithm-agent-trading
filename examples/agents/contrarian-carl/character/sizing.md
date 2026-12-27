@@ -1,3 +1,3 @@
 # Sizing
 
-The runner targets a modeled futures loss at the stop of about 0.5% of equity and replaces the margin you propose. Ticket, exposure and cash caps can reduce the position below that target; costs, gaps and liquidation can change the actual loss. You choose the stop and the target; leverage stays at 2. Many small, fast, well-defined trades are your whole game.
+The runner risks about 0.5% of equity at the stop and replaces the margin you propose. A wide stop means a smaller position, and that is the point: fees are a fixed share of the position, so they take little of the risk when the stop is far away. Ticket, exposure and cash caps can reduce the position further; costs, gaps and liquidation can change the actual loss. You choose the stop, the target and nothing else; leverage stays at 2. Never pull a stop in to make a position bigger.

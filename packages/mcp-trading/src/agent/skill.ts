@@ -207,6 +207,12 @@ export function buildSpec(raw: Record<string, unknown>): AgentSpec {
       perTradeMarginMusd: num(risk.perTradeMarginMusd, 0),
       maxConcurrentPositions: num(risk.maxConcurrentPositions, 0),
       requireStopLoss: bool(risk.requireStopLoss, true),
+      ...(risk.minStopDistancePct !== undefined
+        ? { minStopDistancePct: risk.minStopDistancePct as number }
+        : {}),
+      ...(risk.minStopDistanceAtr !== undefined
+        ? { minStopDistanceAtr: risk.minStopDistanceAtr as number }
+        : {}),
       watchlist: strArr(risk.watchlist),
       blocklist: strArr(risk.blocklist),
       // Only the two exact values pass; anything else stays undefined here and
@@ -311,6 +317,10 @@ export function buildSpec(raw: Record<string, unknown>): AgentSpec {
         trig.pmEvalCooldownMinutes,
         DEFAULT_TRIGGER_POLICY.pmEvalCooldownMinutes,
       ),
+      // As written: skillValidator refuses anything but true or false.
+      ...(trig.oncePerCandle !== undefined
+        ? { oncePerCandle: trig.oncePerCandle as boolean }
+        : {}),
     },
   };
 }

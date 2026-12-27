@@ -187,6 +187,38 @@ describe("bindThesis (side-aware sanitizing at open)", () => {
     expect(notes.join(" ")).toMatch(/must be below entry 67000/);
   });
 
+  it("drops a level inside the agent's minimum stop distance: it would close the trade like a tight stop", () => {
+    const at = (
+      side: "long" | "short",
+      invalidation: Record<string, number>,
+      minDistancePct?: number,
+    ) =>
+      bindThesis({
+        ...base,
+        thesis: { summary: "s", invalidation },
+        venue: "futures",
+        side,
+        entryPrice: 67000,
+        minDistancePct,
+      });
+    // 0.75% away with a 3% floor: only the time stop stays.
+    const near = at("long", { priceBelow: 66500, maxHoldMinutes: 43200 }, 3);
+    expect(near.thesis.invalidation).toEqual({ maxHoldMinutes: 43200 });
+    expect(near.notes.join(" ")).toContain(
+      "0.75% from entry, inside the minimum stop distance 3.00%",
+    );
+    expect(
+      at("short", { priceAbove: 67500 }, 3).thesis.invalidation.priceAbove,
+    ).toBeUndefined();
+    // Beyond the floor, or without one, the level is kept.
+    expect(
+      at("long", { priceBelow: 64900 }, 3).thesis.invalidation.priceBelow,
+    ).toBe(64900);
+    expect(
+      at("long", { priceBelow: 66500 }).thesis.invalidation.priceBelow,
+    ).toBe(66500);
+  });
+
   it("short: keeps a priceAbove over entry, drops priceBelow", () => {
     const { thesis } = bindThesis({
       ...base,

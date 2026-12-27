@@ -33,8 +33,10 @@ import {
   capitalCashCost,
 } from "./capitalSizing.js";
 import { decideMechanical } from "./mechanical.js";
+import { noteCandleLooks, restingCoins } from "./candleLooks.js";
 import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
+import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
 import { reconcileObservation } from "./reconcileObservation.js";
 import { createOpportunityReporter } from "./opportunityReporter.js";
@@ -391,6 +393,7 @@ function bindOpenedThesis(
   responseData: unknown,
   asOf: string,
   quote?: QuoteEvidence,
+  stopFloor?: (entryPrice: number | undefined) => number | undefined,
 ): { key?: string; bound?: ReturnType<typeof bindThesis> } {
   const pos = asObj(asObj(responseData).position);
   const id = asNum(pos.id);
@@ -399,6 +402,7 @@ function bindOpenedThesis(
   if (!action.thesis) return { key };
   const openedAt = asStr(pos.openedAt) ?? asOf;
   if (action.type === "futures_open") {
+    const entryPrice = asNum(pos.entryPrice) ?? quote?.entryPrice;
     return {
       key,
       bound: bindThesis({
@@ -408,7 +412,8 @@ function bindOpenedThesis(
         openedAt,
         side: action.side,
         symbol: action.symbol.toUpperCase(),
-        entryPrice: asNum(pos.entryPrice) ?? quote?.entryPrice,
+        entryPrice,
+        minDistancePct: stopFloor?.(entryPrice),
       }),
     };
   }
@@ -901,6 +906,18 @@ async function runCycleCore(
   // heartbeat (zero tokens). A heartbeat is neither a model reject nor a failure,
   // so it touches NO kill-switch counter; it just records the cheap cycle.
   const policy = spec.triggerPolicy ?? DEFAULT_TRIGGER_POLICY;
+  // Once per candle: rest the coins already judged on their latest candle and
+  // take their entry flags off the shortlist, so a call made for another coin,
+  // a position or a prediction market does not reopen them.
+  const resting = restingCoins(observation, state, policy);
+  if (resting.length > 0) {
+    observation.restingCoins = resting;
+    observation.setups = observation.setups.filter(
+      (s) => s.held !== undefined || !resting.includes(baseSymbol(s.symbol)),
+    );
+    observationReceipt = buildObservationReceipt(observation);
+    Object.assign(baseTrace, observationReceipt);
+  }
   const gate = evaluateGate(observation, state, policy, nowMs);
   const minimumMs = Number.isFinite(deps.minModelIntervalSeconds)
     ? Math.max(0, deps.minModelIntervalSeconds ?? 0) * 1000
@@ -1028,6 +1045,7 @@ async function runCycleCore(
       promptV1,
       venues: spec.venues,
       requireStopLoss: spec.risk.requireStopLoss,
+      ...(hasStopFloor(spec.risk) ? { stopFloor: spec.risk } : {}),
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),
       ...(usesCapitalSizing(spec) ? { capitalSizing: spec.capitalSizing } : {}),
@@ -1330,6 +1348,7 @@ async function runCycleCore(
     if (skipOpp) await opportunities.post(skipOpp);
     // A valid new decision saw the feedback and did not repeat it.
     state.lastRejections = undefined;
+    if (policy.oncePerCandle === true) noteCandleLooks(state, observation);
     saveState(stateFile, state);
     log(`model chose skip${decision.reason ? `: ${decision.reason}` : ""}`);
     return {
@@ -1775,6 +1794,16 @@ async function runCycleCore(
           r.data,
           observation.asOf,
           quote,
+          (entryPrice) => {
+            if (action.type !== "futures_open") return undefined;
+            const coin = baseSymbol(action.symbol);
+            const floor = stopFloorOf(
+              spec.risk,
+              observation.watch.find((w) => baseSymbol(w.symbol) === coin),
+              entryPrice,
+            );
+            return floor && "pct" in floor ? floor.pct : undefined;
+          },
         );
         if (key && state.theses?.[key]) {
           log(`thesis: ${key} keeps its original thesis (add)`);
@@ -1875,6 +1904,8 @@ async function runCycleCore(
     [...planned, ...protectionRefusals],
     observation.asOf,
   );
+  if (policy.oncePerCandle === true)
+    noteCandleLooks(state, observation, [...planned, ...protectionRefusals]);
   state.consecutiveRejectCycles = progressed
     ? 0
     : (planned.length > 0 &&

@@ -28,6 +28,7 @@ import {
   ThesisView,
   Venue,
 } from "./types.js";
+import { STOP_FLOOR_SLACK } from "./stopFloor.js";
 
 // A time stop shorter than an hour on a 3-minute cadence is the churn this
 // slice exists to end; longer than 30 days is not a time stop.
@@ -106,6 +107,7 @@ export interface BindThesisInput {
   side?: string; // long | short | yes | no
   symbol?: string; // futures
   entryPrice?: number; // futures fill
+  minDistancePct?: number; // futures: the agent's minimum stop distance
   source?: string; // pm
   slug?: string; // pm
   outcomeExternalMarketId?: string; // pm
@@ -155,6 +157,17 @@ export function bindThesis(input: BindThesisInput): BoundThesis {
       ) {
         drop("priceBelow", `must be below entry ${input.entryPrice}`);
       }
+    }
+    // The level closes the trade like a stop, so the stop's floor covers it.
+    const { entryPrice: at, minDistancePct: floor } = input;
+    const level = inv.priceBelow ?? inv.priceAbove;
+    if (at && floor && level != null) {
+      const away = (Math.abs(at - level) / at) * 100;
+      if (away < floor * STOP_FLOOR_SLACK)
+        drop(
+          inv.priceBelow != null ? "priceBelow" : "priceAbove",
+          `${away.toFixed(2)}% from entry, inside the minimum stop distance ${floor.toFixed(2)}%`,
+        );
     }
   } else {
     drop("priceBelow", "not a prediction-market condition");

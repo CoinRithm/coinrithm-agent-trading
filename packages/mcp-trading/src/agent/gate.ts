@@ -11,6 +11,7 @@
 // without timers. The gate NEVER widens a hard cap — it only decides whether to
 // think; the runner still validates every action against the caps.
 
+import { baseSymbol } from "./setups.js";
 import { Observation, RunState, SetupSignal, TriggerPolicy } from "./types.js";
 
 // Abs unrealized PnL (mUSD) on a single open position that counts as a swing worth
@@ -45,17 +46,22 @@ export function evaluateGate(
   nowMs: number,
 ): GateResult {
   const codes = new Set<string>();
+  // Only with triggerPolicy.oncePerCandle: coins judged on their latest candle.
+  const resting = new Set(observation.restingCoins ?? []);
 
   // ENTRY triggers: a flagged setup we do NOT already hold is a fresh entry signal.
   for (const s of observation.setups) {
-    if (!s.held) codes.add(entryCode(s));
+    if (!s.held && !resting.has(baseSymbol(s.symbol))) codes.add(entryCode(s));
   }
 
   // MANAGE triggers: an open position is always evaluated through the manage path.
-  const hasPosition = observation.openPositions.length > 0;
+  const due = observation.openPositions.filter(
+    (p) => !resting.has(baseSymbol(p.symbol)),
+  );
+  const hasPosition = due.length > 0;
   if (hasPosition && policy.alwaysManageOpenPositions) {
     codes.add("POSITION_OPEN");
-    for (const p of observation.openPositions) {
+    for (const p of due) {
       if (Math.abs(p.unrealizedPnlMusd ?? 0) >= BIG_SWING_MUSD) {
         codes.add("POSITION_BIG_PNL_SWING");
         break;
@@ -94,7 +100,10 @@ export function evaluateGate(
       return {
         fire: false,
         codes: [],
-        reason: "no trigger (flat tape, no open position)",
+        reason:
+          resting.size > 0
+            ? "waiting for the next candle"
+            : "no trigger (flat tape, no open position)",
       };
     }
   }

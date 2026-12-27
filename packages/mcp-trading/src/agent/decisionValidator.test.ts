@@ -122,6 +122,76 @@ describe("validateAction", () => {
     expect(validateAction(goodOpen, ctx()).valid).toBe(true);
   });
 
+  it("refuses a stop inside the agent's minimum distance, never widens it", () => {
+    const floor = (minStopDistancePct: number) => ({
+      ...spec,
+      risk: { ...spec.risk, minStopDistancePct },
+    });
+    const at = (stopLossPrice: number, side: "long" | "short" = "long") =>
+      validateAction(
+        { ...goodOpen, side, stopLossPrice },
+        ctx({
+          spec: floor(2),
+          quote: {
+            ...freshQuote,
+            liquidationPrice: side === "long" ? 60000 : 75000,
+          },
+        }),
+      );
+    // Entry 67,000: 0.19% away is refused, 2% and the drift allowance pass.
+    expect(at(66_873)).toMatchObject({ valid: false, code: "stop_too_close" });
+    expect(at(66_873).reason).toContain("0.19% from the price 67000");
+    expect(at(67_127, "short").code).toBe("stop_too_close");
+    expect(at(65_660).valid).toBe(true);
+    expect(at(65_700).valid).toBe(true);
+    expect(at(68_340, "short").valid).toBe(true);
+    // Agents without the setting keep today's behaviour.
+    expect(
+      validateAction({ ...goodOpen, stopLossPrice: 66_873 }, ctx()).valid,
+    ).toBe(true);
+    // A corrupt floor closes the gate instead of opening it.
+    expect(
+      validateAction(goodOpen, ctx({ spec: floor(Number.NaN) })).code,
+    ).toBe("stop_too_close");
+  });
+
+  it("measures the minimum distance in the coin's own candle ranges", () => {
+    const at = (stopLossPrice: number, atr14?: number, more = {}) =>
+      validateAction(
+        { ...goodOpen, stopLossPrice },
+        ctx({
+          spec: {
+            ...spec,
+            risk: { ...spec.risk, minStopDistanceAtr: 6, ...more },
+          },
+          quote: { ...freshQuote, liquidationPrice: 50_000 },
+          observation: {
+            ...observation,
+            watch: observation.watch.map((w) => ({
+              ...w,
+              indicators: atr14 === undefined ? undefined : { atr14 },
+            })) as typeof observation.watch,
+          },
+        }),
+      );
+    // Entry 67,000 with atr14 400: 6 x 400 = 2,400 away, 5% drift allowance.
+    expect(at(64_600, 400).valid).toBe(true);
+    expect(at(64_700, 400).valid).toBe(true);
+    expect(at(65_000, 400)).toMatchObject({
+      valid: false,
+      code: "stop_too_close",
+    });
+    expect(at(65_000, 400).reason).toContain(
+      "at least 3.58% is needed (risk.minStopDistanceAtr 6 x atr14 400)",
+    );
+    // The wider of both floors counts.
+    expect(at(64_600, 400, { minStopDistancePct: 5 }).code).toBe(
+      "stop_too_close",
+    );
+    // Without a candle range the distance cannot be checked: no entry.
+    expect(at(60_000).reason).toContain("atr14 is not available");
+  });
+
   it("rejects over-leverage", () => {
     expect(validateAction({ ...goodOpen, leverage: 5 }, ctx()).code).toBe(
       "leverage_exceeds_cap",

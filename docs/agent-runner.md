@@ -306,7 +306,57 @@ loadable. Only `abstention.minConfidence` is an active abstention setting.
 `inspect` warn when a timezone other than UTC is declared.
 `triggerPolicy:` in `agent.md` IS load-bearing: it tunes the event-driven gate
 (`mode`, `skipLlmWhenNoTrigger`, `alwaysManageOpenPositions`,
-`maxLlmCallsPerHour`, `debounceMinutes`, `pmEvalCooldownMinutes`).
+`maxLlmCallsPerHour`, `debounceMinutes`, `pmEvalCooldownMinutes`,
+`oncePerCandle`).
+
+## Trading costs: candle size, stop distance and one look per candle
+
+Fees and slippage are a fixed share of the position. The closer the stop, the
+larger the position for the same risk, and the more of that risk goes to costs.
+We simulated 512 simple rule sets on the 30 most traded perpetual contracts of
+December 2024 for two years (December 2024 to November 2026), with 5 bps fee and
+1 bp slippage per side and paid funding. All 96 rule sets with an average stop
+inside 1% of the price clearly lost, and 87 of 92 at 1 to 2%. Beyond 2% it was
+45 of 324, and most results were too close to zero to call. Five came out
+clearly ahead. Among 512 rule sets without any edge, luck alone would show about
+13 of those, so none is a proven strategy.
+
+Five optional settings act on this. Absent means unchanged behaviour:
+
+```yaml
+data:
+  indicatorRange: 1M # 1D = 5-minute candles (default), 1W = 15m, 1M = 1h, 3M = 4h
+signals:
+  pullbackAtr: 1 # 0.1 to 5, flag a trend that is back within this many atr14 of EMA50
+risk:
+  minStopDistancePct: 2 # 0.1 to 20, percent of the price
+  minStopDistanceAtr: 6 # 0.5 to 20, times the coin's atr14; the wider of the two counts
+triggerPolicy:
+  oncePerCandle: true
+```
+
+- `data.indicatorRange` picks the candles behind every indicator and setup. The
+  API returns closed candles only.
+- `risk.minStopDistancePct` refuses a `futures_open` whose stop is closer to the
+  quoted price (`stop_too_close`). The runner never widens a stop: the model
+  picks another level or skips. The user prompt prints the closest accepted stop
+  per coin. An add carries no stop and is not checked.
+- `risk.minStopDistanceAtr` sets the same floor in the coin's own candle ranges,
+  so calm and wild coins get stops of the same meaning. Without a usable atr14
+  no new futures position opens on that coin. With either floor, a thesis price
+  level inside the distance is dropped with a note, because it would close the
+  trade like a tight stop; the time stop and the real stop stay.
+- `signals.pullbackAtr` adds a flag for a standing EMA20/EMA50 trend whose price
+  came back to EMA50. The price then sits under EMA20, so the trend read raises
+  no flag and an agent that enters on pullbacks is never asked.
+- `triggerPolicy.oncePerCandle` lets the model judge each coin once per closed
+  candle, for new entries and for routine reviews of a held position. A flag
+  stands for as long as its candle is the latest, so without this a model is
+  asked about the same candle every cycle until it says yes. A refused or failed
+  proposal gets one more try; after that a new entry on the coin is refused
+  (`candle_already_judged`) until the next candle closes. Stops, targets and
+  stated invalidations keep running every cycle, and prediction markets keep
+  their own `pmEvalCooldownMinutes`. A coin without candle times never waits.
 
 ## Binding entry conditions and strategy prose
 

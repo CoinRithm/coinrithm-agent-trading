@@ -2,6 +2,6 @@
 # file and never shows it to the model. Enforced sizing is `capitalSizing` in
 # agent.md: every futures entry risks futuresRiskPct of current equity at its
 # stop, so a wider stop means a smaller position automatically.
-style: range breakouts, holds of hours to a day
-stop: 1 x atr14 back inside the broken level
-target: at least 2 x the stop; the prior range height added to the level
+style: range breakouts on hourly closes, holds of days
+stop: 6 x atr14 (1-hour candles), enforced by risk.minStopDistanceAtr
+target: 3 x the stop distance; stop and target stay where they are
