@@ -1,6 +1,6 @@
 # Entry timing on house agents
 
-This offline diagnostic asks whether **executed futures entries** outperform the same side at a randomly selected comparable time when the same model configuration skipped. Both modes compare cash (0 bps) and holding long over the same interval. Only the perpetual mode models transaction costs. These are isolated, equal-entry-notional windows. A series of overlapping windows is not a portfolio return. A skip may have reflected capital or risk limits. The comparison does not infer a causal effect or predict live profitability.
+This offline diagnostic compares **executed futures entries** with two alternatives on the same asset and side. One draws from comparable times when the model skipped. The other draws from the training clock regardless of model activity. Both modes compare cash (0 bps) and holding long over the same interval. Only the perpetual mode models transaction costs. These are isolated, equal-entry-notional windows. A series of overlapping windows is not a portfolio return. A skip may have reflected capital or risk limits. The comparison does not infer a causal effect or predict live profitability.
 
 ## Data boundary
 
@@ -28,6 +28,15 @@ Read `entryCoverage` first, both overall and for each roster slot. The existing 
 - `scored` includes every eligible entry with a measurable outcome. `unavailable` counts missing own outcomes by reason. These counts sum to `eligible`. Missing outcomes never count as zero returns.
 - `outsidePairs` isolates measured outcomes excluded from the paired comparison. `outsideReasons` distinguishes missing prior history, no suitable skip and unusable control paths. Its counts sum to `outsidePairs.entries`. Together, `all.pairs` and `entryCoverage.outsidePairs.entries` sum to `entryCoverage.scored.entries`. Within a roster slot, use that slot's `pairs` instead of `all.pairs`.
 - Use only matched pairs for differences against skipped decisions. Compare their entry returns with the broader scored sample before drawing conclusions. Disagreement can signal selection effects. The hourly mode measures gross direction only. Neither mode estimates account performance.
+
+## Compare with a random time
+
+Read `randomTime.all.meanBps.delta` alongside the original `all.meanBps.delta`. A positive value means the actual entries outperformed the corresponding alternative in that sample. The samples can differ. An agent with no skips can still have a random-time comparison.
+
+- Draw one time for each eligible entry before loading prices. Seed 74634, cycle, asset identity and side determine the draw. Shared entries keep the same draw across cohorts with the same time assumptions. No raw identifiers appear in the report.
+- Sample from the minute or hourly grid starting strictly after the training start plus the configured delay. The control must exit strictly before the hidden week. Exclude every window touching the actual trade, including shared endpoints. The same side, horizon and cost assumptions apply. Different entries can draw the same control.
+- Missing control prices or costs leave a gap in `randomTime.entryCoverage`. Never redraw. Report the two pair counts, coverage, entry days and `randomTime.controlUtcDays` together. The day interval groups by actual entry day. Reused control days can make it too narrow.
+- These times need no model decision, volatility history, account capacity or known listing at that moment. This measures timing against the clock. It cannot establish that the agent was able to trade then. Use the matched skips separately to check more comparable opportunities.
 
 ## Separate constrained skips
 

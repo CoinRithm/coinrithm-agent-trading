@@ -1,5 +1,6 @@
 // Offline, private, house-only timing diagnostic. No network, model or trading client.
 import { createReadStream } from "node:fs";
+import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import process from "node:process";
@@ -130,6 +131,86 @@ function summary(pairs, hourly) {
       ? [round(boot[25]), round(boot[974])]
       : null,
   };
+}
+
+// Choose a grid time independently of which price paths survived or which
+// decisions the agent skipped. Both endpoints must avoid the actual window.
+const clockSeed = 74634;
+function clockWindow(r, first, cutoff, step) {
+  const duration = r.exit - r.entry;
+  const last = cutoff - step - duration;
+  const before = Math.max(0, (r.entry - duration - first) / step);
+  const after = Math.max(0, (last - r.exit) / step);
+  if (!before && !after) return null;
+  // Drawing once per observation keeps shared entries identical across cohorts
+  // and input orderings, even when one cohort excludes other decisions.
+  const draw =
+    createHash("sha256")
+      .update(JSON.stringify([clockSeed, r.cycle, r.coin, r.side]))
+      .digest()
+      .readUInt32BE(0) / 4294967296;
+  const i = Math.floor(draw * (before + after));
+  const entry =
+    i < before ? first + i * step : r.exit + (i - before + 1) * step;
+  return { entry, exit: entry + duration };
+}
+
+function pair(r, a, b, hourly) {
+  return {
+    ...a,
+    agent: r.agent,
+    t: r.entry,
+    side: r.side,
+    controlGross: b.gross,
+    ...(hourly
+      ? { delta: a.gross - b.gross }
+      : { controlNet: b.net, delta: a.net - b.net }),
+  };
+}
+
+function clockComparison(outcomes, tapes, measure, cfg, hourly) {
+  const pairs = [],
+    coverage = [],
+    days = new Set();
+  // Skip matching groups paired entries first. Restore day order for resampling.
+  for (const { trade, result, agent, t } of [...outcomes].sort(
+    (a, b) => a.t - b.t,
+  )) {
+    const window = trade.clock;
+    let reason = null;
+    if (typeof result !== "string") {
+      if (!window) reason = "no_nonoverlapping_time";
+      else {
+        const control = measure(tapes.get(trade.coin), window, trade.side, cfg);
+        if (typeof control === "string") reason = "control_" + control;
+        else {
+          pairs.push(pair(trade, result, control, hourly));
+          days.add(Math.floor(window.entry / day));
+        }
+      }
+    }
+    coverage.push({ agent, t, result, reason });
+  }
+  return {
+    seed: clockSeed,
+    controlUtcDays: days.size,
+    entryCoverage: entryCoverage(coverage, hourly),
+    all: summary(pairs, hourly),
+    byRosterSlot: rosterSummaries(cfg.agents, pairs, coverage, hourly),
+  };
+}
+
+function rosterSummaries(agents, pairs, outcomes, hourly) {
+  return agents.map((agent) => ({
+    ...summary(
+      pairs.filter((p) => p.agent === agent),
+      hourly,
+    ),
+    entryCoverage: entryCoverage(
+      outcomes.filter((r) => r.agent === agent),
+      hourly,
+    ),
+  }));
 }
 
 // Requiring a value in every minute makes missing funding coverage distinct
@@ -407,6 +488,9 @@ export async function evaluate(cycles, bars, cfg) {
       }
   }
   check(ids.size > 0, "empty input or unverified roster");
+  const first = (Math.floor((start + delaySeconds * 1000) / step) + 1) * step;
+  for (const r of records)
+    if (r.side) r.clock = clockWindow(r, first, cutoff, step);
   const tapes = new Map();
   for await (const b of bars) {
     const t = timestamp(b.t);
@@ -493,6 +577,7 @@ export async function evaluate(cycles, bars, cfg) {
       a = measure(tape, r, r.side, cfg),
       b = measure(tape, control, r.side, cfg);
     outcomes.push({
+      trade: r,
       t: r.entry,
       agent: r.agent,
       result: a,
@@ -503,20 +588,12 @@ export async function evaluate(cycles, bars, cfg) {
       if (typeof b === "string") reject("control_" + b);
       continue;
     }
-    pairs.push({
-      ...a,
-      agent: r.agent,
-      t: r.entry,
-      side: r.side,
-      controlGross: b.gross,
-      ...(hourly
-        ? { delta: a.gross - b.gross }
-        : { controlNet: b.net, delta: a.net - b.net }),
-    });
+    pairs.push(pair(r, a, b, hourly));
   }
   // Measure the rest only after all seeded selections have been made.
   for (const { r, reason } of unmatched)
     outcomes.push({
+      trade: r,
       t: r.entry,
       agent: r.agent,
       result: measure(tapes.get(r.coin) ?? new Map(), r, r.side, cfg),
@@ -539,18 +616,10 @@ export async function evaluate(cycles, bars, cfg) {
     },
     stats,
     exclusions,
+    randomTime: clockComparison(outcomes, tapes, measure, cfg, hourly),
     entryCoverage: entryCoverage(outcomes, hourly),
     all: summary(pairs, hourly),
-    byRosterSlot: agents.map((agent) => ({
-      ...summary(
-        pairs.filter((p) => p.agent === agent),
-        hourly,
-      ),
-      entryCoverage: entryCoverage(
-        outcomes.filter((r) => r.agent === agent),
-        hourly,
-      ),
-    })),
+    byRosterSlot: rosterSummaries(agents, pairs, outcomes, hourly),
     long: summary(
       pairs.filter((x) => x.side === 1),
       hourly,

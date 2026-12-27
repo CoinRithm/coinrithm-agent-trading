@@ -353,6 +353,145 @@ function hours() {
     [...hourTape(0, -2), ...hourTape(2, 1)],
   ];
 }
+
+// Four fills before midnight allow exactly one non-overlapping alternative
+// for a one-step trade at either end. No skips or volatility history.
+function clockCase(isHourly, slot = 0, side = "long") {
+  const step = isHourly ? 60 * min : min;
+  const start = Date.parse("2026-12-02T00:00:00Z") - 5 * step;
+  const options = {
+    ...(isHourly ? hourly : cfg),
+    start: iso(start),
+    end: "2026-12-09T00:00:00Z",
+    horizonMinutes: step / min,
+  };
+  const r = cycle(0, side);
+  const at = start + slot * step;
+  r.ts = iso(at + 15000);
+  r.asOf = iso(at);
+  r.watch[0].at = iso(at);
+  const bars = [100, 101, 100, 98].map((price, j) => ({
+    ...asset,
+    t: iso(start + (j + 1) * step),
+    ...(isHourly
+      ? { market: "paper-hourly", openUsd: price, volumeMissingVenues: 0 }
+      : {
+          market: "perpetual",
+          mid: price,
+          spreadBps: 4,
+          fundingBps: j === 3 ? 3 : 1,
+        }),
+  }));
+  return [[r], bars, options];
+}
+
+test("random time scores the same side and both fills even without model skips", async () => {
+  const r = await evaluate(...clockCase(false));
+  assert.equal(r.all.pairs, 0);
+  const c = r.randomTime;
+  assert.equal(c.all.pairs, 1);
+  assert.equal(c.controlUtcDays, 1);
+  assert.equal(c.all.meanBps.net, 80.91);
+  assert.equal(c.all.meanBps.controlNet, -220.82);
+  assert.equal(c.all.meanBps.delta, 301.73);
+  assert.deepEqual(
+    c.byRosterSlot.map((x) => x.pairs),
+    [1, 0, 0, 0, 0],
+  );
+  assert.equal(c.entryCoverage.outsidePairs.entries, 0);
+  const short = (await evaluate(...clockCase(false, 2, "short"))).randomTime.all
+    .meanBps;
+  assert.equal(short.net, 185.18);
+  assert.equal(short.controlNet, -117.09);
+  assert.equal(short.delta, 302.27);
+});
+
+test("hourly random controls stay directional and neither overlap nor enter the holdout", async () => {
+  const c = (await evaluate(...clockCase(true, 2, "short"))).randomTime;
+  assert.equal(c.all.meanBps.delta, 300);
+  assert.equal(c.all.meanBps.controlGross, -100);
+  assert.doesNotMatch(JSON.stringify(c), /net|fees|funding|slippage|spread/i);
+  for (const isHourly of [true, false]) {
+    const r = (await evaluate(...clockCase(isHourly, 1))).randomTime;
+    assert.equal(r.all.pairs, 0);
+    assert.deepEqual(r.entryCoverage.outsideReasons, {
+      no_nonoverlapping_time: 1,
+    });
+    assert.equal(r.entryCoverage.scored.entries, 1);
+  }
+});
+
+test("random control failures and own gaps are separate and do not change the matched baseline", async () => {
+  for (const isHourly of [false, true]) {
+    const [rows, bars, options] = clockCase(isHourly);
+    const before = await evaluate(rows, bars, options);
+    const missing = await evaluate(rows, bars.slice(0, 3), options);
+    assert.deepEqual(before.all, missing.all);
+    assert.deepEqual(before.entryCoverage, missing.entryCoverage);
+    assert.equal(missing.randomTime.all.meanBps.delta, null);
+    assert.deepEqual(missing.randomTime.entryCoverage.outsideReasons, {
+      control_incomplete_path: 1,
+    });
+    const own = await evaluate(rows, bars.slice(1), options);
+    assert.deepEqual(own.randomTime.entryCoverage.unavailable, {
+      incomplete_path: 1,
+    });
+    assert.equal(own.randomTime.entryCoverage.outsidePairs.entries, 0);
+    bars[3][isHourly ? "volumeMissingVenues" : "fundingBps"] = null;
+    const bad = await evaluate(rows, bars, options);
+    const expected = isHourly
+      ? "control_uncertain_coverage"
+      : "control_missing_funding";
+    assert.deepEqual(bad.randomTime.entryCoverage.outsideReasons, {
+      [expected]: 1,
+    });
+  }
+});
+
+test("random time uses the same draw across cohorts and never redraws a missing price", async () => {
+  const [rows, bars, options] = clockCase(false);
+  const t = Date.parse(options.start);
+  options.start = iso(t - 90 * min);
+  const earlier = Array.from({ length: 90 }, (_, j) => ({
+    ...bars[0],
+    t: iso(t - (89 - j) * min),
+    mid: 90 + j,
+  }));
+  const full = [...earlier, ...bars];
+  Object.assign(rows[0], {
+    enabled: true,
+    flat: true,
+    cashPositive: true,
+    riskAvailable: true,
+    budgetDay: "2026-12-01",
+  });
+  const extra = { ...rows[0], cycle: "200", agent: 102, flat: false };
+  const broad = await evaluate([extra, ...rows], full, options);
+  const focused = await evaluate([...rows, extra], [...full].reverse(), {
+    ...options,
+    cohort: "flat-start",
+  });
+  assert.equal(focused.randomTime.all.pairs, 1);
+  assert.deepEqual(
+    focused.randomTime.byRosterSlot[0],
+    broad.randomTime.byRosterSlot[0],
+  );
+  const picked = focused.randomTime.all.meanBps.controlGross;
+  const i = earlier.findIndex(
+    (b, j) =>
+      j < earlier.length - 1 && Number((10000 / b.mid).toFixed(5)) === picked,
+  );
+  assert(i >= 0);
+  const missing = await evaluate(
+    rows,
+    full.filter((b) => b !== earlier[i]),
+    options,
+  );
+  assert.equal(missing.randomTime.all.pairs, 0);
+  assert.deepEqual(missing.randomTime.entryCoverage.outsideReasons, {
+    control_incomplete_path: 1,
+  });
+});
 test("hourly timing compares direction at the next open without claiming net returns", async () => {
   const [rows, bars] = hours();
   bars[25].openUsd = 800; // current hour does not enter volatility or the entry price
