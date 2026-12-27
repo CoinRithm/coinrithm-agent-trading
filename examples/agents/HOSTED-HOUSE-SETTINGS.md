@@ -50,7 +50,8 @@ candles, with stops at least 6 (Sam: 4) average ranges away.
 
   Leo, Mia, Carl and Sam add `oncePerCandle: true` and
   `pmEvalCooldownMinutes: 60`: the model judges each coin once per closed candle,
-  and prediction markets alone wake it once an hour.
+  and prediction markets alone wake it once an hour. Their open trades run to
+  their stop or target (`holdToStopOrTarget`) and do not wake it.
 
 - **State.** Each hosted agent has its own paper book and accumulated runtime
   state: open positions, journal, theses and counters. None of that is in a

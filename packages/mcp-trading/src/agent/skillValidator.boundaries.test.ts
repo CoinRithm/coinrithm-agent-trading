@@ -23,6 +23,8 @@ describe("skill authoring rejects malformed policies before execution", () => {
     ["risk.perTradeMarginMusd", Infinity, "skill_risk_margin"],
     ["risk.maxConcurrentPositions", "3", "skill_risk_positions"],
     ["risk.requireStopLoss", "false", "skill_risk_sl"],
+    ["risk.holdToStopOrTarget", "yes", "skill_risk_hold"],
+    ["risk.entryPredicates", [{ side: "long" }], "entry_predicate_config"],
     ["risk.minStopDistancePct", 0, "skill_risk_stop_distance"],
     ["risk.minStopDistancePct", 20.5, "skill_risk_stop_distance"],
     ["risk.minStopDistancePct", "2", "skill_risk_stop_distance"],
@@ -101,18 +103,21 @@ describe("skill authoring rejects malformed policies before execution", () => {
     expect(validateSkill(garbage, "hosted").valid).toBe(false);
   });
 
-  it("carries the two cost rules only when the agent has them", () => {
+  it("carries the cost rules only when the agent has them", () => {
     const plain = fixture();
     expect(plain.spec.risk).not.toHaveProperty("minStopDistancePct");
     expect(plain.spec.triggerPolicy).not.toHaveProperty("oncePerCandle");
+    expect(plain.spec.risk).not.toHaveProperty("holdToStopOrTarget");
     const parsed = fixture();
     (parsed.raw.risk as Record<string, unknown>).minStopDistancePct = 2;
     (parsed.raw.risk as Record<string, unknown>).minStopDistanceAtr = 6;
+    (parsed.raw.risk as Record<string, unknown>).holdToStopOrTarget = true;
     parsed.raw.triggerPolicy = { oncePerCandle: true };
     expect(validateSkill(parsed, "hosted").valid).toBe(true);
     const built = buildSpec(parsed.raw);
     expect(built.risk.minStopDistancePct).toBe(2);
     expect(built.risk.minStopDistanceAtr).toBe(6);
+    expect(built.risk.holdToStopOrTarget).toBe(true);
     expect(built.triggerPolicy?.oncePerCandle).toBe(true);
     parsed.raw.triggerPolicy = { oncePerCandle: "yes" };
     expect(validateSkill(parsed, "hosted").issues.map((i) => i.code)).toEqual([

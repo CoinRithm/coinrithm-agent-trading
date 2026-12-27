@@ -11,6 +11,7 @@
 // without timers. The gate NEVER widens a hard cap — it only decides whether to
 // think; the runner still validates every action against the caps.
 
+import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 import { baseSymbol } from "./setups.js";
 import { Observation, RunState, SetupSignal, TriggerPolicy } from "./types.js";
 
@@ -44,6 +45,7 @@ export function evaluateGate(
   state: RunState,
   policy: TriggerPolicy,
   nowMs: number,
+  risk?: OpenTradeRisk,
 ): GateResult {
   const codes = new Set<string>();
   // Only with triggerPolicy.oncePerCandle: coins judged on their latest candle.
@@ -54,9 +56,11 @@ export function evaluateGate(
     if (!s.held && !resting.has(baseSymbol(s.symbol))) codes.add(entryCode(s));
   }
 
-  // MANAGE triggers: an open position is always evaluated through the manage path.
+  // MANAGE triggers: an open position is always evaluated through the manage path,
+  // unless the agent's own rules leave it to its stop and target.
+  const alone = observation.openPositions.filter((p) => runsAlone(risk, p));
   const due = observation.openPositions.filter(
-    (p) => !resting.has(baseSymbol(p.symbol)),
+    (p) => !alone.includes(p) && !resting.has(baseSymbol(p.symbol)),
   );
   const hasPosition = due.length > 0;
   if (hasPosition && policy.alwaysManageOpenPositions) {
@@ -103,7 +107,9 @@ export function evaluateGate(
         reason:
           resting.size > 0
             ? "waiting for the next candle"
-            : "no trigger (flat tape, no open position)",
+            : alone.length > 0
+              ? "no new setup; open trades run to their stop or target"
+              : "no trigger (flat tape, no open position)",
       };
     }
   }

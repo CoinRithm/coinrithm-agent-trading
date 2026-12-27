@@ -213,6 +213,9 @@ export function buildSpec(raw: Record<string, unknown>): AgentSpec {
       ...(risk.minStopDistanceAtr !== undefined
         ? { minStopDistanceAtr: risk.minStopDistanceAtr as number }
         : {}),
+      ...(risk.holdToStopOrTarget !== undefined
+        ? { holdToStopOrTarget: risk.holdToStopOrTarget as boolean }
+        : {}),
       watchlist: strArr(risk.watchlist),
       blocklist: strArr(risk.blocklist),
       // Only the two exact values pass; anything else stays undefined here and

@@ -34,6 +34,7 @@ import {
 } from "./capitalSizing.js";
 import { decideMechanical } from "./mechanical.js";
 import { noteCandleLooks, restingCoins } from "./candleLooks.js";
+import { allowedSetups } from "./entryPredicates.js";
 import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
 import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
@@ -92,6 +93,7 @@ import {
   thesisExits,
   thesisKey,
 } from "./thesis.js";
+import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 
 export interface RunnerDeps {
   client: CoinRithmClient;
@@ -394,19 +396,27 @@ function bindOpenedThesis(
   asOf: string,
   quote?: QuoteEvidence,
   stopFloor?: (entryPrice: number | undefined) => number | undefined,
+  risk?: OpenTradeRisk,
 ): { key?: string; bound?: ReturnType<typeof bindThesis> } {
   const pos = asObj(asObj(responseData).position);
   const id = asNum(pos.id);
   if (id == null) return {};
   const key = thesisKey(action.type === "futures_open" ? "futures" : "pm", id);
-  if (!action.thesis) return { key };
+  const alone =
+    action.type === "futures_open" &&
+    runsAlone(risk, { ...action, venue: "futures" });
+  // Such a trade gets its time limit even when the model stated no thesis.
+  const thesis =
+    action.thesis ??
+    (alone ? { summary: "(no summary stated)", invalidation: {} } : undefined);
+  if (!thesis) return { key };
   const openedAt = asStr(pos.openedAt) ?? asOf;
   if (action.type === "futures_open") {
     const entryPrice = asNum(pos.entryPrice) ?? quote?.entryPrice;
     return {
       key,
       bound: bindThesis({
-        thesis: action.thesis,
+        thesis,
         venue: "futures",
         positionId: id,
         openedAt,
@@ -414,13 +424,14 @@ function bindOpenedThesis(
         symbol: action.symbol.toUpperCase(),
         entryPrice,
         minDistancePct: stopFloor?.(entryPrice),
+        runsAlone: alone,
       }),
     };
   }
   return {
     key,
     bound: bindThesis({
-      thesis: action.thesis,
+      thesis,
       venue: "pm",
       positionId: id,
       openedAt,
@@ -710,6 +721,7 @@ async function runCycleCore(
   // gone. Before the receipt, so the hash covers exactly what the model sees.
   // PM theses are pruned only when the pm venue was actually read.
   const thesisMaint = attachTheses(observation, state, nowMs, {
+    risk: spec.risk,
     prunePm: spec.venues.includes("pm"),
   });
   for (const key of thesisMaint.pruned)
@@ -910,15 +922,17 @@ async function runCycleCore(
   // take their entry flags off the shortlist, so a call made for another coin,
   // a position or a prediction market does not reopen them.
   const resting = restingCoins(observation, state, policy);
-  if (resting.length > 0) {
-    observation.restingCoins = resting;
-    observation.setups = observation.setups.filter(
-      (s) => s.held !== undefined || !resting.includes(baseSymbol(s.symbol)),
-    );
+  if (resting.length > 0) observation.restingCoins = resting;
+  // Flags on a side the agent's own entry conditions forbid go the same way.
+  const flags = allowedSetups(observation.setups, spec, observation).filter(
+    (s) => s.held !== undefined || !resting.includes(baseSymbol(s.symbol)),
+  );
+  if (resting.length > 0 || flags.length < observation.setups.length) {
+    observation.setups = flags;
     observationReceipt = buildObservationReceipt(observation);
     Object.assign(baseTrace, observationReceipt);
   }
-  const gate = evaluateGate(observation, state, policy, nowMs);
+  const gate = evaluateGate(observation, state, policy, nowMs, spec.risk);
   const minimumMs = Number.isFinite(deps.minModelIntervalSeconds)
     ? Math.max(0, deps.minModelIntervalSeconds ?? 0) * 1000
     : 0;
@@ -1046,6 +1060,9 @@ async function runCycleCore(
       venues: spec.venues,
       requireStopLoss: spec.risk.requireStopLoss,
       ...(hasStopFloor(spec.risk) ? { stopFloor: spec.risk } : {}),
+      ...(spec.risk.holdToStopOrTarget === true
+        ? { openTrades: spec.risk }
+        : {}),
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),
       ...(usesCapitalSizing(spec) ? { capitalSizing: spec.capitalSizing } : {}),
@@ -1804,6 +1821,7 @@ async function runCycleCore(
             );
             return floor && "pct" in floor ? floor.pct : undefined;
           },
+          spec.risk,
         );
         if (key && state.theses?.[key]) {
           log(`thesis: ${key} keeps its original thesis (add)`);

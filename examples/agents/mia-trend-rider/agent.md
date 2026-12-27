@@ -30,8 +30,9 @@ data:
   indicatorRange: 1M
 signals:
   leanMovePct: 0.05 # any day in the trend's direction counts, as her filter says
-# When the model is asked: once per coin and closed candle, for entries and for a
-# look at open trades. Stops, targets and stated exits still run every cycle.
+# When the model is asked: once per coin and closed candle, for new entries. Open
+# trades run alone (holdToStopOrTarget). Stops, targets and stated exits still run
+# every cycle.
 # Fields left out keep the runner's defaults.
 triggerPolicy:
   oncePerCandle: true

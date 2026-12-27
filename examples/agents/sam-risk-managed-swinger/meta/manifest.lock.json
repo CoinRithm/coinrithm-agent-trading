@@ -1,15 +1,15 @@
 {
-  "configHash": "sha256:36159101daefa4c2ce5756a6794fda7da1ad42bc97b1fbe9900109d03dab366e",
+  "configHash": "sha256:c3b628a1816c96e674260817145f74b607f1291a6b576dd282b4179d9d2f3269",
   "contentHashes": {
-    "agent.md": "sha256:fc94d048dde059fab837d8bb25f9630caf0b54805548348ab9ac5e4957458a79",
+    "agent.md": "sha256:e4b8bea2440ef60b502767a20cf8a0401e1f064ee8d8c8fe21bbe6013e0b930d",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
-    "character/entries.md": "sha256:184b379efe8477247c333f7336d53a9b20133c11a6006fa6eaaf1541e3c128c0",
-    "character/exits.md": "sha256:a8f4f6573efb30ee5904c85d196b9f9983d881817b03dff5965bce05d691a6c2",
+    "character/entries.md": "sha256:02b858a75cbf163a7ec091c426a9b97d2f97833966dbf59703fb2df3d2ff1a4d",
+    "character/exits.md": "sha256:7069dc5658fab22aa7b031d3e57169c1f2a028f789da99bc7d652b811fc69e72",
     "character/guards.md": "sha256:93ef9431d478e9b7e32edadd6e75953037337f64167f8996a579116cdc86598c",
     "character/limits.yaml": "sha256:563f9dd016d4ba5d53af20d50570e1e264c6a6112ee1b3eea33fd4b09d504333",
     "character/persona.md": "sha256:04dd96237a2c12ffb381f1b1732aead1796d8620ca7e3e4fc3c78c69263d210f",
-    "character/research.md": "sha256:18f69631cd0c3500fb9a4f9197a6825a6e4018e6d28272f075d28cca77b76032",
-    "character/risk.yaml": "sha256:b61a1018c1eb758e6ccf69954674bc24428e01783cfaa4c2358b0b6e352e3394",
+    "character/research.md": "sha256:0fe06b6e77328b2e3d3b56e1e80c924add7279ab9b1e833db1ac70d4b4a0c3bf",
+    "character/risk.yaml": "sha256:b4b312127c6f42b9479c4d5809acf3ce728e166ce96274f9eaf082baeba16847",
     "character/sizing.md": "sha256:6f6cb8b720f0825213c4700dc21bb6192b7884d9536eab814b556544a7d217ed",
     "character/sizing.yaml": "sha256:7d0bbcb9718b94860266574922bc525c99ad74152061cc056d7e92bd04c0febc",
     "character/thesis.md": "sha256:8d0885dafbdd1620982cb3e07251e238fdcdfc825154560a8addc7498a3498da",
@@ -110,6 +110,31 @@
       ]
     },
     "risk": {
+      "entryPredicates": [
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "change7d",
+          "operator": "gte",
+          "side": "long",
+          "threshold": 3
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "change7d",
+          "operator": "gte",
+          "side": "long",
+          "symbol": "BTC",
+          "threshold": 0
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "change7d",
+          "operator": "lte",
+          "side": "short",
+          "threshold": -3
+        }
+      ],
+      "holdToStopOrTarget": true,
       "maxConcurrentPositions": 5,
       "maxLeverage": 3,
       "minStopDistanceAtr": 4,
@@ -209,6 +234,31 @@
     },
     "risk": {
       "blocklist": [],
+      "entryPredicates": [
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "change7d",
+          "operator": "gte",
+          "side": "long",
+          "threshold": 3
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "change7d",
+          "operator": "gte",
+          "side": "long",
+          "symbol": "BTC",
+          "threshold": 0
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "change7d",
+          "operator": "lte",
+          "side": "short",
+          "threshold": -3
+        }
+      ],
+      "holdToStopOrTarget": true,
       "maxConcurrentPositions": 5,
       "maxLeverage": 3,
       "minStopDistanceAtr": 4,

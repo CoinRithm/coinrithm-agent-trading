@@ -920,6 +920,77 @@ describe("buildSystemPrompt — pm_ref escape hatch (hallucination fix)", () => 
   });
 });
 
+describe("rules the runner enforces for an agent that has them", () => {
+  const agent = (risk: Record<string, unknown>) => {
+    const { spec } = parseSkill(renderFolderOfOne("a", "conservative"));
+    return { ...spec, risk: { ...spec.risk, ...risk } };
+  };
+  const held = {
+    venue: "futures",
+    id: 7,
+    symbol: "BTC",
+    side: "long",
+    markPrice: 110,
+    entryPrice: 100,
+    stopLossPrice: 90,
+    takeProfitPrice: 130,
+  };
+
+  it("leaves open trades alone and says so instead of asking for management", () => {
+    const usual = buildSystemPrompt(agent({}), "p");
+    const hold = buildSystemPrompt(agent({ holdToStopOrTarget: true }), "p");
+    expect(usual).toContain("## Manage your open positions");
+    expect(usual).not.toContain("OPEN TRADES RUN ON THEIR OWN");
+    expect(hold).toContain("OPEN TRADES RUN ON THEIR OWN");
+    expect(hold).toContain("with maxHoldMinutes 43200");
+    expect(hold).not.toContain("## Manage your open positions");
+    expect(hold).toContain("you do not close it or move its levels");
+    expect(usual).toContain("cut if the thesis broke");
+    expect(hold).not.toContain("cut if the thesis broke");
+  });
+
+  it("asks nothing about a trade that runs on its own", () => {
+    const text = (openTrades?: { holdToStopOrTarget: boolean }) =>
+      buildUserPrompt(
+        { ...baseObs(), openPositions: [held] as never },
+        undefined,
+        { venues: ["futures"], ...(openTrades ? { openTrades } : {}) },
+      );
+    const alone = text({ holdToStopOrTarget: true });
+    expect(alone).toContain(
+      "Those trades run to their own stop, target or limit: propose nothing on BTC.",
+    );
+    expect(alone).not.toContain("## Stop-loss side of the mark");
+    expect(text()).toContain("adjust protection with futures_set_sltp");
+    expect(text()).toContain("## Stop-loss side of the mark");
+  });
+
+  it("says the entry conditions in words, with the coin they are measured on", () => {
+    const rule = { operator: "gte", maxAgeSeconds: 1800 };
+    const text = buildSystemPrompt(
+      agent({
+        entryPredicates: [
+          { ...rule, side: "long", metric: "change7d", threshold: 3 },
+          {
+            ...rule,
+            side: "long",
+            symbol: "BTC",
+            metric: "change7d",
+            threshold: 0,
+          },
+        ],
+      }),
+      "p",
+    );
+    expect(text).toContain(
+      "long only when change7d >= 3% and BTC change7d >= 0%",
+    );
+    expect(buildSystemPrompt(agent({}), "p")).not.toContain(
+      "Binding crypto entry conditions",
+    );
+  });
+});
+
 describe("buildSystemPrompt: honest PM bar (no invented edge, no bet pressure)", () => {
   const specWithPm = () => {
     const spec = parseSkill(renderFolderOfOne("a", "conservative")).spec;
@@ -1310,6 +1381,47 @@ describe("stop-loss side of the mark for open futures positions", () => {
     expect(long).toContain("observed mark 100.000000005");
     expect(long).toContain("entry price 100 is on the wrong side");
     expect(short).toContain("entry price 100 is on the wrong side");
+  });
+  it("prints how close the agent's own minimum distance lets it move", () => {
+    const long = {
+      venue: "futures",
+      id: 5,
+      symbol: "BTC",
+      side: "long",
+      markPrice: 110,
+      entryPrice: 100,
+      stopLossPrice: 90,
+      takeProfitPrice: 130,
+    };
+    const short = {
+      ...long,
+      side: "short",
+      stopLossPrice: 130,
+      takeProfitPrice: 90,
+    };
+    const watch = [{ symbol: "BTC", coinId: "1", indicators: { atr14: 1 } }];
+    const lines = (
+      positions: unknown[],
+      over: Parameters<typeof stopBoundLines>[1] = {},
+    ) =>
+      stopBoundLines(positions as never, {
+        stopFloor: { minStopDistanceAtr: 6 },
+        watch: watch as never,
+        ...over,
+      });
+    // 6 x 1 below 110 is 104 and above it 116.
+    expect(lines([long])[0]).toContain(
+      "To move it closer than 90, stay at 104 or lower (minimum stop distance).",
+    );
+    expect(lines([short])[0]).toContain(
+      "To move it closer than 130, stay at 116 or higher (minimum stop distance).",
+    );
+    expect(lines([long], { watch: [] })[0]).toContain(
+      "Its stop 90 can only move further away now.",
+    );
+    const hold = { openTrades: { holdToStopOrTarget: true } };
+    expect(lines([long], hold)).toEqual([]);
+    expect(lines([{ ...long, takeProfitPrice: null }], hold)).toHaveLength(1);
   });
   it("skips positions without a usable mark or side", () => {
     expect(

@@ -70,6 +70,42 @@ const pol = (p: Partial<TriggerPolicy> = {}): TriggerPolicy => ({
 });
 const POS: OpenPosition = { venue: "futures", id: 1, side: "short" };
 
+describe("a trade that runs on its own (risk.holdToStopOrTarget)", () => {
+  const hold = { holdToStopOrTarget: true };
+  const bracket = { ...POS, stopLossPrice: 110, takeProfitPrice: 70 };
+  const fires = (p: OpenPosition, risk?: typeof hold) =>
+    evaluateGate(obs([], [p]), state(), pol(), 1000, risk);
+
+  it("does not wake the model while a stop and a target are set", () => {
+    expect(fires(bracket).codes).toContain("POSITION_OPEN");
+    expect(fires(bracket, hold)).toEqual({
+      fire: false,
+      codes: [],
+      reason: "no new setup; open trades run to their stop or target",
+    });
+  });
+
+  it("still asks about a trade that nothing would end", () => {
+    expect(fires({ ...bracket, takeProfitPrice: undefined }, hold).fire).toBe(
+      true,
+    );
+    expect(fires({ ...bracket, stopLossPrice: undefined }, hold).fire).toBe(
+      true,
+    );
+  });
+
+  it("does not stand in the way of a new setup", () => {
+    const g = evaluateGate(
+      obs([setup("breakdown")], [bracket]),
+      state(),
+      pol(),
+      1000,
+      hold,
+    );
+    expect(g).toMatchObject({ fire: true, codes: ["PRICE_BREAKDOWN"] });
+  });
+});
+
 describe("evaluateGate", () => {
   it("does NOT fire on a flat tape with no open position (and no PM)", () => {
     const g = evaluateGate(obs([]), state(), pol(), 1000);

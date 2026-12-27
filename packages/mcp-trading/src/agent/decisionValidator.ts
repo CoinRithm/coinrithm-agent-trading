@@ -17,8 +17,9 @@ import {
   spotBuyCost,
 } from "./types.js";
 import { checkEntryPredicates } from "./entryPredicates.js";
+import { runsAlone } from "./openTradeRule.js";
 import { baseSymbol } from "./setups.js";
-import { STOP_FLOOR_SLACK, stopFloorOf } from "./stopFloor.js";
+import { hasStopFloor, STOP_FLOOR_SLACK, stopFloorOf } from "./stopFloor.js";
 import { universeEntryBlock } from "./universe.js";
 
 export interface DecisionContext {
@@ -245,6 +246,37 @@ function stopTooClose(
   const distance = (Math.abs(price - stop) / price) * 100;
   if (distance >= floor.pct * STOP_FLOOR_SLACK) return undefined;
   return `stop ${stop} is only ${distance.toFixed(2)}% from the price ${price}; at least ${floor.pct.toFixed(2)}% is needed (${floor.by}). Costs would take too much of what the trade risks: use a level further away with a smaller position, or skip`;
+}
+
+/**
+ * The same floor for the stop of an open trade. A tighter stop undoes the
+ * distance the trade was opened with; setting one where none was, keeping it or
+ * moving it away is never refused here.
+ */
+function stopMovedTooClose(
+  action: Extract<ProposedAction, { type: "futures_set_sltp" }>,
+  pos: OpenPosition,
+  spec: AgentSpec,
+  watch: readonly WatchEntry[],
+): string | undefined {
+  const stop = action.stopLossPrice;
+  const current = pos.stopLossPrice;
+  if (!hasStopFloor(spec.risk) || stop == null || current == null)
+    return undefined;
+  if (pos.side !== "long" && pos.side !== "short") return undefined;
+  const entry = watch.find(
+    (w) => baseSymbol(w.symbol) === baseSymbol(pos.symbol),
+  );
+  const price = pos.markPrice ?? entry?.priceUsd;
+  const closer = pos.side === "long" ? stop - current : current - stop;
+  if (closer <= 0) return undefined;
+  const floor = stopFloorOf(spec.risk, entry, price);
+  if (floor === undefined || price === undefined)
+    return `no current price for ${pos.symbol}, so the minimum stop distance cannot be checked; stop ${current} stays`;
+  if ("problem" in floor) return `${floor.problem}; stop ${current} stays`;
+  const distance = (Math.abs(price - stop) / price) * 100;
+  if (distance >= floor.pct * STOP_FLOOR_SLACK) return undefined;
+  return `stop ${stop} would be only ${distance.toFixed(2)}% from the price ${price}; a stop can move closer only down to ${floor.pct.toFixed(2)}% (${floor.by}). Stop ${current} stays`;
 }
 
 export function validateAction(
@@ -548,6 +580,11 @@ export function validateAction(
         "unknown_position",
         `no open futures position ${action.positionId}`,
       );
+    if (runsAlone(spec.risk, pos))
+      return fail(
+        "held_to_stop_or_target",
+        `position ${pos.id} runs to its stop ${pos.stopLossPrice}, its target ${pos.takeProfitPrice} or its time limit (risk.holdToStopOrTarget); it is not closed or changed by hand`,
+      );
     // No double-acting on the same position within one cycle.
     if (ctx.targetedPositionIds.includes(action.positionId)) {
       return fail(
@@ -565,7 +602,10 @@ export function validateAction(
           "futures_set_sltp must set at least one positive stopLossPrice or takeProfitPrice",
         );
       }
-      return validateTriggerUpdate(action, pos);
+      const update = validateTriggerUpdate(action, pos);
+      if (!update.valid) return update;
+      const tooClose = stopMovedTooClose(action, pos, spec, observation.watch);
+      return tooClose ? fail("stop_too_close", tooClose) : ok();
     }
     return ok();
   }

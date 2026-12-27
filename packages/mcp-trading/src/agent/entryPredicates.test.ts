@@ -1,13 +1,16 @@
 import { describe, it, expect } from "vitest";
 import {
+  allowedSetups,
+  entryConditionText,
   entryPredicateIssues,
   checkEntryPredicates,
+  referenceSymbols,
   type EntryPredicate,
 } from "./entryPredicates.js";
 import { buildSpec, parseSkill } from "./skill.js";
 import { validateSkill } from "./skillValidator.js";
 import { renderFolderOfOne } from "./templates.js";
-import type { Observation, ProposedAction } from "./types.js";
+import type { Observation, ProposedAction, SetupSignal } from "./types.js";
 
 const rule: EntryPredicate = {
   side: "short",
@@ -51,6 +54,8 @@ describe("entry conditions", () => {
     [{ ...rule, extra: 1 }],
     [{ ...rule, side: "both" }],
     [{ ...rule, metric: "modelConfidence" }],
+    [{ ...rule, symbol: "" }],
+    [{ ...rule, symbol: 1 }],
     [{ ...rule, operator: "gt" }],
     [{ ...rule, threshold: "2" }],
     [{ ...rule, threshold: NaN }],
@@ -146,5 +151,91 @@ describe("entry conditions", () => {
     expect(
       checkEntryPredicates(action, buildSpec({}), {} as Observation).valid,
     ).toBe(true);
+  });
+});
+
+describe("conditions on the week and on another coin", () => {
+  const rules: EntryPredicate[] = [
+    { ...rule, side: "long", metric: "change7d", threshold: 3 },
+    { ...rule, side: "long", symbol: "btc", metric: "change7d", threshold: 0 },
+    { ...rule, metric: "change7d", operator: "lte", threshold: -3 },
+  ];
+  const coin = (symbol: string, change7d?: number) => ({
+    symbol,
+    coinId: symbol === "BTC" ? "1" : symbol,
+    change7d,
+    freshness: { status: "fresh", ageSeconds: 0 },
+  });
+  const seen = (over: Partial<Observation>) =>
+    ({ asOf: new Date().toISOString(), watch: [], ...over }) as Observation;
+  const spec = buildSpec({ risk: { entryPredicates: rules } });
+  const open = (side: "long" | "short", observation: Observation) =>
+    checkEntryPredicates(
+      { ...action, symbol: "ETH", side } as ProposedAction,
+      spec,
+      observation,
+    );
+
+  it("measures the named coin, whether it is watched or only read for the rule", () => {
+    const eth = coin("ETH", 5);
+    expect(open("long", seen({ watch: [eth, coin("BTC", 1)] })).valid).toBe(
+      true,
+    );
+    expect(
+      open("long", seen({ watch: [eth], references: [coin("BTC", 1)] })).valid,
+    ).toBe(true);
+    const falling = open("long", seen({ watch: [eth, coin("BTC", -0.1)] }));
+    expect(falling.code).toBe("entry_predicate_false");
+    expect(falling.reason).toContain("BTC change7d=-0.1");
+    expect(open("long", seen({ watch: [eth] }))).toMatchObject({
+      code: "entry_predicate_evidence",
+      reason: "fresh change7d evidence required for BTC",
+    });
+    // The Bitcoin rule is for longs: a short asks only about its own coin.
+    expect(open("short", seen({ watch: [coin("ETH", -4)] })).valid).toBe(true);
+  });
+
+  it("requires Bitcoin itself in either source of a named BTC rule", () => {
+    const eth = coin("ETH", 5);
+    for (const coinId of ["3717", null]) {
+      const wrong = { ...coin("BTC", 1), coinId };
+      for (const observation of [
+        seen({ watch: [eth, wrong] }),
+        seen({ watch: [eth], references: [wrong] }),
+      ]) {
+        expect(open("long", observation).code).toBe("entry_predicate_evidence");
+      }
+    }
+  });
+
+  it("asks for a coin the agent does not watch, and only then", () => {
+    const watch = seen({ watch: [coin("ETH", 5)] }).watch;
+    expect(referenceSymbols(rules, watch)).toEqual(["BTC"]);
+    expect(referenceSymbols(rules, [coin("BTC") as never])).toEqual([]);
+    expect(referenceSymbols(undefined, watch)).toEqual([]);
+    expect(referenceSymbols([{ symbol: "BTC" }], watch)).toEqual([]);
+  });
+
+  it("leaves out flags on a side the conditions forbid, and keeps held coins", () => {
+    const flag = (bias: SetupSignal["bias"], held?: "long"): SetupSignal => ({
+      symbol: "ETH",
+      kind: "uptrend",
+      bias,
+      strength: 0.7,
+      note: "",
+      ...(held ? { held } : {}),
+    });
+    const flags = [flag("long"), flag("fade-short"), flag("long", "long")];
+    const rising = seen({ watch: [coin("ETH", 5), coin("BTC", 1)] });
+    expect(allowedSetups(flags, spec, rising)).toEqual([flags[0], flags[2]]);
+    const falling = seen({ watch: [coin("ETH", -5), coin("BTC", 1)] });
+    expect(allowedSetups(flags, spec, falling)).toEqual([flags[1], flags[2]]);
+    expect(allowedSetups(flags, buildSpec({}), falling)).toBe(flags);
+  });
+
+  it("says the conditions in words", () => {
+    expect(entryConditionText(rules)).toBe(
+      "long only when change7d >= 3% and BTC change7d >= 0%; short only when change7d <= -3%",
+    );
   });
 });

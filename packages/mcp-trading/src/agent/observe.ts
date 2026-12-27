@@ -55,6 +55,7 @@ import {
 } from "./types.js";
 import { asObj, asArr, asNum, asStr } from "./extract.js";
 import { computeIndicators, Candle, IndicatorSet } from "./indicators.js";
+import { referenceSymbols } from "./entryPredicates.js";
 import { scanSetups } from "./setups.js";
 import {
   freshnessOf,
@@ -1736,6 +1737,26 @@ async function observeAll(
     }
   }
 
+  // Coins an entry condition measures but the agent does not watch. Read as
+  // evidence only: outside `watch` they cannot be traded or flagged. A failed
+  // read leaves the condition without evidence, which refuses the entry.
+  const references: NonNullable<Observation["references"]> = [];
+  for (const symbol of referenceSymbols(spec.risk.entryPredicates, watch)) {
+    const rs = await client.resolve(symbol, trace);
+    const coinId = asObj(asObj(rs.data).match).coinId;
+    if (!rs.ok || coinId == null) continue;
+    const m = asObj((await client.market(String(coinId), trace)).data);
+    const price = asObj(m.price);
+    references.push({
+      symbol,
+      coinId: String(coinId),
+      change1h: asNum(price.change1h),
+      change24h: asNum(price.change24h),
+      change7d: asNum(price.change7d),
+      freshness: freshnessOf(asObj(m.observation)),
+    });
+  }
+
   // Spot resting orders (for cancel + affordability) — only if spot is enabled.
   const wantSpot = spec.venues.includes("spot");
   const wantPm = spec.venues.includes("pm");
@@ -2066,6 +2087,7 @@ async function observeAll(
     pmMarkets,
     ...(pmCalibration ? { pmCalibration } : {}),
     watch,
+    ...(references.length > 0 ? { references } : {}),
     news,
     // Deterministic structure flags computed from the watch indicators — the
     // model acts on these instead of re-deciding "is there a setup?" from scratch.

@@ -28,8 +28,9 @@ universe:
 # most of the risk: all 96 replayed rule sets with stops under 1% clearly lost.
 data:
   indicatorRange: 1M
-# When the model is asked: once per coin and closed candle, for entries and for a
-# look at open trades. Stops, targets and stated exits still run every cycle.
+# When the model is asked: once per coin and closed candle, for new entries. Open
+# trades run alone (holdToStopOrTarget). Stops, targets and stated exits still run
+# every cycle.
 # Fields left out keep the runner's defaults.
 triggerPolicy:
   oncePerCandle: true

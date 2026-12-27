@@ -28,6 +28,7 @@ import {
   ThesisView,
   Venue,
 } from "./types.js";
+import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 import { STOP_FLOOR_SLACK } from "./stopFloor.js";
 
 // A time stop shorter than an hour on a 3-minute cadence is the churn this
@@ -108,6 +109,7 @@ export interface BindThesisInput {
   symbol?: string; // futures
   entryPrice?: number; // futures fill
   minDistancePct?: number; // futures: the agent's minimum stop distance
+  runsAlone?: boolean; // futures: left to its stop and target (openTradeRule.ts)
   source?: string; // pm
   slug?: string; // pm
   outcomeExternalMarketId?: string; // pm
@@ -139,7 +141,20 @@ export function bindThesis(input: BindThesisInput): BoundThesis {
   if (input.venue === "futures") {
     drop("probabilityBelow", "not a coin condition");
     drop("probabilityAbove", "not a coin condition");
-    if (side === "short") {
+    if (input.runsAlone) {
+      // A level or a shorter time stop of the model's own would be an early
+      // close through another door. The longest time stop stays, or a trade
+      // that goes nowhere would keep its slot for good.
+      const why = "the trade runs to its stop or target";
+      drop("priceBelow", why);
+      drop("priceAbove", why);
+      if (
+        (inv.maxHoldMinutes ?? THESIS_MAX_HOLD_MINUTES) !==
+        THESIS_MAX_HOLD_MINUTES
+      )
+        drop("maxHoldMinutes", why);
+      inv.maxHoldMinutes = THESIS_MAX_HOLD_MINUTES;
+    } else if (side === "short") {
       drop("priceBelow", "a falling price never invalidates a short");
       if (
         inv.priceAbove != null &&
@@ -244,7 +259,7 @@ export function holdMinutesOf(
 }
 
 function view(
-  t: PositionThesis,
+  t: Thesis,
   holdMinutes: number,
   invalidatedBy: string | undefined,
 ): ThesisView {
@@ -322,10 +337,9 @@ export function attachTheses(
   observation: Observation,
   state: RunState,
   nowMs: number,
-  opts: { prunePm: boolean },
+  opts: { prunePm: boolean; risk?: OpenTradeRisk },
 ): { attached: number; pruned: string[] } {
-  const theses = state.theses;
-  if (!theses) return { attached: 0, pruned: [] };
+  const theses = state.theses ?? {};
   const live = new Set<string>();
   let attached = 0;
   for (const pos of observation.openPositions) {
@@ -333,8 +347,27 @@ export function attachTheses(
     const key = thesisKey("futures", pos.id);
     live.add(key);
     const t = theses[key];
-    if (!t) continue;
-    pos.thesis = evaluateFuturesThesis(t, pos, nowMs);
+    // The setting or the second protective level can arrive after entry.
+    // Evaluate the current rule without overwriting an earlier saved thesis.
+    if (runsAlone(opts.risk, pos)) {
+      const opened = [pos.openedAt, t?.openedAt]
+        .map((at) => Date.parse(at ?? ""))
+        .find(Number.isFinite);
+      if (opened === undefined) continue; // never guess an opening time
+      const minutes = Math.max(0, Math.floor((nowMs - opened) / 60_000));
+      const limit = THESIS_MAX_HOLD_MINUTES;
+      pos.thesis = view(
+        {
+          summary: t?.summary ?? "(no summary stated)",
+          invalidation: { maxHoldMinutes: limit },
+        },
+        minutes,
+        minutes >= limit ? `held ${minutes}m, time stop ${limit}m` : undefined,
+      );
+    } else {
+      if (!t) continue;
+      pos.thesis = evaluateFuturesThesis(t, pos, nowMs);
+    }
     attached += 1;
   }
   for (const pos of observation.pmPositions ?? []) {

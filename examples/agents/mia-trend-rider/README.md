@@ -42,6 +42,7 @@ will judge, not a proven edge. Details in
 | Research and prediction-market pricing | `character/research.md` |
 | Risk per trade, ticket and total capital | `capitalSizing` in `agent.md` |
 | Caps (leverage, ticket, positions, minimum stop distance, daily loss) | `character/risk.yaml`, `character/limits.yaml` |
+| Conditions the runner checks before an entry, open trades left alone | `entryPredicates` and `holdToStopOrTarget` in `character/risk.yaml` |
 | Safety switches (0 means off) | `safety/killSwitch.yaml` |
 
 Run her with the CoinRithm agent runner. The model key comes from the

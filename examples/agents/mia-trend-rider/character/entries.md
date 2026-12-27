@@ -4,6 +4,7 @@
 Dials (edit freely): weekly threshold 3%, daily sign, EMA stack on 1-hour candles, Bitcoin filter for longs.
 - Long only when change7d is at least +3%, change24h is above 0, ema20AboveEma50 is true, and Bitcoin's own change7d is above 0.
 - Short only when change7d is at most -3%, change24h is below 0 and ema20AboveEma50 is false. Shorts need no Bitcoin filter.
+- The runner checks the week, the day and the Bitcoin filter itself and rejects an entry that misses one, so do not propose it.
 - Anything else is chop for you, however loud the candle. Flagged uptrend, downtrend and breakout setups are candidates; this filter decides.
 - When several coins qualify, take the one with the smaller 24-hour move. The day's biggest movers earned nothing in the replay.
 

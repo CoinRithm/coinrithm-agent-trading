@@ -16,6 +16,18 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   them keep their behaviour. See
   [trading costs](../../docs/agent-runner.md#trading-costs-candle-size-stop-distance-and-one-look-per-candle)
   for the two-year test behind them.
+- Agent runner: `risk.entryPredicates` can use the 7-day change (`change7d`) and
+  measure another coin (`symbol: BTC`), which the runner reads as evidence only.
+  A condition on BTC counts only when the coin it read is Bitcoin itself.
+  Flagged setups on a side the conditions forbid no longer wake the model.
+- Agent runner: a minimum stop distance now also binds the stop of an open trade,
+  so it cannot be pulled inside the floor after the entry.
+- Agent runner: optional `risk.holdToStopOrTarget` leaves a futures trade with a
+  stop and a target alone, for 30 days at most. The runner refuses to close it
+  early or move its levels (`held_to_stop_or_target`), drops earlier exits from
+  its thesis and does not ask the model about it. Trades that are already open
+  when the setting is switched on follow it too, and get their own stated exits
+  back when it is switched off. Agents without the setting are unchanged.
 - Agent prompt: open positions follow the strategy's own exit rules. The old text
   told every agent to move the stop to entry and trail it, which earned less
   than leaving the trade alone in the same two-year test.

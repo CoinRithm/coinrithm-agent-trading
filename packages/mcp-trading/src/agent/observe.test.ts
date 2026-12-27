@@ -39,6 +39,68 @@ function fakeClient(over: Record<string, unknown> = {}): CoinRithmClient {
   } as unknown as CoinRithmClient;
 }
 
+describe("a coin that only an entry condition measures", () => {
+  const rule = {
+    side: "long",
+    symbol: "BTC",
+    metric: "change7d",
+    operator: "gte",
+    threshold: 0,
+    maxAgeSeconds: 1800,
+  } as const;
+  const look = async (watchlist: string[], over: Record<string, unknown>) => {
+    const resolve = vi.fn(async (q: string) =>
+      okData({ match: { coinId: q === "BTC" ? "1" : q, name: q } }),
+    );
+    const { observation } = await observe(
+      fakeClient({
+        resolve,
+        market: async (id: string) =>
+          okData({
+            price: { usd: 100, change7d: id === "1" ? -2 : 5 },
+            observation: { freshness: { status: "fresh", ageSeconds: 9 } },
+          }),
+        ...over,
+      }),
+      {
+        ...spec,
+        risk: { ...spec.risk, watchlist, entryPredicates: [rule] },
+      },
+      newState("r"),
+    );
+    return { observation, asked: resolve.mock.calls.map(([q]) => q) };
+  };
+
+  it("is read as evidence and never becomes a coin to trade", async () => {
+    const { observation } = await look(["ETH"], {});
+    expect(observation.watch.map((w) => w.symbol)).toEqual(["ETH"]);
+    expect(observation.references).toEqual([
+      expect.objectContaining({
+        symbol: "BTC",
+        coinId: "1",
+        change7d: -2,
+        freshness: expect.objectContaining({ status: "fresh" }),
+      }),
+    ]);
+  });
+
+  it("is not read twice when the agent watches it", async () => {
+    const { observation, asked } = await look(["ETH", "BTC"], {});
+    expect(observation).not.toHaveProperty("references");
+    expect(asked).toEqual(["ETH", "BTC"]);
+  });
+
+  it("leaves the condition without evidence when it cannot be read", async () => {
+    const { observation } = await look(["ETH"], {
+      resolve: async (q: string) =>
+        q === "BTC"
+          ? { ok: false, status: 500, data: null }
+          : okData({ match: { coinId: q, name: q } }),
+    });
+    expect(observation).not.toHaveProperty("references");
+  });
+});
+
 describe("observe", () => {
   it.each(["opted", "omitted", "mechanical"] as const)(
     "keeps all originating books manageable; wallet context is opt-in only (%s)",
