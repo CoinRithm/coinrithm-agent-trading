@@ -138,7 +138,7 @@ export function futuresEntryChoices(observation: Observation): {
   }>;
   blocked: Array<{
     symbol: string;
-    code: FuturesEntryPreflightRejection["code"];
+    code: FuturesEntryPreflightRejection["code"] | "candle_already_judged";
   }>;
 } {
   const candidates: ReturnType<typeof futuresEntryChoices>["candidates"] = [];
@@ -151,6 +151,11 @@ export function futuresEntryChoices(observation: Observation): {
     const rejection = futuresReferenceBlock(entry.symbol, observation);
     if (rejection) {
       blocked.push({ symbol: entry.symbol, code: rejection.code });
+    } else if (
+      observation.restingCoins?.includes(base) &&
+      !holdsFutures(entry.symbol, observation)
+    ) {
+      blocked.push({ symbol: entry.symbol, code: "candle_already_judged" });
     } else {
       const e = entry.futuresEntryEligibility;
       candidates.push({

@@ -20,6 +20,7 @@ import {
   LastRejection,
   type ObjectivePrimary,
   type OpenPosition,
+  type WatchEntry,
 } from "./types.js";
 import { pmQualityOf, pmDecisionSupportOf } from "./pmContext.js";
 import { canAddToFutures, usesCapitalSizing } from "./capitalSizing.js";
@@ -278,6 +279,16 @@ export function buildSystemPrompt(
     ...(hasFutures
       ? [
           `- futures: maxLeverage ${r.maxLeverage}, maxConcurrentPositions ${r.maxConcurrentPositions}, requireStopLoss ${r.requireStopLoss} (long stop below entry, short stop above)`,
+          ...(typeof r.minStopDistancePct === "number"
+            ? [
+                `- MINIMUM STOP DISTANCE ${r.minStopDistancePct}%: a futures_open whose stopLossPrice is closer than ${r.minStopDistancePct}% to the current price is rejected (stop_too_close). Fees are a fixed share of the position, so a tight stop hands them most of what you risk. Use a structural level beyond that distance with a smaller position; if no such level fits your thesis, skip.`,
+              ]
+            : []),
+        ]
+      : []),
+    ...(spec.triggerPolicy?.oncePerCandle === true && hasCoinVenue
+      ? [
+          `- ONE DECISION PER CANDLE: you judge each coin once when its ${barLabel(indicatorRangeOf(spec))} candle closes. A new entry on a coin whose latest closed candle you already judged is rejected (candle_already_judged) and waits for the next one, so decide on the closed candle, not on the move since. Your stops, targets and stated invalidations keep running between your calls.`,
         ]
       : []),
     ...(r.direction
@@ -591,6 +602,44 @@ function spotBookOf(obs: Observation): {
   return { lines, orders, coins: owned > 0 || unlisted !== undefined };
 }
 
+/** Five significant digits, rounded away from the price: always accepted. */
+function stopLimit(value: number, direction: "down" | "up"): number {
+  const step = 10 ** (Math.floor(Math.log10(value)) - 4);
+  const n = value / step;
+  return Number(
+    ((direction === "down" ? Math.floor(n) : Math.ceil(n)) * step).toPrecision(
+      5,
+    ),
+  );
+}
+
+/**
+ * risk.minStopDistancePct as prices, per coin that can be opened now. Small
+ * models follow a printed limit far better than a percentage to work out.
+ */
+export function stopFloorLines(
+  watch: readonly WatchEntry[],
+  floorPct: number,
+  skip: readonly string[] = [],
+): string[] {
+  const skipped = new Set(skip.map((s) => baseSymbol(s)));
+  const rows = watch.flatMap((w) => {
+    const price = w.priceUsd;
+    if (typeof price !== "number" || !Number.isFinite(price) || price <= 0)
+      return [];
+    if (skipped.has(baseSymbol(w.symbol))) return [];
+    return [
+      `- ${w.symbol} at ${price}: long stop ${stopLimit(price * (1 - floorPct / 100), "down")} or lower, short stop ${stopLimit(price * (1 + floorPct / 100), "up")} or higher`,
+    ];
+  });
+  return rows.length === 0
+    ? []
+    : [
+        `STOP LIMITS for a new futures_open right now (${floorPct}% minimum distance). These are the closest stops that are accepted, not suggested levels:`,
+        ...rows,
+      ];
+}
+
 export function buildUserPrompt(
   obs: Observation,
   journal?: Array<{ at: string; did: string }>,
@@ -603,6 +652,7 @@ export function buildUserPrompt(
     excludeActionTypes?: readonly DecisionActionExclusion[];
     lastRejections?: readonly LastRejection[];
     requireStopLoss?: boolean;
+    minStopDistancePct?: number;
     promptV1?: boolean;
   } = {},
 ): string {
@@ -723,6 +773,13 @@ export function buildUserPrompt(
           .map((p) => (p.symbol as string).toUpperCase()),
       ),
     );
+    if (typeof opts.minStopDistancePct === "number")
+      lines.push(
+        ...stopFloorLines(obs.watch, opts.minStopDistancePct, [
+          ...held,
+          ...(entryChoices?.blocked ?? []).map((e) => e.symbol),
+        ]),
+      );
     const minRewardRisk = opts.capitalSizing?.minRewardRisk;
     if (
       typeof minRewardRisk === "number" &&

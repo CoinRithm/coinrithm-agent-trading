@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildUserPrompt } from "./prompt.js";
+import { buildSystemPrompt, buildUserPrompt } from "./prompt.js";
 import {
   futuresEntryChoices,
   futuresEntryEligibilityOf,
@@ -371,5 +371,43 @@ describe("choice and observation contract", () => {
     expect(api.market).toHaveBeenCalledTimes(3);
     expect(api.candles).toHaveBeenCalledTimes(3);
     expect(api.cryptoMovers).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the closest accepted stop, printed as prices", () => {
+  const rows = [
+    { ...watch("BTC", undefined), priceUsd: 49_787.2525 },
+    { ...watch("PEPE", undefined), priceUsd: 0.0000123456 },
+    { ...watch("ETH"), priceUsd: 2_000 },
+    { ...watch("SOL", undefined), priceUsd: undefined },
+  ].map((row) =>
+    row.symbol === "ETH" ? row : { ...row, futuresEntryEligibility: undefined },
+  ) as WatchEntry[];
+
+  it("lists coins that can be opened, rounded so the printed price passes", () => {
+    const text = buildUserPrompt(observation(rows), undefined, {
+      venues: ["futures"],
+      minStopDistancePct: 2,
+    });
+    expect(text).toContain("STOP LIMITS for a new futures_open right now (2%");
+    expect(text).toContain(
+      "- BTC at 49787.2525: long stop 48791 or lower, short stop 50783 or higher",
+    );
+    expect(text).toContain(
+      "long stop 0.000012098 or lower, short stop 0.000012593 or higher",
+    );
+    // No entry possible (reference missing) or no price: no line.
+    expect(text).not.toContain("- ETH at");
+    expect(text).not.toContain("- SOL at");
+  });
+
+  it("says nothing to an agent without the rule", () => {
+    const spec = parseSkill(renderFolderOfOne("a", "conservative")).spec;
+    expect(buildUserPrompt(observation(rows))).not.toContain("STOP LIMITS");
+    expect(buildSystemPrompt(spec, "p")).not.toContain("MINIMUM STOP DISTANCE");
+    spec.risk.minStopDistancePct = 2;
+    expect(buildSystemPrompt(spec, "p")).toContain(
+      "MINIMUM STOP DISTANCE 2%: a futures_open whose stopLossPrice is closer than 2%",
+    );
   });
 });

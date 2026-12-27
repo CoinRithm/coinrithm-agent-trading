@@ -84,6 +84,11 @@ export interface TriggerPolicy {
   // wake the agent periodically to evaluate PM, at most once per this many minutes.
   // 0 = off.
   pmEvalCooldownMinutes: number;
+  // Opt-in (2026-12-27, candleLooks.ts): the model judges each coin once per
+  // closed candle (spec.data.indicatorRange) instead of every cycle, for new
+  // entries and for routine reviews of a held position. Stops, targets and
+  // stated exits keep running every cycle. Absent = every cycle (unchanged).
+  oncePerCandle?: boolean;
 }
 export const DEFAULT_TRIGGER_POLICY: TriggerPolicy = {
   mode: "event_driven",
@@ -121,6 +126,15 @@ export interface RiskConfig {
   //   long_only   -> futures_open must be side "long"
   // Omitted = both directions allowed (every agent before this field existed).
   direction?: "long_only" | "short_only";
+  // Optional HARD floor for the distance between price and stop of a
+  // futures_open, in percent of the price (2026-12-27). Fees are a fixed share
+  // of the position, so a stop 0.2% away hands half of the risk to fees. Two
+  // years of prices, 30 coins, 512 rule sets, all costs in: all 96 sets with
+  // an average stop inside 1% clearly lost, 87 of 92 at 1-2%, 45 of 324 beyond.
+  // The live paper book of 71 agents shows the same. A closer stop is refused,
+  // never widened: the model picks another level or skips. An add carries no
+  // stop and is not checked. Absent = no floor (unchanged behaviour).
+  minStopDistancePct?: number;
   // Optional HARD floor on prediction-market entries (2026-09-24): the chosen
   // outcome's raw market probability at entry (the quote's entryProbability,
   // 0..100 points) must be at least this value or pm_open is rejected. Fees do
@@ -999,6 +1013,9 @@ export interface Observation {
   pmCalibration?: PmCalibration;
   watch: WatchEntry[];
   setups: SetupSignal[]; // deterministic per-cycle structure flags (see SetupSignal)
+  // Base symbols whose latest closed candle the model already judged (only with
+  // triggerPolicy.oncePerCandle): no new entry until their next candle.
+  restingCoins?: string[];
   // Market-wide mood (the Fear & Greed index) — a one-line regime read fetched once
   // from the /market context. Risk-on/off colour for every decision this cycle.
   marketMood?: { fearGreed: number; label: string; fetchedAt?: string };
@@ -1292,6 +1309,8 @@ export interface RunState {
   llmCallTimestamps?: number[];
   lastLlmCallAt?: number;
   lastTriggerFingerprint?: string;
+  // Last closed candle the model judged per coin (triggerPolicy.oncePerCandle).
+  candleLooks?: Record<string, { at: string; looks: number }>;
   // Permanent model failures count only for the same attempted provider/model
   // and can request a provider hold, never an agent disable. Legacy counters
   // without route attribution are discarded on the next cycle.

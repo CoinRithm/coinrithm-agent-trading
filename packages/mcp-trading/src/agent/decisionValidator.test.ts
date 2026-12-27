@@ -122,6 +122,39 @@ describe("validateAction", () => {
     expect(validateAction(goodOpen, ctx()).valid).toBe(true);
   });
 
+  it("refuses a stop inside the agent's minimum distance, never widens it", () => {
+    const floor = (minStopDistancePct: number) => ({
+      ...spec,
+      risk: { ...spec.risk, minStopDistancePct },
+    });
+    const at = (stopLossPrice: number, side: "long" | "short" = "long") =>
+      validateAction(
+        { ...goodOpen, side, stopLossPrice },
+        ctx({
+          spec: floor(2),
+          quote: {
+            ...freshQuote,
+            liquidationPrice: side === "long" ? 60000 : 75000,
+          },
+        }),
+      );
+    // Entry 67,000: 0.19% away is refused, 2% and the drift allowance pass.
+    expect(at(66_873)).toMatchObject({ valid: false, code: "stop_too_close" });
+    expect(at(66_873).reason).toContain("0.19% from the price 67000");
+    expect(at(67_127, "short").code).toBe("stop_too_close");
+    expect(at(65_660).valid).toBe(true);
+    expect(at(65_700).valid).toBe(true);
+    expect(at(68_340, "short").valid).toBe(true);
+    // Agents without the setting keep today's behaviour.
+    expect(
+      validateAction({ ...goodOpen, stopLossPrice: 66_873 }, ctx()).valid,
+    ).toBe(true);
+    // A corrupt floor closes the gate instead of opening it.
+    expect(
+      validateAction(goodOpen, ctx({ spec: floor(Number.NaN) })).code,
+    ).toBe("stop_too_close");
+  });
+
   it("rejects over-leverage", () => {
     expect(validateAction({ ...goodOpen, leverage: 5 }, ctx()).code).toBe(
       "leverage_exceeds_cap",

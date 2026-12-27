@@ -10,12 +10,14 @@ import {
   ProposedAction,
   QuoteEvidence,
   ValidationResult,
+  WatchEntry,
   ok,
   fail,
   actionVenue,
   spotBuyCost,
 } from "./types.js";
 import { checkEntryPredicates } from "./entryPredicates.js";
+import { baseSymbol } from "./setups.js";
 import { universeEntryBlock } from "./universe.js";
 
 export interface DecisionContext {
@@ -226,6 +228,28 @@ export function isRiskIncreasingAction(action: ProposedAction): boolean {
   );
 }
 
+/** The price moves between the observation and the quote; allow that much. */
+const STOP_FLOOR_SLACK = 0.95;
+
+/** risk.minStopDistancePct: why this stop is too close, or undefined. */
+function stopTooClose(
+  action: Extract<ProposedAction, { type: "futures_open" }>,
+  spec: AgentSpec,
+  quoted: number | undefined,
+  entry: WatchEntry,
+): string | undefined {
+  const floor = spec.risk.minStopDistancePct;
+  const stop = action.stopLossPrice;
+  const price = quoted ?? entry.priceUsd;
+  if (floor === undefined || stop == null) return undefined;
+  if (!Number.isFinite(floor) || floor <= 0)
+    return `risk.minStopDistancePct ${JSON.stringify(floor)} is not a positive number`;
+  if (typeof price !== "number" || !(price > 0)) return undefined;
+  const distance = (Math.abs(price - stop) / price) * 100;
+  if (distance >= floor * STOP_FLOOR_SLACK) return undefined;
+  return `stop ${stop} is only ${distance.toFixed(2)}% from the price ${price}; risk.minStopDistancePct is ${floor}. Costs would take too much of what the trade risks: use a level further away with a smaller position, or skip`;
+}
+
 export function validateAction(
   action: ProposedAction,
   ctx: DecisionContext,
@@ -286,6 +310,19 @@ export function validateAction(
         return fail("blocked_symbol", `${action.symbol} is on the deny-list`);
       }
     }
+  }
+
+  // Once per candle (triggerPolicy.oncePerCandle): this coin's latest closed
+  // candle was already judged, so new exposure waits for the next one.
+  if (
+    increasesRisk &&
+    (action.type === "futures_open" || action.type === "spot_order") &&
+    observation.restingCoins?.includes(baseSymbol(action.symbol))
+  ) {
+    return fail(
+      "candle_already_judged",
+      `you already judged ${action.symbol}'s latest closed candle; a new entry waits for the next one`,
+    );
   }
 
   // Direction constraint (2026-08-24): a strategy's side restriction is a HARD
@@ -452,6 +489,8 @@ export function validateAction(
         }
       }
     }
+    const stopFloor = stopTooClose(action, spec, ctx.quote?.entryPrice, entry);
+    if (stopFloor) return fail("stop_too_close", stopFloor);
     // Take-profit must sit on the PROFIT side of entry, mirroring the server rule
     // (long: TP above mark; short: below). A wrong-side TP makes the server reject
     // the ENTIRE open (take_profit_not_above_mark / take_profit_not_below_mark) so

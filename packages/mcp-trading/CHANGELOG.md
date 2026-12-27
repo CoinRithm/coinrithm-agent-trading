@@ -7,6 +7,13 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
 
 ## Unreleased
 
+- Agent runner: two optional settings against trading costs.
+  `risk.minStopDistancePct` refuses a futures open whose stop is too close to
+  the price (`stop_too_close`), and `triggerPolicy.oncePerCandle` lets the model
+  judge each coin once per closed candle (`candle_already_judged`). Agents
+  without them keep their behaviour and prompt. See
+  [trading costs](../../docs/agent-runner.md#trading-costs-candle-size-stop-distance-and-one-look-per-candle)
+  for the two-year test behind them.
 - The paper runner now counts settled prediction results, spot sales and
   closed futures together for the daily loss limit. Late trades count on
   their UTC close date. Repeated results and corrections use a bounded

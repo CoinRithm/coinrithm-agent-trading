@@ -68,6 +68,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "maxLlmCallsPerHour",
     "debounceMinutes",
     "pmEvalCooldownMinutes",
+    "oncePerCandle",
   ],
   model: ["provider", "name", "baseUrl"],
   risk: [
@@ -75,6 +76,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "perTradeMarginMusd",
     "maxConcurrentPositions",
     "requireStopLoss",
+    "minStopDistancePct",
     "watchlist",
     "blocklist",
     "direction",
