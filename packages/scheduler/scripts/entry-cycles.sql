@@ -69,10 +69,27 @@ SELECT jsonb_build_object(
  'actions',coalesce((SELECT jsonb_agg(jsonb_build_object(
    'kind',p#>'{action,type}','symbol',p#>'{action,symbol}',
    'side',p#>'{action,side}','accepted',p->'accepted',
-   'executed',p->'executed','replayed',p->'executionReplayed'))
+   'executed',p->'executed',
+   -- The scheduler records the open response under result. HTTP 200 on an
+   -- idempotent retry also sets executed=true. Close metadata alone misses it.
+   -- Legacy successes omit the flags. Reject malformed or conflicting flags.
+   'replayed',coalesce(p->'executionReplayed','false'::jsonb) <> 'false'::jsonb
+       OR coalesce(p#>'{result,idempotentReplay}','false'::jsonb) <> 'false'::jsonb
+       OR coalesce(p#>'{result,replayed}','false'::jsonb) <> 'false'::jsonb,
+   -- Emit only a verified asset identifier, never the position or its ID.
+   'fillCoinId',CASE WHEN p#>>'{action,type}'='futures_open'
+       AND coalesce(p#>'{result,accepted}','true'::jsonb)='true'::jsonb
+       AND coalesce(p#>'{result,executed}','true'::jsonb)='true'::jsonb
+       AND jsonb_typeof(p#>'{result,position,id}')='number'
+       AND p#>>'{result,position,id}' ~ '^[1-9][0-9]*$'
+       AND p#>>'{result,position,status}'='open'
+       AND p#>'{result,position,side}'=p#>'{action,side}'
+       AND jsonb_typeof(p#>'{result,position,coin,ucid}')='string'
+       AND p#>>'{result,position,coin,ucid}' ~ '^[a-zA-Z0-9._-]{1,32}$'
+     THEN p#>>'{result,position,coin,ucid}' END))
    FROM jsonb_array_elements(actions) p),'[]'::jsonb)
 ) FROM cycles ORDER BY ts,id;
 -- Keep this immediately after the data SELECT. psql supplies its row count.
-SELECT jsonb_build_object('entryExport','cycles','rows',:'ROW_COUNT'::bigint,
+SELECT jsonb_build_object('entryExport','cycles','fillEvidence','position-v1','rows',:'ROW_COUNT'::bigint,
   'start',:'start'::timestamptz,'end',:'end'::timestamptz);
 COMMIT;

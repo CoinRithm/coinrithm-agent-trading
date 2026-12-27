@@ -473,17 +473,21 @@ export async function evaluate(cycles, bars, cfg) {
           r.decision !== "act" ||
           a.accepted !== true ||
           a.executed !== true ||
-          a.replayed === true
+          a.replayed !== false
         ) {
           reject("not_fresh_fill");
           continue;
         }
-        count(stats, "executedOpens");
         const ws = r.watch.filter((w) => w.symbol === a.symbol);
         if (ws.length !== 1 || !["long", "short"].includes(a.side)) {
           reject("ambiguous_or_missing_watch");
           continue;
         }
+        if (typeof a.fillCoinId !== "string" || a.fillCoinId !== ws[0].coinId) {
+          reject("unverified_fill");
+          continue;
+        }
+        count(stats, "executedOpens");
         add(ws[0], a.side === "long" ? 1 : -1);
       }
   }
@@ -645,6 +649,7 @@ async function* lines(path, kind, cfg, counts) {
       if (Object.hasOwn(row, "entryExport")) {
         check(
           row.entryExport === kind &&
+            (kind !== "cycles" || row.fillEvidence === "position-v1") &&
             rows > 0 &&
             row.rows === rows &&
             timestamp(row.start) === timestamp(cfg.start) &&

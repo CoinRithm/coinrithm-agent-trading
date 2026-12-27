@@ -45,6 +45,8 @@ function cycle(i, side = "long") {
             side,
             accepted: true,
             executed: true,
+            replayed: false,
+            fillCoinId: asset.coinId,
           },
         ]
       : [],
@@ -141,6 +143,32 @@ test("rejected, replayed, missing, stale, future and ambiguous evidence never fa
     const r = await evaluate(rows, bars, cfg);
     assert.equal(r.all.pairs, 0);
     assert.equal(r.all.meanBps.net, null);
+  }
+});
+test("only verified fresh fills reach any timing comparison", async () => {
+  for (const [data, config] of [
+    [fixture, cfg],
+    [hours, hourly],
+  ]) {
+    for (const patch of [
+      { replayed: true },
+      { replayed: null },
+      { replayed: undefined },
+      { replayed: "false" },
+      { fillCoinId: undefined },
+      { fillCoinId: null },
+      { fillCoinId: "2" },
+    ]) {
+      const [rows, bars] = data();
+      Object.assign(rows[0].actions[0], patch);
+      const r = await evaluate(rows, bars, config);
+      const reason = "replayed" in patch ? "not_fresh_fill" : "unverified_fill";
+      assert.equal(r.exclusions[reason], 1);
+      assert.equal(r.stats.executedOpens ?? 0, 0);
+      assert.equal(r.entryCoverage.eligible, 0);
+      assert.equal(r.randomTime.entryCoverage.eligible, 0);
+      assert.equal(r.all.pairs, 0);
+    }
   }
 });
 test("incomplete or missing paths, funding, spread and prior windows are counted", async () => {
@@ -246,6 +274,7 @@ async function withExports(options, data, check) {
     ...rows,
     {
       entryExport: i === 0 ? "cycles" : (options.market ?? "perpetual"),
+      ...(i === 0 ? { fillEvidence: "position-v1" } : {}),
       rows: rows.length,
       start: options.start.replace("Z", "+00:00"),
       end: options.end.replace("Z", "+00:00"),
@@ -287,6 +316,13 @@ test("CLI checks counts for both markets and cannot echo malformed input", async
         [options.market ?? "perpetual"]: data[1].length,
       });
       assert(!result.stdout.includes("sha256:"));
+      for (const version of [undefined, "unknown"]) {
+        const old = await run((inputs) => {
+          inputs[0].at(-1).fillEvidence = version;
+        });
+        assert.equal(old.status, 1);
+        assert.equal(old.stdout, "");
+      }
       const invalid = await run(
         (inputs) => (inputs[0] = "{bad-input-private-marker"),
       );

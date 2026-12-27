@@ -10,9 +10,13 @@ Freeze an exclusive UTC midnight end and a training start before reading outcome
 
 ## Verify the files before interpreting results
 
+Regenerate cycle exports made before the `position-v1` check. A successful response to a repeated futures open can carry the original position and `idempotentReplay: true` even when the action has no `executionReplayed` field. The exporter checks both markers and the result's `replayed` flag. It emits only the coin ID of a confirmed open position with a positive integer ID and the requested side. The evaluator checks that coin against the unique watch row. This counts additions to an existing position when they are fresh fills. It does not reconstruct the ledger.
+
+The cycle footer must contain `"fillEvidence":"position-v1"`. Use the export script to generate it. Keep the price footer unchanged. Report `not_fresh_fill` (including rejected, repeated and ambiguous replay outcomes) and `unverified_fill` (missing or inconsistent position evidence) alongside eligible entries. Historical cycles missing the returned position cannot establish a fresh fill for this comparison.
+
 Use the matching SQL scripts and CLI revision together. Run each SQL file with psql's `-f` option, wait for a successful exit and preserve the final JSON line. Both SQL scripts emit a footer with the [psql row count](https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-VARIABLES), file kind, requested start and exclusive end. The end includes the seven days withheld from the data. A separate perpetual data producer must also write a footer once its source has completed successfully. For example, a file with 244 minute observations ends with this line.
 
-```json
+```text
 {"entryExport":"perpetual","rows":244,"start":"2026-12-01T00:00:00Z","end":"2026-12-24T00:00:00Z"}
 ```
 
