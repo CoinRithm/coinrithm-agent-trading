@@ -53,6 +53,12 @@ Read `coverage` and `entryUtcDays` with these means. Only `both` contributes to 
 
 Keep the broader estimates alongside this comparison. In one synthetic example, two entries beat random timing by 100 bps on average. Only one entry had a matched skip. That entry trailed both alternatives by 100 bps. The difference came from which entries were measurable. The smaller sample can also be selective.
 
+**Check repeated exposure.** Compare `sameEntries.all.meanBps` with `sameEntries.all.equalWindows.meanBps`. Both use only fills with both controls. The first gives each fill one vote. The second averages the fills and their original controls within each instrument and entry time, then gives each window one vote. The horizon is fixed. Two agents entering the same market at the same time share a window even on opposite sides. The per-slot calculation groups only that slot's fills.
+
+Report `windows`, `repeatedWindows` (two or more fills) and `maxFills` with the means. With no common sample the counts are zero and the means are null. In a synthetic check, two fills gaining 200 bps on one move and one losing 300 bps on another averaged +33.33 bps per fill and -50 bps per window. Partially overlapping windows, shared controls and related assets can still move together. Neither count measures independent observations.
+
+The random control uses the following rules.
+
 - Draw one time for each eligible entry before loading prices. Seed 74634, cycle, asset identity and side determine the draw. Shared entries keep the same draw across cohorts with the same time assumptions. No raw identifiers appear in the report.
 - Sample from the minute or hourly grid starting strictly after the training start plus the configured delay. The control must exit strictly before the hidden week. Exclude every window touching the actual trade, including shared endpoints. The same side, horizon and cost assumptions apply. Different entries can draw the same control.
 - Missing control prices or costs leave a gap in `randomTime.entryCoverage`. Never redraw. Report the two pair counts, coverage, entry days and `randomTime.controlUtcDays` together. The day interval groups by actual entry day. Reused control days can make it too narrow.

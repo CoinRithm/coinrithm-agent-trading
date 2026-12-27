@@ -174,7 +174,8 @@ function sharedSample(rows, hourly) {
   const coverage = { both: 0, skipOnly: 0, randomOnly: 0, neither: 0 };
   const days = new Set();
   const common = [];
-  for (const { t, result, skip, clock } of rows) {
+  const windows = new Map();
+  for (const { t, result, skip, clock, coin } of rows) {
     if (typeof result === "string") continue;
     if (!skip || !clock) {
       count(coverage, skip ? "skipOnly" : clock ? "randomOnly" : "neither");
@@ -186,7 +187,7 @@ function sharedSample(rows, hourly) {
     const long = hourly ? result.longGross : result.longNet;
     const matchedSkip = hourly ? skip.gross : skip.net;
     const randomTime = hourly ? clock.gross : clock.net;
-    common.push({
+    const comparison = {
       actual,
       cash: 0,
       long,
@@ -195,9 +196,21 @@ function sharedSample(rows, hourly) {
       vsLong: actual - long,
       vsMatchedSkip: actual - matchedSkip,
       vsRandomTime: actual - randomTime,
-    });
+    };
+    common.push(comparison);
+    // The horizon is fixed per run. Both sides see the same market move.
+    const key = JSON.stringify([coin, t]);
+    if (!windows.has(key)) windows.set(key, []);
+    windows.get(key).push(comparison);
   }
   const meanBps = {};
+  const groups = [...windows.values()];
+  const equalWindows = {
+    windows: groups.length,
+    repeatedWindows: groups.filter((g) => g.length > 1).length,
+    maxFills: groups.reduce((max, g) => Math.max(max, g.length), 0),
+    meanBps: {},
+  };
   for (const key of [
     "actual",
     "cash",
@@ -207,9 +220,13 @@ function sharedSample(rows, hourly) {
     "vsLong",
     "vsMatchedSkip",
     "vsRandomTime",
-  ])
+  ]) {
     meanBps[key] = round(average(common.map((r) => r[key])));
-  return { coverage, entryUtcDays: days.size, meanBps };
+    equalWindows.meanBps[key] = round(
+      average(groups.map((g) => average(g.map((r) => r[key])))),
+    );
+  }
+  return { coverage, entryUtcDays: days.size, meanBps, equalWindows };
 }
 
 function clockComparison(outcomes, tapes, measure, cfg, hourly) {
@@ -235,7 +252,7 @@ function clockComparison(outcomes, tapes, measure, cfg, hourly) {
         }
       }
     }
-    coverage.push({ agent, t, result, reason, skip, clock });
+    coverage.push({ agent, t, coin: trade.coin, result, reason, skip, clock });
   }
   return {
     sameEntries: {

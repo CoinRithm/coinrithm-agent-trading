@@ -655,6 +655,73 @@ function fourDays(spreadBps) {
   }));
 }
 
+test("repeated exposure to a winning window can reverse the equal-window result", async () => {
+  const options = {
+    ...cfg,
+    end: "2026-12-12T00:00:00Z",
+    feeBps: 0,
+    slippageBps: 0,
+  };
+  const rows = [
+    cycle(0),
+    cycle(1, null),
+    { ...cycle(0), cycle: "21", agent: 102 },
+    { ...cycle(1, null), cycle: "22", agent: 102 },
+    cycle(2),
+    cycle(3, null),
+  ];
+  const bars = fourDays(0);
+  const exit =
+    (base - Date.parse(cfg.start)) / min + 1 + options.horizonMinutes;
+  bars[exit].mid = 102;
+  bars[exit + 2 * 1440].mid = 97;
+  const { sameEntries } = await evaluate(rows, bars, options);
+  assert.equal(sameEntries.all.coverage.both, 3);
+  assert.equal(sameEntries.all.meanBps.actual, 33.33333);
+  const equal = sameEntries.all.equalWindows;
+  assert.equal(equal.windows, 2);
+  assert.equal(equal.repeatedWindows, 1);
+  assert.equal(equal.maxFills, 2);
+  assert.equal(equal.meanBps.actual, -50);
+  assert.equal(equal.meanBps.vsMatchedSkip, -50);
+  assert.equal(equal.meanBps.vsRandomTime, -50);
+  assert.equal(sameEntries.byRosterSlot[0].equalWindows.meanBps.actual, -50);
+  assert.equal(sameEntries.byRosterSlot[1].equalWindows.meanBps.actual, 200);
+  assert.equal(sameEntries.byRosterSlot[2].equalWindows.windows, 0);
+  assert.equal(sameEntries.byRosterSlot[2].equalWindows.maxFills, 0);
+  assert.equal(sameEntries.byRosterSlot[2].equalWindows.meanBps.actual, null);
+});
+
+test("opposing sides share a market window but distinct assets do not", async () => {
+  const rows = [cycle(0), cycle(1, null)];
+  for (const [i, side] of ["short", null, "long", null].entries()) {
+    const r = cycle(i % 2, side);
+    r.cycle = String(10 + i);
+    r.agent = i < 2 ? 102 : 103;
+    if (i >= 2) {
+      r.watch[0].coinId = "2";
+      if (side) r.actions[0].fillCoinId = "2";
+    }
+    rows.push(r);
+  }
+  const bars = fourDays(0);
+  const other = bars.map((b) => ({ ...b, coinId: "2" }));
+  const exit = (base - Date.parse(cfg.start)) / min + 1 + cfg.horizonMinutes;
+  bars[exit].mid = 102;
+  other[exit].mid = 101;
+  const { sameEntries } = await evaluate(rows, [...bars, ...other], {
+    ...cfg,
+    end: "2026-12-12T00:00:00Z",
+    feeBps: 0,
+    slippageBps: 0,
+  });
+  const equal = sameEntries.all.equalWindows;
+  assert.equal(equal.windows, 2);
+  assert.equal(equal.meanBps.actual, 50);
+  assert.equal(equal.meanBps.long, 150);
+  assert.equal(equal.meanBps.vsLong, -100);
+});
+
 test("the same entries can lose to both alternatives when the broader clock result is positive", async () => {
   const options = {
     ...cfg,
@@ -679,6 +746,8 @@ test("the same entries can lose to both alternatives when the broader clock resu
     neither: 0,
   });
   assert.equal(shared.entryUtcDays, 1);
+  assert.equal(shared.equalWindows.windows, 1);
+  assert.deepEqual(shared.equalWindows.meanBps, shared.meanBps);
   assert.deepEqual(shared.meanBps, {
     actual: -100,
     cash: 0,
@@ -746,6 +815,7 @@ test("hourly overlap uses the same short and long windows and leaks no row ident
     assert.equal(shared.all.meanBps.actual, 200);
     assert.equal(shared.all.meanBps.vsLong, 400);
     assert.equal(shared.all.meanBps.vsMatchedSkip, 300);
+    assert.deepEqual(shared.all.equalWindows.meanBps, shared.all.meanBps);
     assert.doesNotMatch(
       JSON.stringify(shared),
       /net|fees|funding|slippage|spread|sha256:|BTC|cycle|agent/i,
