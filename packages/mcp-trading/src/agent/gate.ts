@@ -37,6 +37,8 @@ function entryCode(s: SetupSignal): string {
       return "MOMENTUM_TREND";
     case "stretched":
       return "RSI_EXTREME";
+    case "entry_rule":
+      return "ENTRY_RULE";
   }
 }
 

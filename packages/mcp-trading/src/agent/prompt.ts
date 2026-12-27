@@ -24,7 +24,12 @@ import {
 } from "./types.js";
 import { pmQualityOf, pmDecisionSupportOf } from "./pmContext.js";
 import { canAddToFutures, usesCapitalSizing } from "./capitalSizing.js";
-import { entryConditionText } from "./entryPredicates.js";
+import type { EntryCandidate } from "./entryCandidates.js";
+import {
+  entryConditionText,
+  fullyRuled,
+  ruledSides,
+} from "./entryPredicates.js";
 import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 import type { DecisionActionExclusion } from "./providerCapabilities.js";
 import { serializePromptObservation } from "./promptTables.js";
@@ -35,6 +40,7 @@ import {
   hasStopFloor,
   stopFloorLabel,
   stopFloorOf,
+  stopLimit,
   type StopFloorRisk,
 } from "./stopFloor.js";
 
@@ -252,6 +258,8 @@ export function buildSystemPrompt(
       `{"type":"pm_open","ref":"pmN","stakeMusd","confidence":0..1${includeForecast ? ',"forecastProbability":1..99' : ""},"thesis":{"summary","invalidation":{"probabilityBelow"${v1 ? '|"probabilityAbove"' : ""},"maxHoldMinutes","catalyst"}}}  (set "ref" to one of the refs listed THIS cycle (pm1..pmN) — the \`ref\` of the ONE observation.pmMarkets entry you are betting, e.g. "pm3", copied EXACTLY; a ref NOT in this cycle's list is rejected as pm_ref_unknown and wastes the cycle; stakeMusd >= 10${includeForecast ? '; set "forecastProbability" to YOUR OWN probability 1-99 that this outcome wins — see the forecast rule below' : ""})`,
     );
   }
+  // The runner decides which coins qualify, on every side this agent trades.
+  const ownRule = fullyRuled(spec);
   return [
     "You operate a CoinRithm PAPER-TRADING agent (simulated 50,000 mUSD; not real money, not financial advice).",
     "You only PROPOSE actions as structured JSON. A separate runner re-validates every action against hard caps and executes it; you cannot bypass a cap.",
@@ -314,6 +322,11 @@ export function buildSystemPrompt(
     ...(r.entryPredicates
       ? [
           `- Binding crypto entry conditions, checked by the runner on fresh observed data: ${entryConditionText(r.entryPredicates)}. A coin named in front of a change is the one it is measured on; otherwise it is the coin you trade. Missing evidence is a rejection. observation.setups already leaves out flags on a side they forbid. These conditions never authorize exceeding another cap.`,
+          ...(ruledSides(spec).length > 0
+            ? [
+                `- The candle readings among them come from the last closed ${barLabel(indicatorRangeOf(spec))} candle. A setup of kind "entry_rule" is a coin that meets every one of these conditions now: the runner has measured them, so do not check the numbers again and do not add a stricter reading of your own. ${ownRule ? "No other coin can be opened." : `On the ${ruledSides(spec)[0]} side no other coin can be opened.`} What is left for you is what numbers cannot see: news against the trade, and which one to take first when slots or margin run out.`,
+              ]
+            : []),
         ]
       : []),
     // With universe_scan, the validator's gate is WATCH-membership (manual
@@ -521,10 +534,19 @@ export function buildSystemPrompt(
       ? [
           "",
           "## Flagged setups this cycle — your wake-up list (observation.setups)",
-          "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
+          ownRule
+            ? 'The runner measured your whole entry rule on every coin you watch and put the ones that meet it RIGHT NOW into observation.setups (kind "entry_rule", with the readings in the note). `bias` is the side your rule trades, so take that side as it stands: never fade it, not even as a contrarian.'
+            : "A deterministic scan already checked every watchlist coin and put the ones with real, tradeable structure RIGHT NOW into observation.setups — each has symbol, kind, bias, strength, and a factual note (trend / RSI / breakout / ATR reads). This is your shortlist; you do NOT need to re-derive whether a setup exists.",
           futuresOpenWithheld
             ? "- If observation.setups is NON-EMPTY: use it to reassess existing positions or an entry in another enabled venue that independently satisfies its rules. It does not restore futures capacity; managing, protecting or skipping remains valid."
-            : '- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also "RSI oversold" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — "no clear setup" is NOT a valid skip when setups are listed.',
+            : ownRule
+              ? "- If observation.setups is NON-EMPTY: open the coins under ENTRY CANDIDATES in the message, from the top down, while slots and margin last. Leaving one out needs a specific headline against it, named in your reason."
+              : '- If observation.setups is NON-EMPTY: act on the strongest one that fits YOUR strategy. The `bias` is the trend-following read; if you are a contrarian / mean-reversion trader, FADE it with the same facts (e.g. a downtrend that is also "RSI oversold" is YOUR long). Skipping a flagged setup needs a SPECIFIC reason tied to your thesis — "no clear setup" is NOT a valid skip when setups are listed.',
+          ...(!ownRule && ruledSides(spec).length > 0
+            ? [
+                '- A setup of kind "entry_rule" already carries the side of your own rule in `bias`: never fade it.',
+              ]
+            : []),
           // The act-pressure above must never outrank a hard cap: without this
           // release valve a direction-constrained agent, staring at only wrong-way
           // setups, is squeezed between "skipping needs a specific reason" and a
@@ -656,17 +678,6 @@ function spotBookOf(obs: Observation): {
   return { lines, orders, coins: owned > 0 || unlisted !== undefined };
 }
 
-/** Five significant digits, rounded away from the price: always accepted. */
-function stopLimit(value: number, direction: "down" | "up"): number {
-  const step = 10 ** (Math.floor(Math.log10(value)) - 4);
-  const n = value / step;
-  return Number(
-    ((direction === "down" ? Math.floor(n) : Math.ceil(n)) * step).toPrecision(
-      5,
-    ),
-  );
-}
-
 /**
  * The agent's minimum stop distance as prices, per coin that can be opened now.
  * Small models follow a printed limit far better than a distance to work out.
@@ -696,6 +707,37 @@ export function stopFloorLines(
       ];
 }
 
+/**
+ * The entries that are complete right now, with the prices to use. `whole` =
+ * the conditions cover every direction, so nothing off this list can open.
+ */
+export function entryCandidateLines(
+  candidates: readonly EntryCandidate[],
+  whole: boolean,
+): string[] {
+  if (candidates.length === 0)
+    return whole
+      ? [
+          "ENTRY CANDIDATES: none. No coin that meets every entry condition of your strategy can be opened now, so propose no new futures_open this cycle: the runner would refuse it.",
+        ]
+      : [];
+  return [
+    `ENTRY CANDIDATES, smallest 24-hour move first. The runner has measured every entry condition of your strategy on these coins and all of them hold; the readings are printed so that you can quote them, not to be checked again.${whole ? " No other coin can be opened this cycle." : ""}`,
+    ...candidates.map((c) => {
+      const long = c.side === "long";
+      return `- ${c.symbol} ${c.side} at ${c.price}${
+        c.stopLossPrice === undefined
+          ? ""
+          : `: stopLossPrice ${c.stopLossPrice} or ${long ? "lower" : "higher"} (${Number((c.stopPct ?? 0).toFixed(2))}% away)`
+      }${
+        c.takeProfitPrice === undefined
+          ? ""
+          : `, takeProfitPrice ${c.takeProfitPrice} or ${long ? "higher" : "lower"}`
+      }${c.suggestedLeverage === 1 ? ". Use 1x here to meet the minimum margin" : ""}. Measured: ${c.note}`;
+    }),
+  ];
+}
+
 export function buildUserPrompt(
   obs: Observation,
   journal?: Array<{ at: string; did: string }>,
@@ -710,6 +752,8 @@ export function buildUserPrompt(
     requireStopLoss?: boolean;
     stopFloor?: StopFloorRisk;
     openTrades?: OpenTradeRisk;
+    /** Only for an agent whose entry conditions include the candle. */
+    entryRule?: { candidates: readonly EntryCandidate[]; whole: boolean };
     promptV1?: boolean;
   } = {},
 ): string {
@@ -830,7 +874,16 @@ export function buildUserPrompt(
           .map((p) => (p.symbol as string).toUpperCase()),
       ),
     );
-    if (opts.stopFloor)
+    if (opts.entryRule)
+      lines.push(
+        ...entryCandidateLines(
+          opts.entryRule.candidates.filter(
+            (c) => !blockedFutures.has(baseSymbol(c.symbol)),
+          ),
+          opts.entryRule.whole,
+        ),
+      );
+    if (opts.stopFloor && !opts.entryRule?.whole)
       lines.push(
         ...stopFloorLines(obs.watch, opts.stopFloor, [
           ...held,
@@ -890,10 +943,13 @@ export function buildUserPrompt(
       forbiddenActions.length > 0
         ? ` Do NOT emit any ${forbiddenActions.join(", ")} action (you have no ${hasOrders ? "position id" : "position/order id"} to act on; doing so just wastes the cycle).`
         : "";
+    const move = opts.entryRule?.whole
+      ? "OPEN what your rules allow"
+      : "OPEN the best available setup";
     lines.push(
       hasOrders || spotBook?.coins
-        ? `Apart from your spot book you hold NO open position.${noIds} Besides managing that book, your ONLY moves are to OPEN the best available setup (${openingActions.join(" / ")}) or to skip.`
-        : `You currently hold NO open positions${hasPm ? " and NO prediction-market positions" : ""} and NO resting orders — there is NOTHING to manage or close this cycle.${noIds} ${openingActions.length > 0 ? `Your ONLY moves are to OPEN the best available setup (${openingActions.join(" / ")}) or to skip.` : "No entry action is available this cycle; skip."}`,
+        ? `Apart from your spot book you hold NO open position.${noIds} Besides managing that book, your ONLY moves are to ${move} (${openingActions.join(" / ")}) or to skip.`
+        : `You currently hold NO open positions${hasPm ? " and NO prediction-market positions" : ""} and NO resting orders — there is NOTHING to manage or close this cycle.${noIds} ${openingActions.length > 0 ? `Your ONLY moves are to ${move} (${openingActions.join(" / ")}) or to skip.` : "No entry action is available this cycle; skip."}`,
     );
   }
   // Slice-3 memory: the agent's own recent moves, so it manages with continuity —

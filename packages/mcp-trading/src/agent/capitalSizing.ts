@@ -174,6 +174,17 @@ export interface CapitalBudget {
   committedCapitalMusd: number;
   openMarginMusd: number;
 }
+/** What is free at the start of a cycle, before any of its own entries. */
+export const capitalBudgetOf = (observation: Observation): CapitalBudget => ({
+  cashAvailableMusd: observation.cashAvailableMusd ?? Number.NaN,
+  committedCapitalMusd:
+    observation.capitalBook?.status === "ready"
+      ? observation.capitalBook.committedCapitalMusd
+      : 0,
+  openMarginMusd: observation.openPositions
+    .filter((p) => p.venue === "futures")
+    .reduce((sum, p) => sum + (p.marginMusd ?? 0), 0),
+});
 export const usesCapitalSizing = (
   spec: AgentSpec,
   mechanical = false,

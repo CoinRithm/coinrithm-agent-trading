@@ -25,8 +25,6 @@ capabilities:
 # most of the risk: all 96 replayed rule sets with stops under 1% clearly lost.
 data:
   indicatorRange: 3M
-signals:
-  pullbackAtr: 1 # flag a trend that is back within 1 x atr14 of EMA50, his entry
 # When the model is asked: once per coin and closed candle, for new entries. Open
 # trades run alone (holdToStopOrTarget). Stops, targets and stated exits still run
 # every cycle.

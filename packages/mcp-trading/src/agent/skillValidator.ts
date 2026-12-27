@@ -12,7 +12,11 @@ import {
 import { universeIssues } from "./universe.js";
 import { parseCadenceMs, scanForSecrets } from "./util.js";
 import { signalIssues } from "./signals.js";
-import { entryPredicateIssues } from "./entryPredicates.js";
+import {
+  type EntryPredicate,
+  entryPredicateIssues,
+  isCandleCondition,
+} from "./entryPredicates.js";
 
 // Fail-closed skill validator. Unlike the per-decision gate (first-failure),
 // this collects ALL issues so the author can fix the skill in one pass.
@@ -224,8 +228,24 @@ export function validateSkill(
     add("skill_risk", "risk block is required (the caps the agent runs under)");
   } else {
     const r = raw.risk;
-    if (r.entryPredicates !== undefined)
-      issues.push(...entryPredicateIssues(r.entryPredicates));
+    if (r.entryPredicates !== undefined) {
+      const problems = entryPredicateIssues(r.entryPredicates);
+      issues.push(...problems);
+      // Without candles a candle condition has no evidence, so it would refuse
+      // every entry in silence.
+      if (
+        problems.length === 0 &&
+        (r.entryPredicates as EntryPredicate[]).some(isCandleCondition) &&
+        !(
+          Array.isArray(raw.capabilities) &&
+          raw.capabilities.includes("indicators")
+        )
+      )
+        add(
+          "entry_predicate_indicators",
+          "risk.entryPredicates reads candles: add `indicators` to capabilities",
+        );
+    }
     if (!isPosNum(r.maxLeverage))
       add("skill_risk_leverage", "risk.maxLeverage must be a positive number");
     else if ((r.maxLeverage as number) > 20)

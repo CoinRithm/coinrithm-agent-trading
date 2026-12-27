@@ -1,18 +1,18 @@
 {
-  "configHash": "sha256:72d70ab175174d759243e9aa069fb0956dbfd653c5e193f3c674647f080c6b9d",
+  "configHash": "sha256:f1f8e43f657d467a396e69939c41a7d4292359387274fb50a80867a26eb984d0",
   "contentHashes": {
-    "agent.md": "sha256:1b6768564099c330ccfd8f799931a2a60b21c40c225a5d827e8c15e3926302b4",
+    "agent.md": "sha256:d4dd093dfd453312f8e4f9ef99c56ee261a1dcefb307272a76ea54d5bb9e06a3",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
-    "character/entries.md": "sha256:46e4809535caaf64aba7369a48b1ef9f8166d64a0a541faf061f5368c27db726",
-    "character/exits.md": "sha256:2c767de8bd8a81c5d32cb6d881beede6d3c9804fcfb22af960386423a1ddc876",
-    "character/guards.md": "sha256:fbb31007a6c898ec75deb33b24d737de5aefbc2a8c76c3e3f26899b91bb5d3de",
-    "character/limits.yaml": "sha256:c8c8d701066e626a1f72a010430d77cf088a028cedf94a6ac5cc9ba7758e3abd",
+    "character/entries.md": "sha256:c49f721919791f4e2534040f59f253a280a92c5fa508ca584823b240a77ea4f4",
+    "character/exits.md": "sha256:30fc2cc45e37673d8dc0aff6d0fcedd52c657841b16d40871be4cca4b69b949f",
+    "character/guards.md": "sha256:3e396c3d1e313dc8ef6f0b7979d606e8c5579ef08eb88a1760fd1b3d24c20145",
+    "character/limits.yaml": "sha256:dd7e2954dfbeacf5b359c3870ac5031f00342938d6c3a7dbe8e8d023de05a0e9",
     "character/persona.md": "sha256:89546725f5ca46b12f5c13a7da6cf7cf0309fda671031f97f3167e6d30ca7010",
     "character/research.md": "sha256:15255a02b2d44e4ef4665ae5c3e3f22b2b113ed6e0c8b32ceb99d7f4e65cc820",
-    "character/risk.yaml": "sha256:09935295e9816c2e8c16d68fe6bdc2a174f5a4f45b81142a959e6d562426343c",
+    "character/risk.yaml": "sha256:ccdfca3269b1281227d9b36221af1c1f87f910c5f58ec2d8f5e58d2fa13a6968",
     "character/sizing.md": "sha256:80f552bd94eaeff23c3bcd06d5129718a840c0b3508f12411128a35a5167d000",
     "character/sizing.yaml": "sha256:56a1e7911f29e10e49f7004d2ae6ba5047d4dd36bd7aeea4d77244c81f2d257f",
-    "character/thesis.md": "sha256:77e4e0bca530e06c5bebdacfd7f6600ef072b0148d9b42e05d133b7d63282e92",
+    "character/thesis.md": "sha256:1a753cb523bc447311497f0f008816c77d135545e143dc82af21b58d8d16f1e8",
     "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:bd3180d67b8c4e6a38797a0a35bf43aef7bcee92b74150e02f674b21b113be06",
     "runtime.yaml": "sha256:bf074f710fa3edd8858ab7d682b3151b1571d725119790e5a80cef33ad3f92a2",
@@ -53,7 +53,6 @@
       "name": "agent.md",
       "objective": "agent.md",
       "risk": "character/risk.yaml",
-      "signals": "agent.md",
       "sizing": "character/sizing.yaml",
       "spec": "agent.md",
       "sync": "agent.md",
@@ -93,7 +92,7 @@
       "maxDailyLossMusd": 0,
       "maxOpenMarginMusd": 20000,
       "maxTradesPerDay": 0,
-      "maxWritesPerCycle": 2
+      "maxWritesPerCycle": 4
     },
     "mode": "self-host",
     "model": {
@@ -120,6 +119,13 @@
         },
         {
           "maxAgeSeconds": 1800,
+          "metric": "rsi14",
+          "operator": "lte",
+          "side": "long",
+          "threshold": 35
+        },
+        {
+          "maxAgeSeconds": 1800,
           "metric": "change7d",
           "operator": "gte",
           "side": "long",
@@ -132,6 +138,13 @@
           "operator": "lte",
           "side": "short",
           "threshold": -3
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "rsi14",
+          "operator": "gte",
+          "side": "short",
+          "threshold": 65
         }
       ],
       "holdToStopOrTarget": true,
@@ -155,10 +168,6 @@
         "AVAX",
         "SUI"
       ]
-    },
-    "signals": {
-      "rsiOverbought": 65,
-      "rsiOversold": 35
     },
     "sizing": {
       "stop": "6 x atr14 (1-hour candles), enforced by risk.minStopDistanceAtr",
@@ -218,7 +227,7 @@
       "maxDailyLossMusd": 0,
       "maxOpenMarginMusd": 20000,
       "maxTradesPerDay": 1000000,
-      "maxWritesPerCycle": 2
+      "maxWritesPerCycle": 4
     },
     "model": {
       "name": "claude-sonnet-4-6",
@@ -245,6 +254,13 @@
         },
         {
           "maxAgeSeconds": 1800,
+          "metric": "rsi14",
+          "operator": "lte",
+          "side": "long",
+          "threshold": 35
+        },
+        {
+          "maxAgeSeconds": 1800,
           "metric": "change7d",
           "operator": "gte",
           "side": "long",
@@ -257,6 +273,13 @@
           "operator": "lte",
           "side": "short",
           "threshold": -3
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "rsi14",
+          "operator": "gte",
+          "side": "short",
+          "threshold": 65
         }
       ],
       "holdToStopOrTarget": true,
@@ -280,10 +303,6 @@
         "AVAX",
         "SUI"
       ]
-    },
-    "signals": {
-      "rsiOverbought": 65,
-      "rsiOversold": 35
     },
     "spec": "coinrithm.agent.v1",
     "sync": {

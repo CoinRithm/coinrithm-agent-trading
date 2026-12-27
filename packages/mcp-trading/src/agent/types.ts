@@ -433,6 +433,9 @@ export interface IndicatorContext {
   maxGapSeconds?: number;
   // Source t of the FINAL accepted bar, never market-price freshness.
   asOf?: string;
+  // The last close and the 20 candles before it, none missing. Set only for an
+  // agent whose entry conditions read a break of those 20 candles.
+  breakoutWindowComplete?: boolean;
   // Recent cadence evidence only: Wilder ATR also depends on earlier bars.
   recent15: {
     barCount: number;
@@ -902,7 +905,15 @@ export interface PmDecisionSupport {
 // facts in `note`.
 export interface SetupSignal {
   symbol: string;
-  kind: "breakout" | "breakdown" | "uptrend" | "downtrend" | "stretched";
+  // `entry_rule` is a coin that meets every condition of the agent's own entry
+  // rule (risk.entryPredicates with candle conditions); the rest are structure.
+  kind:
+    | "breakout"
+    | "breakdown"
+    | "uptrend"
+    | "downtrend"
+    | "stretched"
+    | "entry_rule";
   bias: "long" | "short" | "fade-long" | "fade-short";
   strength: number; // 0..1 rough conviction the structure is real
   note: string; // compact factual one-liner the model reads
@@ -1010,7 +1021,15 @@ export interface WhaleContext {
 /** A coin that an entry condition measures but the agent does not watch. */
 export type ReferenceCoin = Pick<
   WatchEntry,
-  "symbol" | "coinId" | "change1h" | "change24h" | "change7d" | "freshness"
+  | "symbol"
+  | "coinId"
+  | "change1h"
+  | "change24h"
+  | "change7d"
+  | "freshness"
+  // Only when a condition reads this coin's candles.
+  | "indicators"
+  | "indicatorContext"
 >;
 
 export interface Observation {

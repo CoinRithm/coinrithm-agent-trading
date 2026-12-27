@@ -1,18 +1,18 @@
 {
-  "configHash": "sha256:d9961d1c420a7a91f6b5b17e7334798fc1186f082347d57e60ca6923abff8890",
+  "configHash": "sha256:7e2394b0621a583b6047da32b146b5a073ad382720f29bd288aaea7c45a2f0f2",
   "contentHashes": {
-    "agent.md": "sha256:b1ee416ece0d3448c7f81b2d003ddaca0013f6fad1c592e2b75dca9e90691768",
+    "agent.md": "sha256:2987a5b9be3c83a7835a5d274335c57abeb816905e75ccbcfec4b133cfb6367b",
     "character/abstention.yaml": "sha256:8c7e78658c35687ec8ad8759f3bcea04525548467b70573f618dc8215adefde2",
-    "character/entries.md": "sha256:a88d7c795cbfb7fa62b35a1a3d186f72467b053552c7eab3080182b355e235b3",
-    "character/exits.md": "sha256:f8b5fcda9bd84618fb3400421bc19a36df0bb84bbb53dfa8717ddba19f877e94",
-    "character/guards.md": "sha256:cfc5298750a12b0940431e0c23ad71bb72ce19d38569911c2132193e0e91d4f2",
-    "character/limits.yaml": "sha256:6c7889c3d1b362aea5a24242e29f595d706eae372362b37519c3f2f13045a479",
+    "character/entries.md": "sha256:3d07f3c39673ffebb528b7fd8559b2511e5c5b3ceb665ff1802a6ab3572f3163",
+    "character/exits.md": "sha256:cfb2c059621b4865324e7f0484101a9a721766e3822d12352c59e75f929f994a",
+    "character/guards.md": "sha256:8d7c04425964c7496962fb9826fba8c2008b38f321a5cf051e717e504825fdff",
+    "character/limits.yaml": "sha256:4869e33ff6972e36c6ef1bfafb135e39977e1da18138d8facac72b3d896764be",
     "character/persona.md": "sha256:71e8bb2a6c8f8e7b9388e972eaad39a93e38963c805417bb34aac851c7f129df",
     "character/research.md": "sha256:570cb77c710074c1564553e20261ee0079f396dfc7eb85ef584be82838ccf97e",
-    "character/risk.yaml": "sha256:e485320cffe42f747f27436db3374e6179aaece7fdff544e7425c421352d38f8",
+    "character/risk.yaml": "sha256:1a7e2d18c3bd38151d39b5114326b6902bc238dacdc2a055915b94756398c99d",
     "character/sizing.md": "sha256:8258933ee4fff2c8c0710cbac1fbf274b933abb974a1a55797a681f2b7c8c28f",
     "character/sizing.yaml": "sha256:8368898b06eb443f65da85ef0867918400af3657fa220c34377c60d35bbf8e3c",
-    "character/thesis.md": "sha256:c8ff7913f2f30b6266f84b15b61e1a52c333f219d40a8653105eba3e701421f0",
+    "character/thesis.md": "sha256:2abbf1748cfaaa2ac42d2dd8b958e4ae8b3cccf77b4e633328be40064faf7ae1",
     "character/universe.yaml": "sha256:a28beb14f56c38642c5bcf3aa240ed69bc1d9dc845ff298a4958ae669713b3f0",
     "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:931fe973205d1b9c10789e1d00c9b55cd945604623bc43479d29e3c84f50be7c",
@@ -55,7 +55,6 @@
       "name": "agent.md",
       "objective": "agent.md",
       "risk": "character/risk.yaml",
-      "signals": "agent.md",
       "sizing": "character/sizing.yaml",
       "spec": "agent.md",
       "sync": "agent.md",
@@ -102,7 +101,7 @@
       "maxDailyLossMusd": 0,
       "maxOpenMarginMusd": 40000,
       "maxTradesPerDay": 0,
-      "maxWritesPerCycle": 2
+      "maxWritesPerCycle": 6
     },
     "mode": "self-host",
     "model": {
@@ -135,6 +134,25 @@
           "threshold": 0
         },
         {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "long"
+        },
+        {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "aboveEma20",
+          "side": "long"
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "ema20DistanceAtr",
+          "operator": "lte",
+          "side": "long",
+          "threshold": 1
+        },
+        {
           "maxAgeSeconds": 1800,
           "metric": "change7d",
           "operator": "gte",
@@ -155,6 +173,25 @@
           "operator": "lte",
           "side": "short",
           "threshold": 0
+        },
+        {
+          "is": false,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "short"
+        },
+        {
+          "is": false,
+          "maxAgeSeconds": 1800,
+          "metric": "aboveEma20",
+          "side": "short"
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "ema20DistanceAtr",
+          "operator": "lte",
+          "side": "short",
+          "threshold": 1
         }
       ],
       "holdToStopOrTarget": true,
@@ -178,9 +215,6 @@
         "AVAX",
         "SUI"
       ]
-    },
-    "signals": {
-      "leanMovePct": 0.05
     },
     "sizing": {
       "stop": "6 x atr14 (1-hour candles), enforced by risk.minStopDistanceAtr",
@@ -259,7 +293,7 @@
       "maxDailyLossMusd": 0,
       "maxOpenMarginMusd": 40000,
       "maxTradesPerDay": 1000000,
-      "maxWritesPerCycle": 2
+      "maxWritesPerCycle": 6
     },
     "model": {
       "name": "claude-sonnet-4-6",
@@ -292,6 +326,25 @@
           "threshold": 0
         },
         {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "long"
+        },
+        {
+          "is": true,
+          "maxAgeSeconds": 1800,
+          "metric": "aboveEma20",
+          "side": "long"
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "ema20DistanceAtr",
+          "operator": "lte",
+          "side": "long",
+          "threshold": 1
+        },
+        {
           "maxAgeSeconds": 1800,
           "metric": "change7d",
           "operator": "gte",
@@ -312,6 +365,25 @@
           "operator": "lte",
           "side": "short",
           "threshold": 0
+        },
+        {
+          "is": false,
+          "maxAgeSeconds": 1800,
+          "metric": "ema20AboveEma50",
+          "side": "short"
+        },
+        {
+          "is": false,
+          "maxAgeSeconds": 1800,
+          "metric": "aboveEma20",
+          "side": "short"
+        },
+        {
+          "maxAgeSeconds": 1800,
+          "metric": "ema20DistanceAtr",
+          "operator": "lte",
+          "side": "short",
+          "threshold": 1
         }
       ],
       "holdToStopOrTarget": true,
@@ -335,9 +407,6 @@
         "AVAX",
         "SUI"
       ]
-    },
-    "signals": {
-      "leanMovePct": 0.05
     },
     "spec": "coinrithm.agent.v1",
     "sync": {

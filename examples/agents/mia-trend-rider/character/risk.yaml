@@ -5,15 +5,22 @@ maxConcurrentPositions: 6 # open futures positions
 requireStopLoss: true
 minStopDistanceAtr: 6 # a stop closer than 6 x atr14 (1-hour candles) is rejected
 holdToStopOrTarget: true # an open trade with a stop and a target runs alone: no early close, no moved level
-# Checked by the runner on fresh prices, for spot buys too. An entry that misses one is
-# rejected, and a flag on a forbidden side does not wake the model. `symbol` measures
-# that coin instead of the traded one.
+# The whole entry rule. The runner measures every line itself: an entry that misses one
+# is rejected, for spot buys too, and the model is only asked about a coin that meets
+# all of them. Averages, RSI and breaks come from the last closed 1-hour candle, at most
+# 30 minutes after its close. `symbol` measures that coin instead of the traded one.
 entryPredicates:
   - { side: long, metric: change7d, operator: gte, threshold: 3, maxAgeSeconds: 1800 }
   - { side: long, metric: change24h, operator: gte, threshold: 0, maxAgeSeconds: 1800 }
+  - { side: long, metric: ema20AboveEma50, is: true, maxAgeSeconds: 1800 }
+  - { side: long, metric: aboveEma20, is: true, maxAgeSeconds: 1800 }
+  - { side: long, metric: ema20DistanceAtr, operator: lte, threshold: 1, maxAgeSeconds: 1800 }
   - { side: long, symbol: BTC, metric: change7d, operator: gte, threshold: 0, maxAgeSeconds: 1800 }
   - { side: short, metric: change7d, operator: lte, threshold: -3, maxAgeSeconds: 1800 }
   - { side: short, metric: change24h, operator: lte, threshold: 0, maxAgeSeconds: 1800 }
+  - { side: short, metric: ema20AboveEma50, is: false, maxAgeSeconds: 1800 }
+  - { side: short, metric: aboveEma20, is: false, maxAgeSeconds: 1800 }
+  - { side: short, metric: ema20DistanceAtr, operator: lte, threshold: 1, maxAgeSeconds: 1800 }
 pmMinEntryProbabilityPct: 20 # chosen-outcome entry price in points, before fees
 # Prediction-market discipline, enforced by the runner (2026-10-07). Measured
 # on 3,428 settled agent bets (temp/agentic-bench-20261007/FINDINGS-PM-DIALS.md):

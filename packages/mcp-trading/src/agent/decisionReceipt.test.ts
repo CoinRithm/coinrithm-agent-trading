@@ -138,6 +138,42 @@ describe("private partial decision input record", () => {
     expect(r.lists.watch[0].indicators).not.toEqual(indicators);
   });
 
+  it("keeps the agent's candle size and the flag of its own entry rule", () => {
+    const i = input();
+    i.observation!.watch[0].indicatorContext = {
+      range: "1M",
+      nominalIntervalSeconds: 3600,
+      asOf: "2026-12-27T19:00:00.000Z",
+      barCount: 168,
+      timestampedBarCount: 168,
+      checkedIntervalCount: 167,
+      irregularIntervalCount: 0,
+      intervalStatus: "regular",
+      recent15: { barCount: 15, intervalStatus: "regular" },
+    };
+    i.observation!.setups = [
+      {
+        symbol: "BTC",
+        kind: "entry_rule",
+        bias: "long",
+        strength: 0.9,
+        note: "free text stays out",
+      },
+    ];
+    const r = buildDecisionInputRecord(i);
+    expect(r.lists.watch[0].indicatorContext).toMatchObject({ range: "1M" });
+    expect(r.lists.signals).toEqual([
+      {
+        symbol: "BTC",
+        kind: "entry_rule",
+        bias: "long",
+        strength: 0.9,
+        held: null,
+      },
+    ]);
+    expect(sanitizeDecisionInputRecord(r)).toEqual(r);
+  });
+
   it("rejects nested indicator/mover injection and preserves legacy partial records", () => {
     const r = buildDecisionInputRecord(input());
     const legacy = structuredClone(r);

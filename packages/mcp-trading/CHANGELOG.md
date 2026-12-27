@@ -20,6 +20,17 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   measure another coin (`symbol: BTC`), which the runner reads as evidence only.
   A condition on BTC counts only when the coin it read is Bitcoin itself.
   Flagged setups on a side the conditions forbid no longer wake the model.
+- Agent runner: `risk.entryPredicates` can hold a whole entry rule. New
+  conditions read the last closed candle: `rsi14`, `ema20DistanceAtr` and
+  `ema50DistanceAtr` with a limit, `aboveEma20`, `ema20AboveEma50`,
+  `brokeRecentHigh` and `brokeRecentLow` as yes or no. On a side with such a
+  condition the runner flags exactly the coins that meet all of them
+  (`ENTRY_RULE`), prints each with the stop and target it accepts, and does not
+  ask the model when there is no coin or no room. Agents without candle
+  conditions are unchanged. See
+  [binding entry conditions](../../docs/agent-runner.md#binding-entry-conditions-and-strategy-prose).
+- Agent runner: the private decision record keeps the candle size of agents on
+  15-minute, 1-hour and 4-hour candles; it was only kept for 5-minute ones.
 - Agent runner: a minimum stop distance now also binds the stop of an open trade,
   so it cannot be pulled inside the floor after the entry.
 - Agent runner: optional `risk.holdToStopOrTarget` leaves a futures trade with a
@@ -32,8 +43,8 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   told every agent to move the stop to entry and trail it, which earned less
   than leaving the trade alone in the same two-year test.
 - House agents Leo, Mia, Carl and Sam: 1-hour or 4-hour candles, wide enforced
-  stops, targets of 3x the stop and no trailing. Each bundle's changelog has the
-  evidence and its limits.
+  stops, targets of 3x the stop and no trailing, and an entry rule the runner
+  measures itself. Each bundle's changelog has the evidence and its limits.
 - The paper runner now counts settled prediction results, spot sales and
   closed futures together for the daily loss limit. Late trades count on
   their UTC close date. Repeated results and corrections use a bounded

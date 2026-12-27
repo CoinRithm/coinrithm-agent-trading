@@ -526,6 +526,122 @@ describe("runner lifecycle and failure boundaries", () => {
       expect(decide).toHaveBeenCalledTimes(calls);
     },
   );
+
+  // The whole entry rule as conditions: the model hears about complete setups
+  // only, with the prices to use, and not about one there is no room for.
+  it.each([
+    ["the rule holds", {}, 1, undefined],
+    [
+      "one condition misses",
+      { change24h: -1 },
+      0,
+      "no new setup; open trades run to their stop or target",
+    ],
+    [
+      "every slot is taken",
+      { slots: 1 },
+      0,
+      "entry rule met, but no room for another trade: BTC long (max_positions)",
+    ],
+    ["a spot buy needs no futures slot", { slots: 1, spot: 1 }, 1, undefined],
+    ["five coins at once need a longer answer", { slots: 9, coins: 5 }, 1],
+  ])(
+    "asks the model about a complete setup it can open: %s",
+    async (
+      _,
+      { change24h = 3, slots = 3, spot = 0, coins = 1 }: Record<string, number>,
+      calls,
+      reason?: string,
+    ) => {
+      const now = Math.floor(Date.now() / 3_600_000) * 3600;
+      const client = baseClient({
+        futuresPositions: async () =>
+          okData({
+            positions: [
+              {
+                id: 8,
+                status: "open",
+                side: "long",
+                marginMusd: 50,
+                leverage: 2,
+                coin: { symbol: "ETH", ucid: "1027" },
+                entryPrice: 100,
+                markPrice: 100,
+                stopLossPrice: 90,
+                takeProfitPrice: 130,
+              },
+            ],
+          }),
+        trades: async () =>
+          okData({ asOf: new Date().toISOString(), trades: [] }),
+        market: async () =>
+          okData({
+            price: { usd: 130.5, change1h: 1, change24h, change7d: 5 },
+            observation: { freshness: { status: "fresh", ageSeconds: 0 } },
+          }),
+        candles: async () =>
+          okData({
+            candles: Array.from({ length: 60 }, (_, i) => {
+              const c = 100 + i / 2 + (i % 2 ? 1 : -1);
+              return { t: now - (60 - i) * 3600, o: c, h: c, l: c, c, v: 1 };
+            }),
+          }),
+      });
+      const decide = vi.fn(async (_: DecideInput) => ({
+        ok: true as const,
+        text: JSON.stringify({ decision: "skip", reason: "headline" }),
+      }));
+      const d = deps({}, client, { label: "fake", decide });
+      // Anthropic already allows a longer answer by default.
+      d.spec.model = { provider: "nvidia", name: "m" };
+      d.spec.venues = spot ? ["futures", "spot"] : ["futures"];
+      d.spec.capabilities = ["indicators"];
+      d.spec.data = { ...d.spec.data, indicatorRange: "1M" };
+      d.spec.triggerPolicy = {
+        ...d.spec.triggerPolicy!,
+        mode: "event_driven",
+        skipLlmWhenNoTrigger: true,
+      };
+      Object.assign(d.spec.risk, {
+        watchlist: ["BTC", "SOL", "ADA", "XRP", "LINK"].slice(0, coins),
+        maxConcurrentPositions: slots,
+        minStopDistanceAtr: 2,
+        // The open trade runs alone, so nothing else wakes the model.
+        holdToStopOrTarget: true,
+      });
+      d.spec.risk.entryPredicates = [
+        { side: "long", metric: "brokeRecentHigh", is: true },
+        { side: "long", metric: "ema20AboveEma50", is: true },
+        {
+          side: "long",
+          metric: "change24h",
+          operator: "gte",
+          threshold: 0,
+          maxAgeSeconds: 1800,
+        },
+        { side: "short", metric: "brokeRecentLow", is: true },
+      ];
+      const result = await runCycle(d);
+      expect(decide).toHaveBeenCalledTimes(calls);
+      if (calls === 0) {
+        expect(result.skipReason).toBe(reason);
+        return;
+      }
+      expect(result.triggerCodes).toEqual(["ENTRY_RULE"]);
+      const { system, user, maxTokens } = decide.mock.calls[0][0];
+      expect(maxTokens).toBe(coins > 4 ? 2048 : undefined);
+      expect(system).toContain("No other coin can be opened.");
+      if (spot) {
+        expect(user).toContain("All 1 futures position slots are in use");
+        return;
+      }
+      expect(user).toContain("- BTC long at 130.5: stopLossPrice 126.");
+      expect(user).toContain(
+        "Measured: close at or above the high of the 20 candles before · ema20 above ema50 · change24h +3.00%",
+      );
+      expect(user).not.toContain("STOP LIMITS");
+    },
+  );
   afterEach(() => {
     vi.useRealTimers();
   });

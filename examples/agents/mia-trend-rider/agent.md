@@ -28,8 +28,6 @@ universe:
 # most of the risk: all 96 replayed rule sets with stops under 1% clearly lost.
 data:
   indicatorRange: 1M
-signals:
-  leanMovePct: 0.05 # any day in the trend's direction counts, as her filter says
 # When the model is asked: once per coin and closed candle, for new entries. Open
 # trades run alone (holdToStopOrTarget). Stops, targets and stated exits still run
 # every cycle.

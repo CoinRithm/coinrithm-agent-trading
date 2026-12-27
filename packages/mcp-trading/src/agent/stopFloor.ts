@@ -72,3 +72,14 @@ export function stopFloorOf(
   };
   return fixed && fixed.pct >= ranged.pct ? fixed : ranged;
 }
+
+/** Five significant digits, rounded away from the price: always accepted. */
+export function stopLimit(value: number, direction: "down" | "up"): number {
+  const step = 10 ** (Math.floor(Math.log10(value)) - 4);
+  const n = value / step;
+  return Number(
+    ((direction === "down" ? Math.floor(n) : Math.ceil(n)) * step).toPrecision(
+      5,
+    ),
+  );
+}

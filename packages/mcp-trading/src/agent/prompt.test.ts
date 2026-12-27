@@ -991,6 +991,111 @@ describe("rules the runner enforces for an agent that has them", () => {
   });
 });
 
+describe("entries the runner has already checked", () => {
+  const long = [{ side: "long", metric: "brokeRecentHigh", is: true }];
+  const both = [...long, { side: "short", metric: "brokeRecentLow", is: true }];
+  const system = (entryPredicates: unknown[]) => {
+    const { spec } = parseSkill(renderFolderOfOne("a", "conservative"));
+    return buildSystemPrompt(
+      {
+        ...spec,
+        data: { indicatorRange: "1M" },
+        risk: { ...spec.risk, entryPredicates: entryPredicates as never },
+      },
+      "p",
+    );
+  };
+
+  it("tells the model what a complete setup is and that nothing else opens", () => {
+    expect(system(both)).toContain(
+      "come from the last closed 1-hour candle. A setup of kind",
+    );
+    expect(system(both)).toContain("No other coin can be opened.");
+    expect(system(long)).toContain(
+      "On the long side no other coin can be opened.",
+    );
+    const change = {
+      side: "long",
+      metric: "change24h",
+      operator: "gte",
+      threshold: 0,
+      maxAgeSeconds: 1800,
+    };
+    expect(system([change])).not.toContain("entry_rule");
+  });
+
+  // The general text sends a contrarian against the flag. This flag already
+  // names the side of the agent's own rule.
+  it("never tells an agent to fade or rank its own complete setups", () => {
+    const fade = "if you are a contrarian / mean-reversion trader, FADE it";
+    expect(system(both)).not.toContain(fade);
+    expect(system(both)).toContain(
+      "take that side as it stands: never fade it",
+    );
+    expect(system(both)).toContain("from the top down, while slots and margin");
+    // One free side keeps the general rules for its flags, and the exception.
+    expect(system(long)).toContain(fade);
+    expect(system(long)).toContain("your own rule in `bias`: never fade it.");
+  });
+
+  const candidate = {
+    symbol: "ETH",
+    side: "short" as const,
+    price: 200,
+    stopLossPrice: 212,
+    stopPct: 6,
+    takeProfitPrice: 163.2,
+    note: "rsi14 66.0",
+  };
+  const user = (
+    candidates: (typeof candidate)[],
+    whole = true,
+    over: Partial<Observation> = {},
+  ) =>
+    buildUserPrompt(
+      baseObs({
+        watch: [
+          {
+            symbol: "ETH",
+            coinId: "1027",
+            priceUsd: 200,
+            indicators: { atr14: 2 },
+          },
+        ] as never,
+        ...over,
+      }),
+      undefined,
+      {
+        venues: ["futures"],
+        stopFloor: { minStopDistanceAtr: 6 },
+        entryRule: { candidates, whole },
+      },
+    );
+
+  it("prints the prices of each entry in place of the general stop limits", () => {
+    const text = user([candidate]);
+    expect(text).toContain(
+      "- ETH short at 200: stopLossPrice 212 or higher (6% away), takeProfitPrice 163.2 or lower. Measured: rsi14 66.0",
+    );
+    expect(text).toContain("No other coin can be opened this cycle.");
+    expect(text).toContain("OPEN what your rules allow (futures_open)");
+    expect(text).not.toContain("STOP LIMITS");
+    // With one free side the other coins keep their limits.
+    const half = user([candidate], false);
+    expect(half).toContain("STOP LIMITS");
+    expect(half).not.toContain("No other coin can be opened");
+  });
+
+  it("says plainly when nothing is complete", () => {
+    expect(user([])).toContain("ENTRY CANDIDATES: none.");
+    expect(user([], false)).not.toContain("ENTRY CANDIDATES");
+    // A coin without a usable perpetual reference is no candidate either.
+    expect(user([candidate], true, { restingCoins: ["ETH"] })).toContain(
+      "ENTRY CANDIDATES: none.",
+    );
+  });
+});
+
 describe("buildSystemPrompt: honest PM bar (no invented edge, no bet pressure)", () => {
   const specWithPm = () => {
     const spec = parseSkill(renderFolderOfOne("a", "conservative")).spec;

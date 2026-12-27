@@ -40,14 +40,15 @@ experiment the scorecard will judge, not a proven edge. Details in
 
 | What | Where |
 | --- | --- |
-| Entry (weekly threshold 3%, RSI 35 and 65, news veto, Bitcoin filter for longs) | `character/entries.md` |
+| Entry (weekly threshold 3%, RSI 35 and 65, Bitcoin filter for longs) | `entryPredicates` in `character/risk.yaml` |
+| What he does with a listed coin, and his news veto | `character/entries.md` |
 | Exit (6 x atr14 stop, 3x target, no trailing) | `character/exits.md` |
 | Candle size, one look per candle | `data` and `triggerPolicy` in `agent.md` |
 | What sizing he controls | `character/sizing.md` |
 | Research and prediction-market pricing | `character/research.md` |
 | Risk per trade, ticket and total capital | `capitalSizing` in `agent.md` |
 | Caps (leverage, ticket, positions, minimum stop distance, daily loss) | `character/risk.yaml`, `character/limits.yaml` |
-| Conditions the runner checks before an entry, open trades left alone | `entryPredicates` and `holdToStopOrTarget` in `character/risk.yaml` |
+| Open trades left alone | `holdToStopOrTarget` in `character/risk.yaml` |
 | Safety switches (0 means off) | `safety/killSwitch.yaml` |
 
 Paper trading only, not financial advice. The model key comes from the

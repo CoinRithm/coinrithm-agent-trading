@@ -190,6 +190,10 @@ describe("evaluateGate", () => {
     },
   );
 
+  it("names a coin that meets the agent's own entry rule", () => {
+    const r = evaluateGate(obs([setup("entry_rule")]), state(), pol(), 1000);
+    expect(r).toMatchObject({ fire: true, codes: ["ENTRY_RULE"] });
+  });
   it("fires on a fresh (not-held) entry setup", () => {
     const g = evaluateGate(obs([setup("breakdown")]), state(), pol(), 1000);
     expect(g.fire).toBe(true);

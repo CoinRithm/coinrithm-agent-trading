@@ -7,6 +7,19 @@ tags: [agent, changelog, house-agent]
 
 # Changelog
 
+## 2026-12-27 - the runner measures the entry rule
+
+Evidence, read-only from production in the first hour after the hourly rules went live:
+- Five of the first nine model answers of the four house agents misread a plain number, in both directions. None of them was his, but he reads the same kind of numbers.
+- The two-year replay behind these rules took every coin that met them. A model that drops some and invents others trades a different, untested rule.
+
+Changes:
+- character/risk.yaml: `entryPredicates` now holds the whole entry rule, including averages, RSI and breaks from the last closed candle. The rule itself is unchanged.
+- character/entries.md: the runner lists each coin that meets the rule under ENTRY CANDIDATES, with stop and target. The agent opens the list from the top and leaves a coin out only for a fresh headline against it.
+- character/guards.md: rules the runner already enforces are no longer repeated here.
+- character/limits.yaml: `maxWritesPerCycle` 2 -> 4, one per slot. Breaks and pullbacks often come in several coins on the same candle, and the replay took all of them.
+- agent.md: the RSI dials under `signals` are gone. The scan's own flags no longer decide anything for him.
+
 ## 2026-12-27 - against the hour, with the week
 
 Evidence, read-only from production and from a replay on 2026-12-27:
