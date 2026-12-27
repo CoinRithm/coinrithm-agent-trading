@@ -59,7 +59,8 @@ function tape(i, gain = 0) {
     market: "perpetual",
     mid: j === 121 ? 100 + gain : 100,
     spreadBps: 4,
-    fundingBps: j === 80 ? 1 : 0,
+    fundingRateBps: j === 80 ? 1 : 0,
+    fundingMarkUsd: j === 80 ? 100 : null,
   }));
 }
 function fixture() {
@@ -96,6 +97,40 @@ test("short pays inverse funding and compares against buying in the same period"
   assert.equal(r.short.meanBps.net, -117.09);
   assert.equal(r.short.meanBps.longNet, 80.91);
   assert.equal(r.short.meanBps.funding, -1);
+});
+test("one settlement charges each overlapping window at its own entry notional", async () => {
+  const first = cycle(0);
+  const later = { ...cycle(0), cycle: "2", agent: 102 };
+  for (const key of ["ts", "asOf"])
+    later[key] = iso(Date.parse(later[key]) + min);
+  later.watch[0].at = later.asOf;
+  const bars = tape(0);
+  bars.push({ ...bars.at(-1), t: iso(base + 62 * min) });
+  bars[62].mid = 125;
+  bars.at(-1).mid = 125;
+  for (const bar of bars) {
+    bar.fundingRateBps = 0;
+    bar.spreadBps = 0;
+  }
+  Object.assign(bars[80], { fundingRateBps: 10, fundingMarkUsd: 150 });
+  const r = await evaluate([first, later], bars, {
+    ...cfg,
+    feeBps: 0,
+    slippageBps: 0,
+  });
+  assert.equal(r.byRosterSlot[0].entryCoverage.scored.meanBps.net, -15);
+  assert.equal(r.byRosterSlot[1].entryCoverage.scored.meanBps.net, -12);
+});
+test("unpriced settlements stay missing and legacy nonzero funding is never read as a rate", async () => {
+  for (const mark of [null, 0, -1, "100", undefined]) {
+    const [rows, bars] = fixture();
+    Object.assign(bars[80], { fundingRateBps: 1, fundingMarkUsd: mark });
+    const r = await evaluate(rows, bars, cfg);
+    assert.deepEqual(r.entryCoverage.unavailable, { missing_funding_mark: 1 });
+  }
+  const [rows, bars] = fixture();
+  bars[80].fundingBps = 1;
+  await assert.rejects(evaluate(rows, bars, cfg), /legacy funding/);
 });
 test("house eligibility and input integrity fail closed", async () => {
   for (const patch of [
@@ -175,7 +210,7 @@ test("incomplete or missing paths, funding, spread and prior windows are counted
   for (const [edit, key] of [
     [(a) => a.pop(), "control_incomplete_path"],
     [(a) => a.splice(70, 1), "entry_incomplete_path"],
-    [(a) => (a[70].fundingBps = null), "entry_missing_funding"],
+    [(a) => (a[70].fundingRateBps = null), "entry_missing_funding"],
     [(a) => (a[61].spreadBps = null), "entry_missing_spread"],
     [(a) => a.shift(), "open_no_prior_path"],
   ]) {
@@ -245,7 +280,7 @@ test("missing own outcomes stay unknown and lost controls never erase valid retu
   assert.deepEqual(r.entryCoverage.outsideReasons, {
     control_incomplete_path: 1,
   });
-  bars[75].fundingBps = null;
+  bars[75].fundingRateBps = null;
   const lost = await evaluate(
     [...rows, { ...cycle(3), agent: 102 }],
     bars,
@@ -310,6 +345,15 @@ test("CLI checks counts for both markets and cannot echo malformed input", async
       const result = await run();
       assert.equal(result.status, 0);
       const report = JSON.parse(result.stdout);
+      if (options === cfg) {
+        assert.equal(report.method, "house-entry-timing-v2");
+        const old = await run((inputs) => {
+          inputs[1][80].fundingBps = 1;
+          delete inputs[1][80].fundingRateBps;
+        });
+        assert.equal(old.status, 1);
+        assert.equal(old.stdout, "");
+      }
       assert.equal(report.all.pairs, 1);
       assert.deepEqual(report.exportRows, {
         cycles: 2,
@@ -415,7 +459,8 @@ function clockCase(isHourly, slot = 0, side = "long") {
           market: "perpetual",
           mid: price,
           spreadBps: 4,
-          fundingBps: j === 3 ? 3 : 1,
+          fundingRateBps: j === 3 ? 3 : 1,
+          fundingMarkUsd: 100,
         }),
   }));
   return [[r], bars, options];
@@ -440,6 +485,31 @@ test("random time scores the same side and both fills even without model skips",
   assert.equal(short.net, 185.18);
   assert.equal(short.controlNet, -117.09);
   assert.equal(short.delta, 302.27);
+});
+
+test("funding at exit uses the settlement mark for shorts, the long alternative and the clock control", async () => {
+  const [rows, bars, options] = clockCase(false, 0, "short");
+  // The opening boundary belongs to the previous exposure.
+  bars[0].fundingRateBps = 100;
+  Object.assign(bars[1], { fundingRateBps: 10, fundingMarkUsd: 120 });
+  Object.assign(bars[3], { fundingRateBps: -10, fundingMarkUsd: 80 });
+  const r = await evaluate(rows, bars, {
+    ...options,
+    feeBps: 0,
+    slippageBps: 0,
+  });
+  const m = r.randomTime.all.meanBps;
+  assert.equal(m.funding, -12);
+  assert.equal(m.net, -92.02); // -100 direction - 4.02 round-trip spread + 12 funding
+  assert.equal(m.longNet, 83.98);
+  assert.equal(m.controlNet, 188.04);
+  bars[3].fundingMarkUsd = null;
+  const missing = await evaluate(rows, bars, options);
+  assert.equal(
+    missing.randomTime.entryCoverage.outsideReasons
+      .control_missing_funding_mark,
+    1,
+  );
 });
 
 test("hourly random controls stay directional and neither overlap nor enter the holdout", async () => {
@@ -473,7 +543,7 @@ test("random control failures and own gaps are separate and do not change the ma
       incomplete_path: 1,
     });
     assert.equal(own.randomTime.entryCoverage.outsidePairs.entries, 0);
-    bars[3][isHourly ? "volumeMissingVenues" : "fundingBps"] = null;
+    bars[3][isHourly ? "volumeMissingVenues" : "fundingRateBps"] = null;
     const bad = await evaluate(rows, bars, options);
     const expected = isHourly
       ? "control_uncertain_coverage"
@@ -535,7 +605,7 @@ function fourDays(spreadBps) {
     market: "perpetual",
     mid: 100,
     spreadBps,
-    fundingBps: 0,
+    fundingRateBps: 0,
   }));
 }
 

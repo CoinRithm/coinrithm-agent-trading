@@ -65,7 +65,11 @@ node --test scripts/entry-bench.test.mjs
 node scripts/entry-bench.mjs '{"mode":"tune","agents":[101,102,103,104,105],"start":"2026-12-01T00:00:00Z","end":"2026-12-24T00:00:00Z","horizonMinutes":60,"delaySeconds":5,"feeBps":5,"slippageBps":2}' cycles.jsonl minutes.jsonl
 ```
 
-The first file is the output of the SQL. The second contains one perpetual-contract observation per instrument and UTC minute. Map immutable coinId **and** symbol to one verified contract and venue throughout. Never substitute a spot series. Include 60 minutes of earlier history. Sample mid at minute open, full bid/ask spread in bps and realized funding in bps of entry notional, positive when longs pay. A zero is an observed absence of funding. A missing observation must be null. A single input line looks like this.
+The first file is the output of the SQL. The second contains one linear perpetual-contract observation per instrument and UTC minute. Map immutable coinId **and** symbol to one verified contract and venue throughout. Never substitute a spot series. Include 60 minutes of earlier history. Sample mid at minute open and the full bid/ask spread in bps.
+
+For `house-entry-timing-v2`, supply the realized venue rate in basis points as `fundingRateBps` and the settlement mark in the same quote units as the mid as `fundingMarkUsd`. A rate of 0.001 in fractional units is 10 bps. Positive rates mean longs pay. Use zero only for an observed zero payment or a verified minute without settlement. Use null for unknown rates. A missing or invalid mark at a nonzero settlement excludes that window as `missing_funding_mark`. Regenerate any older minute files carrying `fundingBps` from source. Renaming that field cannot recover the mark.
+
+Each settlement contributes `fundingRateBps × fundingMarkUsd / entryMid` bps to the cost for a long. Reverse the sign for a short. A 10 bps settlement at 150 costs 15 bps for an entry at 100 and 12 bps for an entry at 125. The benchmark requires historical evidence for this calculation. A single settlement observation looks like this.
 
 ```json
 {
@@ -75,7 +79,8 @@ The first file is the output of the SQL. The second contains one perpetual-contr
   "t": "2026-12-01T10:00:00Z",
   "mid": 100,
   "spreadBps": 4,
-  "fundingBps": 0
+  "fundingRateBps": 10,
+  "fundingMarkUsd": 100.05
 }
 ```
 

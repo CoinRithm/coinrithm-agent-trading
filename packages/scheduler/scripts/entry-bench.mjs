@@ -272,8 +272,9 @@ function rosterSummaries(agents, pairs, outcomes, hourly) {
 }
 
 // Requiring a value in every minute makes missing funding coverage distinct
-// from a verified minute without a funding event. Each rate is in basis points
-// of entry notional, positive when longs pay. No assumed spread or free fills.
+// from a verified minute without a funding event. The same venue settlement
+// can fall in windows with different entry prices. Convert its cash payment
+// to bps of this window's entry notional, positive when longs pay.
 function score(tape, trade, side, cfg) {
   const first = tape.get(trade.entry),
     last = tape.get(trade.exit);
@@ -282,8 +283,11 @@ function score(tape, trade, side, cfg) {
     const bar = tape.get(t);
     if (!bar) return "incomplete_path";
     if (t > trade.entry) {
-      if (!valid(bar.fundingBps)) return "missing_funding";
-      funding += bar.fundingBps;
+      if (!valid(bar.fundingRateBps)) return "missing_funding";
+      if (bar.fundingRateBps !== 0) {
+        if (!positive(bar.fundingMarkUsd)) return "missing_funding_mark";
+        funding += bar.fundingRateBps * (bar.fundingMarkUsd / first.mid);
+      }
     }
   }
   if (![first, last].every((b) => valid(b.spreadBps) && b.spreadBps >= 0))
@@ -568,6 +572,7 @@ export async function evaluate(cycles, bars, cfg) {
     );
     const k = coinKey(b);
     if (!wanted.has(k)) continue;
+    check(hourly || !Object.hasOwn(b, "fundingBps"), "legacy funding input");
     if (!tapes.has(k)) tapes.set(k, new Map());
     const tape = tapes.get(k);
     check(!tape.has(t), "duplicate bar");
@@ -578,7 +583,8 @@ export async function evaluate(cycles, bars, cfg) {
         : {
             mid: price,
             spreadBps: b.spreadBps,
-            fundingBps: b.fundingBps,
+            fundingRateBps: b.fundingRateBps,
+            fundingMarkUsd: b.fundingMarkUsd,
           },
     );
   }
@@ -663,7 +669,7 @@ export async function evaluate(cycles, bars, cfg) {
       reason,
     });
   return {
-    method: hourly ? "house-hourly-direction-v1" : "house-entry-timing-v1",
+    method: hourly ? "house-hourly-direction-v1" : "house-entry-timing-v2",
     partition: "tune",
     cutoffExclusive: new Date(cutoff).toISOString(),
     assumptions: {
