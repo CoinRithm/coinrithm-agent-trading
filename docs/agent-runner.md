@@ -353,8 +353,10 @@ triggerPolicy:
 - `risk.holdToStopOrTarget` leaves a futures trade alone once it has a stop and a
   target. The runner refuses `futures_close` and `futures_set_sltp` on it
   (`held_to_stop_or_target`), and an open trade like that does not wake the
-  model. Its stop, its target and the limits in its thesis still close it, and so
-  do your kill switches. A trade without a stop or a target stays manageable.
+  model. Its stop, its target and a fixed limit of 30 days still close it, and so
+  do your kill switches. A price level or a shorter time stop the model writes in
+  its thesis is dropped with a note. A trade without a stop or a target stays
+  manageable.
   The test above never closes a trade early, so this keeps a live record
   comparable with it. Whether closing by hand costs money is open.
 - `signals.pullbackAtr` adds a flag for a standing EMA20/EMA50 trend whose price
@@ -610,13 +612,13 @@ the runner find candidates there every cycle:
 
 ```yaml
 universe:
-  rank: { min: 101, max: 300 }   # market-cap rank band
-  minVolume24hUsd: 1000000        # liquidity floor
+  rank: { min: 101, max: 300 } # market-cap rank band
+  minVolume24hUsd: 1000000 # liquidity floor
   excludeStablecoins: true
-  includeSectors: [defi, ai]      # ids from GET /api/agent/universe/sectors
+  includeSectors: [defi, ai] # ids from GET /api/agent/universe/sectors
   excludeSectors: [meme]
-  sort: abs_change_24h            # gainers_24h | losers_24h | abs_change_24h | abs_change_1h | volume_24h | rank
-  resolveTop: 6                   # rows resolved into full watch entries (max 10)
+  sort: abs_change_24h # gainers_24h | losers_24h | abs_change_24h | abs_change_1h | volume_24h | rank
+  resolveTop: 6 # rows resolved into full watch entries (max 10)
 ```
 
 The top rows become watch entries marked `discovered: true` and are tradable

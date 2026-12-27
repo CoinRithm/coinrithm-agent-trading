@@ -248,9 +248,6 @@ function stopTooClose(
   return `stop ${stop} is only ${distance.toFixed(2)}% from the price ${price}; at least ${floor.pct.toFixed(2)}% is needed (${floor.by}). Costs would take too much of what the trade risks: use a level further away with a smaller position, or skip`;
 }
 
-/** Retyping a level a little differently is not a move, in % of the price. */
-const SAME_LEVEL_PCT = 0.1;
-
 /**
  * The same floor for the stop of an open trade. A tighter stop undoes the
  * distance the trade was opened with; setting one where none was, keeping it or
@@ -272,7 +269,7 @@ function stopMovedTooClose(
   );
   const price = pos.markPrice ?? entry?.priceUsd;
   const closer = pos.side === "long" ? stop - current : current - stop;
-  if (closer <= ((price ?? current) * SAME_LEVEL_PCT) / 100) return undefined;
+  if (closer <= 0) return undefined;
   const floor = stopFloorOf(spec.risk, entry, price);
   if (floor === undefined || price === undefined)
     return `no current price for ${pos.symbol}, so the minimum stop distance cannot be checked; stop ${current} stays`;
@@ -586,7 +583,7 @@ export function validateAction(
     if (runsAlone(spec.risk, pos))
       return fail(
         "held_to_stop_or_target",
-        `position ${pos.id} runs to its stop ${pos.stopLossPrice}, its target ${pos.takeProfitPrice} or its stated limit (risk.holdToStopOrTarget); it is not closed or changed by hand`,
+        `position ${pos.id} runs to its stop ${pos.stopLossPrice}, its target ${pos.takeProfitPrice} or its time limit (risk.holdToStopOrTarget); it is not closed or changed by hand`,
       );
     // No double-acting on the same position within one cycle.
     if (ctx.targetedPositionIds.includes(action.positionId)) {

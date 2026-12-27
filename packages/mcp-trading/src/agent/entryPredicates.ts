@@ -121,6 +121,9 @@ function checkSide(
     // Missing evidence never becomes a passing predicate. Include time since
     // observation so a long model call cannot freeze the freshness clock.
     if (
+      // /resolve also searches names. A named Bitcoin rule needs Bitcoin
+      // itself (UCID 1), even when a different asset was labelled BTC.
+      (rule.symbol?.toUpperCase() === "BTC" && entry?.coinId !== "1") ||
       entry?.freshness?.status !== "fresh" ||
       typeof age !== "number" ||
       !Number.isFinite(age) ||

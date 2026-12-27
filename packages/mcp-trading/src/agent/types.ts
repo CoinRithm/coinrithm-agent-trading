@@ -127,9 +127,9 @@ export interface RiskConfig {
   // Omitted = both directions allowed (every agent before this field existed).
   direction?: "long_only" | "short_only";
   // Opt-in (2026-12-27, openTradeRule.ts): a futures trade that has both a stop
-  // and a target is left alone. Only those two, or its stated time or price
-  // limit, close it: futures_close and futures_set_sltp on it are refused, and
-  // it no longer wakes the model. The two-year test behind the stop floor
+  // and a target is left alone. Only those two, or 30 days, close it:
+  // futures_close and futures_set_sltp on it are refused, a level or a shorter
+  // time stop in its thesis is dropped, and it no longer wakes the model. The two-year test behind the stop floor
   // assumes exactly this; pulling the stop to entry or trailing it earned less
   // in all four house styles. Absent = the model may manage it (unchanged).
   holdToStopOrTarget?: boolean;
@@ -1010,7 +1010,7 @@ export interface WhaleContext {
 /** A coin that an entry condition measures but the agent does not watch. */
 export type ReferenceCoin = Pick<
   WatchEntry,
-  "symbol" | "change1h" | "change24h" | "change7d" | "freshness"
+  "symbol" | "coinId" | "change1h" | "change24h" | "change7d" | "freshness"
 >;
 
 export interface Observation {

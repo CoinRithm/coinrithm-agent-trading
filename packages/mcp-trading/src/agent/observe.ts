@@ -1749,6 +1749,7 @@ async function observeAll(
     const price = asObj(m.price);
     references.push({
       symbol,
+      coinId: String(coinId),
       change1h: asNum(price.change1h),
       change24h: asNum(price.change24h),
       change7d: asNum(price.change7d),

@@ -108,6 +108,7 @@ export interface BindThesisInput {
   symbol?: string; // futures
   entryPrice?: number; // futures fill
   minDistancePct?: number; // futures: the agent's minimum stop distance
+  runsAlone?: boolean; // futures: left to its stop and target (openTradeRule.ts)
   source?: string; // pm
   slug?: string; // pm
   outcomeExternalMarketId?: string; // pm
@@ -139,7 +140,20 @@ export function bindThesis(input: BindThesisInput): BoundThesis {
   if (input.venue === "futures") {
     drop("probabilityBelow", "not a coin condition");
     drop("probabilityAbove", "not a coin condition");
-    if (side === "short") {
+    if (input.runsAlone) {
+      // A level or a shorter time stop of the model's own would be an early
+      // close through another door. The longest time stop stays, or a trade
+      // that goes nowhere would keep its slot for good.
+      const why = "the trade runs to its stop or target";
+      drop("priceBelow", why);
+      drop("priceAbove", why);
+      if (
+        (inv.maxHoldMinutes ?? THESIS_MAX_HOLD_MINUTES) !==
+        THESIS_MAX_HOLD_MINUTES
+      )
+        drop("maxHoldMinutes", why);
+      inv.maxHoldMinutes = THESIS_MAX_HOLD_MINUTES;
+    } else if (side === "short") {
       drop("priceBelow", "a falling price never invalidates a short");
       if (
         inv.priceAbove != null &&

@@ -162,7 +162,7 @@ describe("conditions on the week and on another coin", () => {
   ];
   const coin = (symbol: string, change7d?: number) => ({
     symbol,
-    coinId: symbol,
+    coinId: symbol === "BTC" ? "1" : symbol,
     change7d,
     freshness: { status: "fresh", ageSeconds: 0 },
   });
@@ -193,6 +193,19 @@ describe("conditions on the week and on another coin", () => {
     });
     // The Bitcoin rule is for longs: a short asks only about its own coin.
     expect(open("short", seen({ watch: [coin("ETH", -4)] })).valid).toBe(true);
+  });
+
+  it("requires Bitcoin itself in either source of a named BTC rule", () => {
+    const eth = coin("ETH", 5);
+    for (const coinId of ["3717", null]) {
+      const wrong = { ...coin("BTC", 1), coinId };
+      for (const observation of [
+        seen({ watch: [eth, wrong] }),
+        seen({ watch: [eth], references: [wrong] }),
+      ]) {
+        expect(open("long", observation).code).toBe("entry_predicate_evidence");
+      }
+    }
   });
 
   it("asks for a coin the agent does not watch, and only then", () => {

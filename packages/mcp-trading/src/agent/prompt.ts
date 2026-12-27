@@ -296,7 +296,7 @@ export function buildSystemPrompt(
       : []),
     ...(r.holdToStopOrTarget === true && hasFutures
       ? [
-          "- OPEN TRADES RUN ON THEIR OWN: a futures position that has a stop and a target is closed only by one of them or by the limits you state in its thesis. futures_close and futures_set_sltp on it are rejected (held_to_stop_or_target), and you are not woken for it. Decide the whole trade at the entry: stop, target and maxHoldMinutes.",
+          "- OPEN TRADES RUN ON THEIR OWN: a futures position that has a stop and a target is closed only by one of them, or after 30 days. futures_close and futures_set_sltp on it are rejected (held_to_stop_or_target), and you are not woken for it. Decide the whole trade at the entry: a stop and a target, with maxHoldMinutes 43200. A shorter time stop or a price level in its thesis is dropped.",
         ]
       : []),
     ...(spec.triggerPolicy?.oncePerCandle === true && hasCoinVenue

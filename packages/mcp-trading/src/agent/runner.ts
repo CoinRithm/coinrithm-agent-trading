@@ -93,6 +93,7 @@ import {
   thesisExits,
   thesisKey,
 } from "./thesis.js";
+import { type OpenTradeRisk, runsAlone } from "./openTradeRule.js";
 
 export interface RunnerDeps {
   client: CoinRithmClient;
@@ -395,19 +396,27 @@ function bindOpenedThesis(
   asOf: string,
   quote?: QuoteEvidence,
   stopFloor?: (entryPrice: number | undefined) => number | undefined,
+  risk?: OpenTradeRisk,
 ): { key?: string; bound?: ReturnType<typeof bindThesis> } {
   const pos = asObj(asObj(responseData).position);
   const id = asNum(pos.id);
   if (id == null) return {};
   const key = thesisKey(action.type === "futures_open" ? "futures" : "pm", id);
-  if (!action.thesis) return { key };
+  const alone =
+    action.type === "futures_open" &&
+    runsAlone(risk, { ...action, venue: "futures" });
+  // Such a trade gets its time limit even when the model stated no thesis.
+  const thesis =
+    action.thesis ??
+    (alone ? { summary: "(no summary stated)", invalidation: {} } : undefined);
+  if (!thesis) return { key };
   const openedAt = asStr(pos.openedAt) ?? asOf;
   if (action.type === "futures_open") {
     const entryPrice = asNum(pos.entryPrice) ?? quote?.entryPrice;
     return {
       key,
       bound: bindThesis({
-        thesis: action.thesis,
+        thesis,
         venue: "futures",
         positionId: id,
         openedAt,
@@ -415,13 +424,14 @@ function bindOpenedThesis(
         symbol: action.symbol.toUpperCase(),
         entryPrice,
         minDistancePct: stopFloor?.(entryPrice),
+        runsAlone: alone,
       }),
     };
   }
   return {
     key,
     bound: bindThesis({
-      thesis: action.thesis,
+      thesis,
       venue: "pm",
       positionId: id,
       openedAt,
@@ -1810,6 +1820,7 @@ async function runCycleCore(
             );
             return floor && "pct" in floor ? floor.pct : undefined;
           },
+          spec.risk,
         );
         if (key && state.theses?.[key]) {
           log(`thesis: ${key} keeps its original thesis (add)`);

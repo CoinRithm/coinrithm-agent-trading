@@ -50,14 +50,14 @@ describe("a coin that only an entry condition measures", () => {
   } as const;
   const look = async (watchlist: string[], over: Record<string, unknown>) => {
     const resolve = vi.fn(async (q: string) =>
-      okData({ match: { coinId: q, name: q } }),
+      okData({ match: { coinId: q === "BTC" ? "1" : q, name: q } }),
     );
     const { observation } = await observe(
       fakeClient({
         resolve,
         market: async (id: string) =>
           okData({
-            price: { usd: 100, change7d: id === "BTC" ? -2 : 5 },
+            price: { usd: 100, change7d: id === "1" ? -2 : 5 },
             observation: { freshness: { status: "fresh", ageSeconds: 9 } },
           }),
         ...over,
@@ -77,6 +77,7 @@ describe("a coin that only an entry condition measures", () => {
     expect(observation.references).toEqual([
       expect.objectContaining({
         symbol: "BTC",
+        coinId: "1",
         change7d: -2,
         freshness: expect.objectContaining({ status: "fresh" }),
       }),

@@ -702,7 +702,6 @@ describe("validateAction", () => {
     it("never refuses the current stop, a wider one or a first one", () => {
       const near = { markPrice: 92 }; // the price has come to the stop
       expect(validateAction(move(90), trade(floor, near)).valid).toBe(true);
-      expect(validateAction(move(90.05), trade(floor, near)).valid).toBe(true);
       expect(validateAction(move(88), trade(floor, near)).valid).toBe(true);
       expect(validateAction(move(91), trade(floor, near)).code).toBe(
         "stop_too_close",
@@ -713,6 +712,29 @@ describe("validateAction", () => {
           trade(floor, { ...near, stopLossPrice: undefined }),
         ).valid,
       ).toBe(true);
+    });
+
+    it("checks small stop changes too, even over successive decisions", () => {
+      const risk = { minStopDistancePct: 2 };
+      for (const sign of [1, -1]) {
+        const at = (distance: number) => 100 - sign * distance;
+        const pos = {
+          side: sign === 1 ? "long" : "short",
+          markPrice: 100,
+          takeProfitPrice: at(-30),
+          liquidationPrice: at(40),
+          stopLossPrice: at(2),
+        };
+        expect(validateAction(move(at(1.91)), trade(risk, pos)).valid).toBe(
+          true,
+        );
+        const next = trade(risk, { ...pos, stopLossPrice: at(1.91) });
+        expect(validateAction(move(at(1.82)), next).code).toBe(
+          "stop_too_close",
+        );
+      }
+      const near = trade(floor, { markPrice: 92 });
+      expect(validateAction(move(90.05), near).code).toBe("stop_too_close");
     });
 
     it("leaves a trade with a stop and a target alone when the agent says so", () => {

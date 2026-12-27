@@ -219,6 +219,39 @@ describe("bindThesis (side-aware sanitizing at open)", () => {
     ).toBe(66500);
   });
 
+  it("a trade left to its stop and target keeps no earlier exit of the model's own", () => {
+    const at = (
+      side: "long" | "short",
+      invalidation: Record<string, number | string>,
+      runsAlone = true,
+    ) =>
+      bindThesis({
+        ...base,
+        thesis: { summary: "s", invalidation },
+        venue: "futures",
+        side,
+        entryPrice: 67000,
+        runsAlone,
+      });
+    const early = { maxHoldMinutes: 60, catalyst: "CPI" };
+    const long = at("long", { ...early, priceBelow: 60000 });
+    expect(long.thesis.invalidation).toEqual({
+      maxHoldMinutes: THESIS_MAX_HOLD_MINUTES,
+      catalyst: "CPI",
+    });
+    expect(long.notes).toHaveLength(2);
+    expect(at("short", { priceAbove: 72000 }).thesis.invalidation).toEqual({
+      maxHoldMinutes: THESIS_MAX_HOLD_MINUTES,
+    });
+    // Nothing to report when the model states the limit itself.
+    expect(
+      at("long", { maxHoldMinutes: THESIS_MAX_HOLD_MINUTES }).notes,
+    ).toEqual([]);
+    expect(
+      at("long", { ...early, priceBelow: 60000 }, false).thesis.invalidation,
+    ).toMatchObject({ maxHoldMinutes: 60, priceBelow: 60000 });
+  });
+
   it("short: keeps a priceAbove over entry, drops priceBelow", () => {
     const { thesis } = bindThesis({
       ...base,

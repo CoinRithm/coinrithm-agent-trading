@@ -942,6 +942,7 @@ describe("rules the runner enforces for an agent that has them", () => {
     expect(usual).toContain("## Manage your open positions");
     expect(usual).not.toContain("OPEN TRADES RUN ON THEIR OWN");
     expect(hold).toContain("OPEN TRADES RUN ON THEIR OWN");
+    expect(hold).toContain("with maxHoldMinutes 43200");
     expect(hold).not.toContain("## Manage your open positions");
     expect(hold).toContain("you do not close it or move its levels");
     expect(usual).toContain("cut if the thesis broke");

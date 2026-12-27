@@ -443,6 +443,32 @@ describe("runCycle: thesis binding on open", () => {
     expect(d.state.journal?.at(-1)?.did).toMatch(/on thesis: Momentum agrees/);
   });
 
+  it("a trade that runs on its own gets the 30-day limit instead of the model's exits", async () => {
+    const [open] = OPEN_WITH_THESIS.actions;
+    for (const [action, invalidation] of [
+      [open, { maxHoldMinutes: 43200 }],
+      [{ ...open, thesis: undefined }, { maxHoldMinutes: 43200 }],
+      // Without a stop it does not run on its own: the stated exits stay.
+      [
+        { ...open, stopLossPrice: undefined },
+        { priceBelow: 60500, maxHoldMinutes: 60 },
+      ],
+    ] as const) {
+      const d = deps(
+        { live: true },
+        baseClient(),
+        provider({ ...OPEN_WITH_THESIS, actions: [action] }),
+      );
+      d.spec.risk.holdToStopOrTarget = true;
+      d.spec.risk.requireStopLoss = false;
+      const r = await runCycle(d);
+      expect(r.planned[0].executed).toBe(true);
+      expect(d.state.theses?.[thesisKey("futures", 99)]?.invalidation).toEqual(
+        invalidation,
+      );
+    }
+  });
+
   it("an open without a thesis still executes; the gap is logged, nothing is invented", async () => {
     const client = baseClient();
     const logs: string[] = [];
