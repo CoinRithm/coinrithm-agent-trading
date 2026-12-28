@@ -1327,6 +1327,7 @@ export async function runAgentOnce(
         ? { observeOptions: { riskReadsV1: true } }
         : {}),
       ...(keepsPromptV1(agent, config) ? { promptV1: true } : {}),
+      publishHouseCall: agent.isHouse === true,
     };
   } catch (e) {
     // Setup failed before any call: the reservation is still 'reserved'.

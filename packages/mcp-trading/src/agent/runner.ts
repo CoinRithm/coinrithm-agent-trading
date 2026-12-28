@@ -134,6 +134,9 @@ export interface RunnerDeps {
    *  prompt text, decision contract and reads. The hosted scheduler sets it for
    *  agents whose owner has not accepted the corrected prompt. */
   promptV1?: boolean;
+  /** Only house agents write their thesis summary for public display.
+   *  Other runners keep the explicit public rationale by default. */
+  publishHouseCall?: boolean;
 }
 
 // Independent-forecast kill-switch. Default ON: the fleet elicits + submits its
@@ -1988,8 +1991,8 @@ async function runCycleCore(
         decisionId,
         spec,
         meta.confidence ?? decision.confidence,
-        // The trade's "why" on the Arena live floor. Prefer the call of an open
-        // (agents kept on the first prompt keep the text they had), then the
+        // The trade's "why" on the Arena live floor. For house agents on the
+        // new prompt prefer the call of an open, then the
         // model's per-action summary; else the decision rationale, but kept HONEST about this action's
         // market (a multi-action decision's rationale can be about a DIFFERENT market
         // than a secondary trade — see rationaleForAction). Sanitized short reasoning
@@ -1997,7 +2000,9 @@ async function runCycleCore(
         rationaleForAction(
           action,
           decision.rationale,
-          (promptV1 ? undefined : statedCall(action)) ?? meta.rationaleSummary,
+          (deps.publishHouseCall === true && !promptV1
+            ? statedCall(action)
+            : undefined) ?? meta.rationaleSummary,
           decision.actions.length,
         ),
       ),
