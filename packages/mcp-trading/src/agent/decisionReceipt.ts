@@ -677,6 +677,7 @@ function validRow(value: unknown, keys: string[]): boolean {
         "ema20AboveEma50",
         "brokeRecentHigh",
         "brokeRecentLow",
+        "breakoutWindowComplete",
         "decisionEligible",
         "reasonsOmitted",
         ...PM_FLAGS,

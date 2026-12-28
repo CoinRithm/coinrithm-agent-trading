@@ -3,12 +3,13 @@
 # resolves the top rows into full watch entries; nothing outside is shown or
 # tradable. Sector ids: GET /api/agent/universe/sectors.
 # Mia rides trends in liquid coins: the top 100 by market cap with
-# at least $50M of daily volume, no stablecoins or tokenized assets, most traded
-# first. The day's biggest movers earned nothing in the two-year replay.
+# at least $10M of daily volume, no stablecoins or tokenized assets, most traded
+# first. The limit also binds the ten watched coins, so it has to let them in.
+# The day's biggest movers earned nothing in the two-year replay.
 rank:
   min: 1
   max: 100
-minVolume24hUsd: 50000000
+minVolume24hUsd: 10000000
 excludeStablecoins: true
 excludeSectors:
   - pegged-assets

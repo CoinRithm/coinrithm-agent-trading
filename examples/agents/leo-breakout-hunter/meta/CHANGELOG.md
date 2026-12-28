@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28 - his own coins fit his market limits
+
+Evidence, read-only from production in the first three hours after the runner took over the entry rule:
+- At 00:04 UTC four shorts were complete: DOGE, LINK, XRP and ADA. DOGE and XRP were opened. LINK and ADA were refused as `outside_universe`, because their daily volume (27M and 23M) is under the 50M floor set on 27 December. SUI and AVAX are under it as well.
+- The floor was meant for coins found by the scan, but market boundaries bind the watchlist too. The two-year replay behind the rules traded all ten watched coins.
+
+Changes:
+- character/universe.yaml: `minVolume24hUsd` 50000000 -> 10000000, the value before 27 December. The scan still takes the most traded coins first, so it finds the same ones.
+
 ## 2026-12-27 - the runner measures the entry rule
 
 Evidence, read-only from production in the first hour after the hourly rules went live:

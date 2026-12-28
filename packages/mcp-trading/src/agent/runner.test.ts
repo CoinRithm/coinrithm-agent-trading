@@ -541,15 +541,26 @@ describe("runner lifecycle and failure boundaries", () => {
       "every slot is taken",
       { slots: 1 },
       0,
-      "entry rule met, but no room for another trade: BTC long (max_positions)",
+      "entry rule met, but the trade cannot be opened: BTC long (max_positions)",
     ],
     ["a spot buy needs no futures slot", { slots: 1, spot: 1 }, 1, undefined],
     ["five coins at once need a longer answer", { slots: 9, coins: 5 }, 1],
+    ["the first answer names no coin", { silent: 1 }, 2],
+    ["the second answer never comes", { silent: 1, refused: 1 }, 2],
+    ["the second answer opens the trade", { silent: 1, opens: 1 }, 2],
   ])(
     "asks the model about a complete setup it can open: %s",
     async (
       _,
-      { change24h = 3, slots = 3, spot = 0, coins = 1 }: Record<string, number>,
+      {
+        change24h = 3,
+        slots = 3,
+        spot = 0,
+        coins = 1,
+        silent = 0,
+        refused = 0,
+        opens = 0,
+      }: Record<string, number>,
       calls,
       reason?: string,
     ) => {
@@ -586,11 +597,43 @@ describe("runner lifecycle and failure boundaries", () => {
               return { t: now - (60 - i) * 3600, o: c, h: c, l: c, c, v: 1 };
             }),
           }),
+        futuresQuote: async () =>
+          okData({
+            eligible: true,
+            entryPrice: 130.5,
+            liquidationPrice: 70,
+            observation: { freshness: { status: "fresh" } },
+          }),
       });
-      const decide = vi.fn(async (_: DecideInput) => ({
-        ok: true as const,
-        text: JSON.stringify({ decision: "skip", reason: "headline" }),
-      }));
+      const open = {
+        type: "futures_open",
+        symbol: "BTC",
+        side: "long",
+        leverage: 2,
+        marginMusd: 50,
+        stopLossPrice: 125,
+        takeProfitPrice: 150,
+        confidence: 0.8,
+      };
+      const usage = { promptTokens: 1000, completionTokens: 10 };
+      const decide = vi.fn(async (input: DecideInput) => {
+        const again = input.user.includes("ASKED AGAIN");
+        if (again && refused)
+          return { ok: false as const, error: "no budget", deferred: true };
+        return {
+          ok: true as const,
+          usage,
+          text: JSON.stringify(
+            again && opens
+              ? { decision: "act", confidence: 0.8, actions: [open] }
+              : {
+                  decision: "skip",
+                  reason:
+                    silent && !again ? "no entry candidates" : "BTC headline",
+                },
+          ),
+        };
+      });
       const d = deps({}, client, { label: "fake", decide });
       // Anthropic already allows a longer answer by default.
       d.spec.model = { provider: "nvidia", name: "m" };
@@ -628,6 +671,20 @@ describe("runner lifecycle and failure boundaries", () => {
         return;
       }
       expect(result.triggerCodes).toEqual(["ENTRY_RULE"]);
+      const answers = refused ? 1 : calls;
+      expect(result.tokensIn).toBe(answers * usage.promptTokens);
+      expect(result.providerUsage?.completionTokens).toBe(
+        answers * usage.completionTokens,
+      );
+      expect(d.state.llmCallTimestamps).toHaveLength(answers);
+      if (opens)
+        expect(result.planned).toMatchObject([
+          { action: { symbol: "BTC", stopLossPrice: 125 }, accepted: true },
+        ]);
+      else
+        expect(result.skipReason).toBe(
+          refused ? "no entry candidates" : "BTC headline",
+        );
       const { system, user, maxTokens } = decide.mock.calls[0][0];
       expect(maxTokens).toBe(coins > 4 ? 2048 : undefined);
       expect(system).toContain("No other coin can be opened.");

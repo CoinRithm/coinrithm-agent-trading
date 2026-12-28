@@ -149,6 +149,7 @@ describe("private partial decision input record", () => {
       checkedIntervalCount: 167,
       irregularIntervalCount: 0,
       intervalStatus: "regular",
+      breakoutWindowComplete: true,
       recent15: { barCount: 15, intervalStatus: "regular" },
     };
     i.observation!.setups = [
@@ -161,7 +162,10 @@ describe("private partial decision input record", () => {
       },
     ];
     const r = buildDecisionInputRecord(i);
-    expect(r.lists.watch[0].indicatorContext).toMatchObject({ range: "1M" });
+    expect(r.lists.watch[0].indicatorContext).toMatchObject({
+      range: "1M",
+      breakoutWindowComplete: true,
+    });
     expect(r.lists.signals).toEqual([
       {
         symbol: "BTC",
