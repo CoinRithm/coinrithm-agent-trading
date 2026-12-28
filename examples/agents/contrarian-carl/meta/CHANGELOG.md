@@ -18,6 +18,7 @@ Changes:
 - agent.md `capitalSizing`: margin ceiling per entry 25% of equity, all open margin and stakes 80%, cash reserve 15%. Prediction-market stake 1% -> 2%.
 - character/risk.yaml `maxLeverage`: 2 -> 3. At 2 a stop 3% away needs margin of 25% of the book for this risk, which is the ceiling. Leverage changes the margin, not the risk. character/sizing.md, character/guards.md and README.md say 3 as well.
 - character/risk.yaml `perTradeMarginMusd` and character/limits.yaml `maxOpenMarginMusd` are set above what the percentages allow, so the percentages decide the size.
+- character/exits.md and character/risk.yaml: the runner now moves a stop that is too close out to the smallest distance and makes the position smaller. It refused the trade before.
 
 ## 2026-12-28 - the runner sets the target
 
