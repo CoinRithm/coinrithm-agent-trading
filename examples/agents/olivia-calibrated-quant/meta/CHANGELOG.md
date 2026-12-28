@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-28 - a board she can price
+
+Evidence, read-only from production on 28 December:
+- Her last bet was on 1 November. In the seven days to 28 December she was asked 1,281 times and bet never. Her board held 5.9 rows on average. One race was on it in nearly every cycle ("Will BTC hit $25,000 before $100,000?", closing in 2028) and two more like it in about half. Her research rules skip exactly those: a race depends on the path, not on the close.
+- The board came from one search for "Bitcoin". The price-at-a-close markets her method is for are filtered out as repeats (daily and weekly ladders), so the races were what was left.
+- Among the 100 most traded open questions that day, these closed within 30 days, had outcomes that add up to one clean set and were not games: "Will the U.S. invade Cuba in 2026?", "Bitcoin price at the end of 2026", "Fed decision in Jan 2027?", two on the best AI model at year end, a weekly count of posts and one division winner.
+- Not tested: there is no record of her forecasts on such markets, so nothing could be replayed. Her entry rule is unchanged and decides every bet as before.
+
+Changes:
+- character/risk.yaml: `pmMaxDaysToClose: 30`. The runner lists only markets that close within 30 days, the most traded first, on any topic, the two likeliest outcomes of each, games between two teams left out.
+- character/research.md: new section "Your board": a deadline question gets a base rate, a crypto close gets the baseline, anything she has no numbers for gets no forecast.
+
 ## 2026-12-28 - the call
 
 Evidence, read-only from production, 21 to 28 December (20:27 UTC):

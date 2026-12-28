@@ -202,6 +202,14 @@ export interface RiskConfig {
   // it; venues publish null or sentinel end dates, so an unknown close never
   // blocks (the market's own open-time guard still applies). Absent = no cutoff.
   pmMinMinutesToClose?: number;
+  // Optional horizon (days, 1..365) for the prediction-market board: only
+  // markets with a KNOWN close inside that many days are listed, so none
+  // further out can be opened (a pm_open names a listed ref). A
+  // prediction-only agent with a horizon also stops searching by its first
+  // watchlist coin alone: it is shown the most traded markets inside the
+  // horizon on any topic (see horizonPmRows in observe.ts). Absent = the
+  // board as before.
+  pmMaxDaysToClose?: number;
 }
 
 export interface LimitsConfig {

@@ -1,5 +1,5 @@
 {
-  "configHash": "sha256:2344f0c4e8b0c5c7b558394c3c746b4c1c97f202f18af240d455dcb2a743fdd9",
+  "configHash": "sha256:f8620377d8fa60f473c5a171b4709f840f4c55758fc2f0684fd0e9b3d1b838e6",
   "contentHashes": {
     "agent.md": "sha256:dcb92a319eb4426649e79c521e52988934feb1889ce54713baebb624bb87bec5",
     "character/abstention.yaml": "sha256:8c7e78658c35687ec8ad8759f3bcea04525548467b70573f618dc8215adefde2",
@@ -8,8 +8,8 @@
     "character/guards.md": "sha256:68d7b8342f38f42d329ecc588ad9499a4d3ba28b8d53463763adee43cbd83890",
     "character/limits.yaml": "sha256:fc7b15b80ddb396bd310f20cdcf48d4e991d9c353fc906dad7a2daf0a1fb9949",
     "character/persona.md": "sha256:5cbd78beb2c5f63dea1ccf45f841597071a61e1c16c241d04a9f93c9bf8118dd",
-    "character/research.md": "sha256:3c65e9ac9a651e87647260c0e982b431498fa99f43951dcb8e8845972cedf2ff",
-    "character/risk.yaml": "sha256:73d8e09c6f44fa78c0c8ac7d4674047564055916b09d0dee071ff36079b2cca4",
+    "character/research.md": "sha256:c4fa7bbf65ee91beff01aa5176d22bc23134c8d4a6c5579f6f1cc4542d302cbf",
+    "character/risk.yaml": "sha256:7027546b0de04c0a21471cc2710857c548a68273054e66dbd3cdeae54be0bc00",
     "character/sizing.md": "sha256:b3867ea2e9d80878a52d3de54133a2e85829d78a52c8cd7de04404fa2d05c89a",
     "character/sizing.yaml": "sha256:f75f1c5bc2e7543b75464dd8b9d804bb794689e13a2f80906521d9489ae9a6be",
     "character/thesis.md": "sha256:8baa8a3c56ab1bee81599341f003b1daa513a044e837b8328014dd27a342c202",
@@ -107,6 +107,7 @@
       "maxConcurrentPositions": 3,
       "maxLeverage": 2,
       "perTradeMarginMusd": 4000,
+      "pmMaxDaysToClose": 30,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 2,
       "pmMinEdgeGapPct": 16,
@@ -189,6 +190,7 @@
       "maxConcurrentPositions": 3,
       "maxLeverage": 2,
       "perTradeMarginMusd": 4000,
+      "pmMaxDaysToClose": 30,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 2,
       "pmMinEdgeGapPct": 16,

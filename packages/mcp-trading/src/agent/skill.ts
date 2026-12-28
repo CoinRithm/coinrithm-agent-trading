@@ -203,6 +203,12 @@ export function buildSpec(raw: Record<string, unknown>): AgentSpec {
               risk.pmMinMinutesToClose as AgentSpec["risk"]["pmMinMinutesToClose"],
           }
         : {}),
+      ...(risk.pmMaxDaysToClose !== undefined
+        ? {
+            pmMaxDaysToClose:
+              risk.pmMaxDaysToClose as AgentSpec["risk"]["pmMaxDaysToClose"],
+          }
+        : {}),
       maxLeverage: num(risk.maxLeverage, 1),
       perTradeMarginMusd: num(risk.perTradeMarginMusd, 0),
       maxConcurrentPositions: num(risk.maxConcurrentPositions, 0),

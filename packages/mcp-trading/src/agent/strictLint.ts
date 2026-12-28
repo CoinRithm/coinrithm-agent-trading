@@ -91,6 +91,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "pmMaxOpenPerEvent",
     "pmMaxOpenPerCoinHorizon",
     "pmMinMinutesToClose",
+    "pmMaxDaysToClose",
   ],
   sizing: null,
   capitalSizing: [

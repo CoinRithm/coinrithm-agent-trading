@@ -592,6 +592,70 @@ export function isCalibrationChurnMarket(market: {
   );
 }
 
+// Head-to-head game markets ("Army vs Virginia Tech", "Porto vs Nacional:
+// Spread"). The horizon board orders by 24 h volume, and games lead that
+// order: on 2026-12-28 they were 16 of the 29 cleanly priced events closing
+// within 30 days among the 100 most traded, and no general model can price a
+// game. The discover row carries no category, so the title decides: over the
+// 300 most traded it matched 59 of the 61 sports events and nothing else
+// (production, read-only).
+const PM_HEAD_TO_HEAD_RE = /\bvs\.?(?=[\s:]|$)/i;
+
+export function isHeadToHeadMarket(market: { title?: string }): boolean {
+  return PM_HEAD_TO_HEAD_RE.test(market.title ?? "");
+}
+
+// The horizon board (risk.pmMaxDaysToClose) reads this much of the list ordered
+// by 24 h volume: two pages of the endpoint's maximum. Decided events (a leader
+// at 97 or more) sort behind every other one there, so these are the 100 most
+// traded events that are still open questions.
+export const PM_HORIZON_PAGE_SIZE = 50;
+export const PM_HORIZON_PAGES = 2;
+// Rows per event on the horizon board: its two likeliest outcomes.
+export const PM_HORIZON_ROWS_PER_EVENT = 2;
+
+// Keep the rows whose KNOWN close lies inside the horizon and later than the
+// close cutoff, once each, the most traded event first and an event's rows
+// together with the likelier outcome first. A row without a readable close is
+// left out: the horizon is a promise about when the bet settles.
+export function horizonPmRows(
+  rows: Omit<PmMarket, "ref">[],
+  opts: { nowMs: number; maxDaysToClose: number; minMinutesToClose?: number },
+): Omit<PmMarket, "ref">[] {
+  const cutoff =
+    typeof opts.minMinutesToClose === "number" && opts.minMinutesToClose > 0
+      ? opts.minMinutesToClose
+      : 0;
+  const earliest = opts.nowMs + cutoff * 60_000;
+  const latest = opts.nowMs + opts.maxDaysToClose * 86_400_000;
+  const eventKey = (m: Omit<PmMarket, "ref">) => `${m.source}|${m.slug}`;
+  const seen = new Set<string>();
+  const kept = rows.filter((m) => {
+    const end = m.endDate ? Date.parse(m.endDate) : NaN;
+    if (!Number.isFinite(end) || end <= earliest || end > latest) return false;
+    const key = `${eventKey(m)}|${m.outcomeExternalMarketId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const volume = new Map<string, number>();
+  const firstSeen = new Map<string, number>();
+  kept.forEach((m, i) => {
+    const key = eventKey(m);
+    volume.set(key, Math.max(volume.get(key) ?? 0, m.volumeUsd ?? 0));
+    if (!firstSeen.has(key)) firstSeen.set(key, i);
+  });
+  return [...kept].sort((a, b) => {
+    const ka = eventKey(a);
+    const kb = eventKey(b);
+    if (ka === kb) return (b.probability ?? 0) - (a.probability ?? 0);
+    return (
+      (volume.get(kb) ?? 0) - (volume.get(ka) ?? 0) ||
+      (firstSeen.get(ka) ?? 0) - (firstSeen.get(kb) ?? 0)
+    );
+  });
+}
+
 // What one candles fetch yields beyond the bars: the indicator bundle and the
 // coin's 24h volume. Live probe 2026-09-02 (GET /api/coins/bitcoin/candles?
 // range=1D, the same loader as the agent endpoint): each bar's `v` is the
@@ -1211,9 +1275,13 @@ function titleMentionsCoin(title: string | undefined, symbol: string): boolean {
 // backend flagged not-openable (eligible === false) and markets the agent already
 // holds (heldPmKeys). Shared by the primary board fetch and the crypto-targeted
 // secondary fetch so both go through the exact same filters.
+// `likeliestPerEvent` (the horizon board) keeps that many outcomes of an event,
+// the likeliest first, instead of the first three as listed: of a 28-step
+// price ladder the first three are its far ends, which no entry floor passes.
 export function expandPmMarkets(
   discData: unknown,
   heldPmKeys: Set<string>,
+  likeliestPerEvent?: number,
 ): Omit<PmMarket, "ref">[] {
   const dd = asObj(discData);
   return (
@@ -1255,7 +1323,7 @@ export function expandPmMarkets(
         // model never bets a market that would fail the binary entry gate at
         // quote. Back-compat: an older backend omits `eligible` (undefined) ->
         // the outcome is kept (current behaviour).
-        const outcomes = (
+        const quoted = (
           Object.hasOwn(ev, "outcomes") ? asArr(ev.outcomes) : [ev]
         )
           .map(asObj)
@@ -1263,8 +1331,16 @@ export function expandPmMarkets(
           .filter((o) => {
             const p = asNum(o.probability);
             return p != null && p >= 0 && p <= 100;
-          })
-          .slice(0, 3);
+          });
+        const outcomes =
+          likeliestPerEvent === undefined
+            ? quoted.slice(0, 3)
+            : [...quoted]
+                .sort(
+                  (a, b) =>
+                    (asNum(b.probability) ?? 0) - (asNum(a.probability) ?? 0),
+                )
+                .slice(0, likeliestPerEvent);
         // Only an absent legacy outcomes field permits the flat fallback. A
         // present empty/malformed/all-rejected array must never resurrect ev.
         return outcomes.map((o) => {
@@ -1826,9 +1902,28 @@ async function observeAll(
     const topCoin = (spec.risk.watchlist[0] ?? "").toUpperCase();
     const pmQuery =
       PM_COIN_NAMES[topCoin] ?? spec.risk.watchlist[0] ?? "Bitcoin";
+    // Horizon board (risk.pmMaxDaysToClose): only markets that close inside
+    // the horizon are listed. On the one-coin search that leaves almost
+    // nothing (2026-12-28, "Bitcoin", 30 days: what stayed on a calibration
+    // agent's board all week was three "hits X before Y" races closing in
+    // 2028), so an agent that trades prediction markets ONLY also reads the
+    // most traded markets on any topic. An agent that trades coins keeps its
+    // coin board: its view is the coin.
+    const horizonDays = spec.risk.pmMaxDaysToClose;
+    const pmHorizon =
+      typeof horizonDays === "number" &&
+      Number.isFinite(horizonDays) &&
+      horizonDays > 0
+        ? {
+            maxDaysToClose: horizonDays,
+            minMinutesToClose: spec.risk.pmMinMinutesToClose,
+          }
+        : undefined;
+    const widePmBoard =
+      pmHorizon !== undefined && spec.venues.every((v) => v === "pm");
     // The own-calibration read runs alongside the PM reads (cached, bounded,
     // never fatal). Mechanical agents have no prompt, so they skip it.
-    const [pmPosR, pmDiscFirst, calibration] = await Promise.all([
+    const [pmPosR, pmDiscFirst, calibration, pmWidePages] = await Promise.all([
       client.pmPositions(undefined, trace),
       client.discoverPmMarkets(
         { q: pmQuery, limit: primaryDiscoveryLimit },
@@ -1837,6 +1932,20 @@ async function observeAll(
       curatedPmBoard
         ? readPmCalibration(client, trace)
         : Promise.resolve(undefined),
+      widePmBoard
+        ? Promise.all(
+            Array.from({ length: PM_HORIZON_PAGES }, (_, page) =>
+              client.discoverPmMarkets(
+                {
+                  sort: "volume24h_desc",
+                  limit: PM_HORIZON_PAGE_SIZE,
+                  offset: page * PM_HORIZON_PAGE_SIZE,
+                },
+                trace,
+              ),
+            ),
+          )
+        : Promise.resolve([]),
     ]);
     pmCalibration = calibration;
     let pmDiscR = pmDiscFirst;
@@ -1942,11 +2051,28 @@ async function observeAll(
       // Each EVENT carries source/slug/title/freshness at the top level and the
       // quoteable id NESTED at outcomes[].externalMarketId — expandPmMarkets turns
       // that into one row per quoteable outcome (eligible + not-held filtered).
-      let mergedRows = expandPmMarkets(pmDiscR.data, heldPmKeys);
+      const perEvent = pmHorizon ? PM_HORIZON_ROWS_PER_EVENT : undefined;
+      let mergedRows = expandPmMarkets(pmDiscR.data, heldPmKeys, perEvent);
+      // A failed page only narrows the board; the coin search still fills it.
+      for (const page of pmWidePages) {
+        if (!page.ok) continue;
+        mergedRows.push(
+          ...expandPmMarkets(page.data, heldPmKeys, perEvent).filter(
+            (market) => !isHeadToHeadMarket(market),
+          ),
+        );
+      }
       if (curatedPmBoard) {
         mergedRows = mergedRows.filter(
           (market) => !isCalibrationChurnMarket(market),
         );
+      }
+      const pmNowMs = Date.now();
+      if (pmHorizon) {
+        mergedRows = horizonPmRows(mergedRows, {
+          nowMs: pmNowMs,
+          ...pmHorizon,
+        });
       }
 
       // ── Crypto-targeted secondary discover (pm_ref hallucination fix) ────────
@@ -1986,13 +2112,18 @@ async function observeAll(
           const primaryEventKeys = new Set(
             mergedRows.map((m) => `${m.source}|${m.slug}`),
           );
-          let secRows = expandPmMarkets(secR.data, heldPmKeys)
+          let secRows = expandPmMarkets(secR.data, heldPmKeys, perEvent)
             .filter((m) => titleMentionsCoin(m.title, topAnalyzed))
             .filter((m) => !primaryEventKeys.has(`${m.source}|${m.slug}`));
           if (curatedPmBoard) {
             secRows = secRows.filter(
               (market) => !isCalibrationChurnMarket(market),
             );
+          }
+          // The coin's own markets obey the horizon too, or the far-dated
+          // rows it exists to remove come back through this door.
+          if (pmHorizon) {
+            secRows = horizonPmRows(secRows, { nowMs: pmNowMs, ...pmHorizon });
           }
           secRows = secRows.slice(0, 4);
           // Reserve slots for the targeted rows so the 12-cap can't slice off the

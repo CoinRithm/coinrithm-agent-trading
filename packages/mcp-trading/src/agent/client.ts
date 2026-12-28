@@ -454,7 +454,13 @@ export class CoinRithmClient {
     return this.request("GET", "/api/agent/pm/v2/discover", { query, trace });
   }
   discoverPmMarkets(
-    query?: { q?: string; source?: string; limit?: number },
+    query?: {
+      q?: string;
+      source?: string;
+      limit?: number;
+      offset?: number;
+      sort?: string;
+    },
     trace?: AgentTrace,
   ) {
     return this.request("GET", "/api/agent/pm/discover", { query, trace });

@@ -7,6 +7,19 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
 
 ## Unreleased
 
+- New optional setting `risk.pmMaxDaysToClose` (1 to 365 days): the
+  prediction-market list holds only markets whose known close is inside that
+  many days, the two likeliest outcomes of each, the most traded first. A
+  market without a readable close is not listed. An agent that trades
+  prediction markets only then reads the 100 most traded open markets on any
+  topic next to its coin search (two more `GET /api/agent/pm/discover` reads a
+  cycle, `sort=volume24h_desc`), and head-to-head games are left out by title.
+  An agent that also trades coins keeps its coin search, inside the horizon.
+  Agents without the setting are not affected.
+- The entry-floor rule in the prompt (`risk.pmMinEntryProbabilityPct`) now also
+  gives the floor in the unit the list uses (`prob` 0..1). The list printed 0.53
+  and the rule said "20 points"; one hosted answer read 53, 47 and 63 as under
+  20. Agents kept on the earlier prompt text are not affected.
 - Opt-in PM paper v2 houses: an open is refused when the price of the side being
   bought fell more than 5 points after the model was shown it. The runner sends
   the shown price minus 5 as the entry floor (or the agent's own floor when that

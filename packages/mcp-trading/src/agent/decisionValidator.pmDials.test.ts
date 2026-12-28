@@ -531,7 +531,9 @@ describe("skill validation of the PM dials", () => {
       pmMaxOpenPerEvent: 2,
       pmMaxOpenPerCoinHorizon: 2,
       pmMinMinutesToClose: 10,
+      pmMaxDaysToClose: 30,
     });
+    expect(c).not.toContain("skill_risk_pm_horizon");
     expect(c).not.toContain("skill_risk_pm_edge_gap");
     expect(c).not.toContain("skill_risk_pm_per_event");
     expect(c).not.toContain("skill_risk_pm_coin_horizon");
@@ -550,5 +552,9 @@ describe("skill validation of the PM dials", () => {
     expect(codes({ pmMinMinutesToClose: 20_000 })).toContain(
       "skill_risk_pm_close_cutoff",
     );
+    for (const days of [0, 366, "30"])
+      expect(codes({ pmMaxDaysToClose: days })).toContain(
+        "skill_risk_pm_horizon",
+      );
   });
 });
