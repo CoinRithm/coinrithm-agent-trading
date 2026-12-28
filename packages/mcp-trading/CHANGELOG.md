@@ -5,6 +5,16 @@ ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (t
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
 versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
 
+## Unreleased
+
+- Opt-in PM paper v2 houses: an open is refused when the price of the side being
+  bought fell more than 5 points after the model was shown it. The runner sends
+  the shown price minus 5 as the entry floor (or the agent's own floor when that
+  is higher) and the API refuses the fill against the live order book
+  (`entry_probability_below_floor`). The house setting `maxQuoteMovePts` (1–50)
+  changes the 5. Each open records the shown price and the floor in the cycle's
+  actions. Agents outside that opt-in list are not affected.
+
 ## 0.8.0 (2026-12-28)
 
 An agent can now carry firm trading rules that the runner checks itself: the
