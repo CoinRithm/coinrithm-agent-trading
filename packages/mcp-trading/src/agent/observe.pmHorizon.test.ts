@@ -244,7 +244,10 @@ describe("observe with risk.pmMaxDaysToClose", () => {
   };
   type Query = { q?: string; limit?: number; offset?: number; sort?: string };
 
-  const fakeClient = (calls: Query[]): CoinRithmClient =>
+  const fakeClient = (
+    calls: Query[],
+    discover?: (q: Query) => unknown,
+  ): CoinRithmClient =>
     ({
       me: async () => okData({ scopes: ["trade:pm", "trade:futures"] }),
       portfolio: async () =>
@@ -263,6 +266,7 @@ describe("observe with risk.pmMaxDaysToClose", () => {
       pmPositions: async () => okData({ positions: [] }),
       discoverPmMarkets: async (q: Query) => {
         calls.push(q);
+        if (discover) return discover(q);
         if (q.sort === "volume24h_desc")
           return okData(q.offset ? { data: [] } : volumePage(Date.now()));
         return okData(coinPage(Date.now()));
@@ -277,6 +281,99 @@ describe("observe with risk.pmMaxDaysToClose", () => {
   };
 
   beforeEach(() => clearPmCalibrationCache());
+
+  it("uses a successful volume page when the coin search and the other page fail", async () => {
+    const calls: Query[] = [];
+    const client = fakeClient(calls, (q) =>
+      q.sort && q.offset
+        ? okData(volumePage(Date.now()))
+        : { ok: false, status: 503, data: null },
+    );
+    const { observation } = await observe(client, pmOnly, newState("r"));
+    expect(observation.pmMarkets.map((m) => m.slug)).toContain(
+      "kxfeddecision-27jan",
+    );
+    expect(calls).toHaveLength(3);
+  });
+
+  it("selects both refs from one snapshot even when the top two change", async () => {
+    const snapshot = (wide: boolean) => ({
+      ...event(
+        "kalshi",
+        "coin-price",
+        "Bitcoin in January?",
+        inDays(5, Date.now()),
+        1000,
+        wide ? [10, 12, 43, 35] : [45, 36, 9, 10],
+      ),
+      freshness: {
+        status: "fresh",
+        asOf: wide ? "2026-12-28T21:00:00Z" : "2026-12-28T20:59:00Z",
+      },
+    });
+    const client = fakeClient([], (q) =>
+      okData({ data: q.offset ? [] : [snapshot(!!q.sort)] }),
+    );
+    const { observation } = await observe(client, pmOnly, newState("r"));
+    expect(observation.pmMarkets.map((m) => m.probability)).toEqual([
+      0.43, 0.35,
+    ]);
+  });
+
+  it("keeps games off both coin searches on a wide board", async () => {
+    const game = event(
+      "kalshi",
+      "fixture",
+      "Bitcoin FC vs Lions",
+      inDays(4, Date.now()),
+      1000,
+      [52, 48],
+    );
+    const client = fakeClient([], (q) =>
+      okData({ data: q.sort ? [] : [game] }),
+    );
+    const { observation } = await observe(client, pmOnly, newState("r"));
+    expect(observation.pmMarkets).toEqual([]);
+  });
+
+  it("leaves a newer ineligible event out even on the secondary search", async () => {
+    const old = event(
+      "kalshi",
+      "coin-price",
+      "Bitcoin in January?",
+      inDays(4, Date.now()),
+      1000,
+      [52, 48],
+    );
+    const newer = {
+      ...old,
+      eligible: false,
+      freshness: { status: "fresh", asOf: "2026-12-28T21:00:00Z" },
+    };
+    const client = fakeClient([], (q) =>
+      okData({ data: [q.sort ? newer : old] }),
+    );
+    const { observation } = await observe(client, pmOnly, newState("r"));
+    expect(observation.pmMarkets).toEqual([]);
+  });
+
+  it("ranks after the held filter without changing the legacy three-line limit", () => {
+    const sample = event(
+      "kalshi",
+      "coin-price",
+      "Bitcoin in January?",
+      inDays(5),
+      1000,
+      [50, 30, 5, 15],
+    );
+    const held = new Set(["kalshi|coin-price|coin-price:0"]);
+    expect(
+      expandPmMarkets({ data: [sample] }, held, 2).map((m) => m.probability),
+    ).toEqual([0.3, 0.15]);
+    expect(
+      expandPmMarkets({ data: [sample] }, held).map((m) => m.probability),
+    ).toEqual([0.3, 0.05]);
+  });
 
   it("shows a prediction-only agent the most traded markets inside the horizon", async () => {
     const calls: Query[] = [];

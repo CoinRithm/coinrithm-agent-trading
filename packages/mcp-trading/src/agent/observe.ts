@@ -614,6 +614,32 @@ export const PM_HORIZON_PAGES = 2;
 // Rows per event on the horizon board: its two likeliest outcomes.
 export const PM_HORIZON_ROWS_PER_EVENT = 2;
 
+// Independently cached searches can return different parts of the same
+// ladder as its two likeliest lines. Pick one whole event before checking
+// eligibility or ranking lines. Prefer a known timestamp, then the newest,
+// then page order for ties.
+function horizonEvents(pages: unknown[]) {
+  const events = new Map<string, Record<string, unknown>>();
+  for (const page of pages) {
+    const data = asObj(page);
+    for (const ev of asArr(data.data ?? data.markets ?? data.results).map(
+      asObj,
+    )) {
+      const source = asStr(ev.source);
+      const slug = asStr(ev.slug);
+      if (!source || !slug) continue;
+      const key = `${source}|${slug}`.toLowerCase();
+      const prev = events.get(key);
+      if (
+        !prev ||
+        (freshnessOf(ev)?.asOf ?? "") > (freshnessOf(prev)?.asOf ?? "")
+      )
+        events.set(key, ev);
+    }
+  }
+  return events;
+}
+
 // Keep the rows whose KNOWN close lies inside the horizon and later than the
 // close cutoff, once each, the most traded event first and an event's rows
 // together with the likelier outcome first. A row without a readable close is
@@ -1332,10 +1358,20 @@ export function expandPmMarkets(
             const p = asNum(o.probability);
             return p != null && p >= 0 && p <= 100;
           });
+        const idOf = (o: Record<string, unknown>) =>
+          asStr(o.externalMarketId) ?? asStr(o.outcomeExternalMarketId) ?? "";
+        // Legacy boards consider only the first three listed lines. With
+        // a horizon, rank after removing held contracts so both slots count.
+        const available = (
+          likeliestPerEvent === undefined ? quoted.slice(0, 3) : quoted
+        ).filter((o) => {
+          const id = idOf(o);
+          return id && !heldPmKeys.has(`${source}|${slug}|${id}`);
+        });
         const outcomes =
           likeliestPerEvent === undefined
-            ? quoted.slice(0, 3)
-            : [...quoted]
+            ? available
+            : available
                 .sort(
                   (a, b) =>
                     (asNum(b.probability) ?? 0) - (asNum(a.probability) ?? 0),
@@ -1350,10 +1386,7 @@ export function expandPmMarkets(
           return {
             source,
             slug,
-            outcomeExternalMarketId:
-              asStr(o.externalMarketId) ??
-              asStr(o.outcomeExternalMarketId) ??
-              "",
+            outcomeExternalMarketId: idOf(o),
             // Carry the odds through: the model needs the outcome label + current
             // probability to spot a mispriced market and bet it.
             outcomeName: asStr(o.name) ?? asStr(o.outcomeName) ?? undefined,
@@ -1379,20 +1412,13 @@ export function expandPmMarkets(
           };
         });
       })
+      // A reference must identify a quoteable contract, even on legacy pages.
       .filter(
         (m) =>
           m.source &&
           m.slug &&
           m.outcomeExternalMarketId &&
           m.probability != null,
-      )
-      // Drop already-held markets so the model only sees markets it can actually
-      // open — done BEFORE any slice so held positions don't consume candidate slots.
-      .filter(
-        (m) =>
-          !heldPmKeys.has(
-            `${m.source.toLowerCase()}|${m.slug.toLowerCase()}|${m.outcomeExternalMarketId}`,
-          ),
       )
   );
 }
@@ -2031,7 +2057,7 @@ async function observeAll(
         // the prompt.
         .slice(0, 25);
     }
-    if (pmDiscR.ok) {
+    if (pmDiscR.ok || pmWidePages.some((page) => page.ok)) {
       // Anti-churn: exclude markets the agent ALREADY holds an open position in
       // from the candidate list BEFORE it reaches the prompt — so the model never
       // sees (and re-picks) a held market only to have the runner/server reject it
@@ -2052,16 +2078,19 @@ async function observeAll(
       // quoteable id NESTED at outcomes[].externalMarketId — expandPmMarkets turns
       // that into one row per quoteable outcome (eligible + not-held filtered).
       const perEvent = pmHorizon ? PM_HORIZON_ROWS_PER_EVENT : undefined;
-      let mergedRows = expandPmMarkets(pmDiscR.data, heldPmKeys, perEvent);
-      // A failed page only narrows the board; the coin search still fills it.
-      for (const page of pmWidePages) {
-        if (!page.ok) continue;
-        mergedRows.push(
-          ...expandPmMarkets(page.data, heldPmKeys, perEvent).filter(
-            (market) => !isHeadToHeadMarket(market),
-          ),
-        );
-      }
+      const wideEvents = widePmBoard
+        ? horizonEvents(
+            [pmDiscR, ...pmWidePages]
+              .filter((page) => page.ok)
+              .map((page) => page.data),
+          )
+        : undefined;
+      const primary = wideEvents
+        ? { data: [...wideEvents.values()] }
+        : pmDiscR.data;
+      let mergedRows = expandPmMarkets(primary, heldPmKeys, perEvent);
+      if (widePmBoard)
+        mergedRows = mergedRows.filter((m) => !isHeadToHeadMarket(m));
       if (curatedPmBoard) {
         mergedRows = mergedRows.filter(
           (market) => !isCalibrationChurnMarket(market),
@@ -2096,7 +2125,7 @@ async function observeAll(
       const primaryCoversTop =
         !topAnalyzed ||
         mergedRows.some((m) => titleMentionsCoin(m.title, topAnalyzed));
-      if (topAnalyzed && !primaryCoversTop) {
+      if (pmDiscR.ok && topAnalyzed && !primaryCoversTop) {
         const targetName = PM_COIN_NAMES[topAnalyzed] ?? topAnalyzed;
         // limit 6 (not ~5): the eligible/held/dedupe filters shave the list, and we
         // then cap the merged contribution to 4 targeted rows below.
@@ -2109,10 +2138,11 @@ async function observeAll(
           // key) so a market already on the board is never shown twice, and keep only
           // rows that actually reference the targeted coin (a fuzzy backend match
           // can't dilute the board with off-topic events).
-          const primaryEventKeys = new Set(
-            mergedRows.map((m) => `${m.source}|${m.slug}`),
-          );
+          const primaryEventKeys =
+            wideEvents ??
+            new Set(mergedRows.map((m) => `${m.source}|${m.slug}`));
           let secRows = expandPmMarkets(secR.data, heldPmKeys, perEvent)
+            .filter((m) => !widePmBoard || !isHeadToHeadMarket(m))
             .filter((m) => titleMentionsCoin(m.title, topAnalyzed))
             .filter((m) => !primaryEventKeys.has(`${m.source}|${m.slug}`));
           if (curatedPmBoard) {
