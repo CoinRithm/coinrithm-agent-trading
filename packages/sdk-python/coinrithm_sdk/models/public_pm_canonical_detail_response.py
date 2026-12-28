@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from ..models.public_pm_canonical_detail_response_merged_into_type_0 import (
         PublicPmCanonicalDetailResponseMergedIntoType0,
     )
+    from ..models.public_pm_canonical_detail_response_topics_item import PublicPmCanonicalDetailResponseTopicsItem
     from ..models.public_pm_canonical_prices import PublicPmCanonicalPrices
 
 
@@ -39,9 +41,22 @@ class PublicPmCanonicalDetailResponse:
             returned only when one outcome identity holds for the whole window;
             otherwise it is empty. Each point carries its own row's identity.
             Absent on a merged canonical.
-        prices (None | PublicPmCanonicalPrices | Unset): Outcomes that two or more venues name identically, priced by
-            each;
-            null when there are none. Absent on a merged canonical.
+        prices (None | PublicPmCanonicalPrices | Unset): Outcomes that two or more venues share, priced by each; null
+            when
+            there are none. Absent on a merged canonical.
+        topics (list[PublicPmCanonicalDetailResponseTopicsItem] | Unset): Subjects most of the listings carry, the main
+            ones first. Absent on
+            a merged canonical.
+        family_slug (None | str | Unset): Recurring family the question belongs to, such as
+            `fomc-fed-meetings` or `cpi-releases`; null for none. Absent on a
+            merged canonical.
+        end_date (datetime.datetime | None | Unset): When the question ends: the first deadline ahead among the open
+            listings people trade, or among all open ones when nobody trades.
+            Venues pad their closing times, so the first one is closest to the
+            event. A venue known to stop early gives way to a day right after
+            its own that two other venues name or that ends a month. Midnight
+            UTC stands for a day without a time. Null when no open listing has
+            a deadline ahead. Absent on a merged canonical.
     """
 
     canonical: PublicPmCanonicalDetailResponseCanonical
@@ -51,6 +66,9 @@ class PublicPmCanonicalDetailResponse:
     consensus: None | PublicPmCanonicalConsensus | Unset = UNSET
     consensus_history: list[PublicPmCanonicalConsensusPoint] | Unset = UNSET
     prices: None | PublicPmCanonicalPrices | Unset = UNSET
+    topics: list[PublicPmCanonicalDetailResponseTopicsItem] | Unset = UNSET
+    family_slug: None | str | Unset = UNSET
+    end_date: datetime.datetime | None | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.public_pm_canonical_consensus import PublicPmCanonicalConsensus
@@ -102,6 +120,27 @@ class PublicPmCanonicalDetailResponse:
         else:
             prices = self.prices
 
+        topics: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.topics, Unset):
+            topics = []
+            for topics_item_data in self.topics:
+                topics_item = topics_item_data.to_dict()
+                topics.append(topics_item)
+
+        family_slug: None | str | Unset
+        if isinstance(self.family_slug, Unset):
+            family_slug = UNSET
+        else:
+            family_slug = self.family_slug
+
+        end_date: None | str | Unset
+        if isinstance(self.end_date, Unset):
+            end_date = UNSET
+        elif isinstance(self.end_date, datetime.datetime):
+            end_date = self.end_date.isoformat()
+        else:
+            end_date = self.end_date
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -119,6 +158,12 @@ class PublicPmCanonicalDetailResponse:
             field_dict["consensusHistory"] = consensus_history
         if prices is not UNSET:
             field_dict["prices"] = prices
+        if topics is not UNSET:
+            field_dict["topics"] = topics
+        if family_slug is not UNSET:
+            field_dict["familySlug"] = family_slug
+        if end_date is not UNSET:
+            field_dict["endDate"] = end_date
 
         return field_dict
 
@@ -132,6 +177,7 @@ class PublicPmCanonicalDetailResponse:
         from ..models.public_pm_canonical_detail_response_merged_into_type_0 import (
             PublicPmCanonicalDetailResponseMergedIntoType0,
         )
+        from ..models.public_pm_canonical_detail_response_topics_item import PublicPmCanonicalDetailResponseTopicsItem
         from ..models.public_pm_canonical_prices import PublicPmCanonicalPrices
 
         d = dict(src_dict)
@@ -211,6 +257,41 @@ class PublicPmCanonicalDetailResponse:
 
         prices = _parse_prices(d.pop("prices", UNSET))
 
+        _topics = d.pop("topics", UNSET)
+        topics: list[PublicPmCanonicalDetailResponseTopicsItem] | Unset = UNSET
+        if _topics is not UNSET:
+            topics = []
+            for topics_item_data in _topics:
+                topics_item = PublicPmCanonicalDetailResponseTopicsItem.from_dict(topics_item_data)
+
+                topics.append(topics_item)
+
+        def _parse_family_slug(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        family_slug = _parse_family_slug(d.pop("familySlug", UNSET))
+
+        def _parse_end_date(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                end_date_type_0 = datetime.datetime.fromisoformat(data.replace("Z", "+00:00"))
+
+                return end_date_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        end_date = _parse_end_date(d.pop("endDate", UNSET))
+
         public_pm_canonical_detail_response = cls(
             canonical=canonical,
             members=members,
@@ -219,6 +300,9 @@ class PublicPmCanonicalDetailResponse:
             consensus=consensus,
             consensus_history=consensus_history,
             prices=prices,
+            topics=topics,
+            family_slug=family_slug,
+            end_date=end_date,
         )
 
         return public_pm_canonical_detail_response

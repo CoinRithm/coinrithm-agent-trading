@@ -31,10 +31,27 @@ prompt until their owner accepts the change
 (`SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS` in the
 [scheduler guide](packages/scheduler/README.md)).
 
+## API contract 1.14.0 (2026-12-28)
+
+`info.version` is now 1.14.0, an additive minor version. TypeScript 0.6.0 and
+Python 1.11.0 are generated from it.
+
+- `GET /api/prediction-markets/canonical/{key}`, one question across venues:
+  - `endDate`: when the question ends, `topics`: its subjects, and
+    `familySlug`: the recurring family it belongs to, such as the Fed meetings.
+  - Each listing gains `endDate`, `expectedResolveAt`, `volume24h`, `volume`,
+    `sourceKind`, `sourceIcon`, `marketSubtitle`, `settledAt` and `result`: how
+    the venue settled it, from its own report.
+  - `prices` pairs answers that venues word differently ("25 bps increase",
+    "Hike 25bps"). `aliases` lists the other wordings, `sharedAnswerCount`
+    counts all shared answers. The pairing never reads a price.
+- `GET /api/prediction-markets/matches/public` takes `sort=volume_desc`: the
+  clusters traded most in the last 24 hours first.
+
 ## API contract 1.13.0 (2026-12-26)
 
-`info.version` is now 1.13.0, an additive minor version. TypeScript 0.6.0 and
-Python 1.11.0 are generated from it.
+`info.version` is now 1.13.0, an additive minor version. The SDKs have it since
+TypeScript 0.6.0 and Python 1.11.0.
 
 - `PublicPmSourceSlug` gains `hyperliquid-outcomes`, the 13th venue
   (Hyperliquid, public on the API since 25 December). Python SDK 1.10.0

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CoinRithm Agent Trading API
-  version: "1.13.0"
+  version: "1.14.0"
   termsOfService: https://www.coinrithm.com/en/terms-of-use
   x-api-lifecycle:
     contract: v1
@@ -131,7 +131,7 @@ info:
 
     ## Versions and compatibility
 
-    **`info.version` (1.13.0) identifies the API contract**, independent of MCP
+    **`info.version` (1.14.0) identifies the API contract**, independent of MCP
     and SDK package versions. The paths documented here form contract **v1**
     and their canonical form is `/api/...`. Six public crypto reads are also
     served under an `/api/v1/...` alias with identical behaviour (parameters,
@@ -1888,8 +1888,11 @@ paths:
           in: query
           schema:
             type: string
-            enum: [confidence_desc, divergence_desc, max_outcome_delta_desc]
+            enum: [confidence_desc, divergence_desc, max_outcome_delta_desc, volume_desc]
             default: confidence_desc
+          description: |
+            `volume_desc` puts the clusters whose events traded most in the last
+            24 hours first.
         - name: minDivergence
           in: query
           schema: { type: number, minimum: 0, default: 0 }
@@ -6343,8 +6346,38 @@ components:
             - $ref: "#/components/schemas/PublicPmCanonicalPrices"
             - type: "null"
           description: |
-            Outcomes that two or more venues name identically, priced by each;
-            null when there are none. Absent on a merged canonical.
+            Outcomes that two or more venues share, priced by each; null when
+            there are none. Absent on a merged canonical.
+        topics:
+          type: array
+          description: |
+            Subjects most of the listings carry, the main ones first. Absent on
+            a merged canonical.
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              slug: { type: string }
+              label: { type: string }
+              kind: { type: string, description: "Such as `macro`, `crypto`, `politics` or `sports`; `horizon` topics name a time frame, not a subject." }
+            required: [slug, label, kind]
+        familySlug:
+          type: [string, "null"]
+          description: |
+            Recurring family the question belongs to, such as
+            `fomc-fed-meetings` or `cpi-releases`; null for none. Absent on a
+            merged canonical.
+        endDate:
+          type: [string, "null"]
+          format: date-time
+          description: |
+            When the question ends: the first deadline ahead among the open
+            listings people trade, or among all open ones when nobody trades.
+            Venues pad their closing times, so the first one is closest to the
+            event. A venue known to stop early gives way to a day right after
+            its own that two other venues name or that ends a month. Midnight
+            UTC stands for a day without a time. Null when no open listing has
+            a deadline ahead. Absent on a merged canonical.
         members:
           type: array
           items:
@@ -6360,6 +6393,33 @@ components:
               orientation: { type: string, enum: [same, flipped, unknown] }
               confidence: { type: number }
               basis: { type: [string, "null"] }
+              sourceIcon: { type: [string, "null"] }
+              sourceKind:
+                type: string
+                description: "`market` for real money; `forecast` for play money and forecasting sites, which report no dollar volume."
+              marketSubtitle:
+                type: [string, "null"]
+                description: "What `Yes` means where the title does not say it, such as `Over 2.5 maps`."
+              endDate: { type: [string, "null"], format: date-time }
+              expectedResolveAt:
+                type: [string, "null"]
+                format: date-time
+                description: When the venue expects the result, where that is before `endDate`. Show it instead of `endDate`.
+              volume24h:
+                type: [number, "null"]
+                description: 24-hour volume in USD; null when the venue reports none.
+              volume:
+                type: [number, "null"]
+                description: Total volume in USD; null when the venue reports none.
+              settledAt:
+                type: [string, "null"]
+                format: date-time
+                description: When the venue settled the listing; null where it names no time.
+              result:
+                anyOf:
+                  - $ref: "#/components/schemas/PublicPmListingResult"
+                  - type: "null"
+                description: How a closed listing ended; null while it is open or when the venue reports no final result.
               topOutcomes:
                 type: array
                 description: |
@@ -6379,14 +6439,33 @@ components:
             additionalProperties: true
       required: [canonical, members, lineage]
 
+    PublicPmListingResult:
+      type: object
+      additionalProperties: true
+      description: How one venue settled its listing, from its own report. Never read from a price.
+      properties:
+        winners:
+          type: array
+          description: Up to three winning outcomes. Empty when the listing was voided or no outcome came true.
+          items: { type: string }
+        winnerCount: { type: integer, description: "All winning outcomes, also beyond the ones named." }
+        answerCount: { type: integer, description: "All outcomes of the listing." }
+        ladder:
+          type: boolean
+          description: "True for thresholds such as `Above 4.0%`, where every line up to the value came true. `winners` then names the last one."
+        voided: { type: boolean, description: "Every outcome was cancelled by the venue." }
+      required: [winners, winnerCount, answerCount, ladder, voided]
+
     PublicPmCanonicalPrices:
       type: object
       additionalProperties: false
       description: |
         One column per venue, one row per outcome, most likely first, at most
-        ten. Outcomes pair by identical label only (case, accents and spacing
-        aside); Yes/No, leftover buckets and number-only labels never pair. An
-        identical label does not prove identical contract rules.
+        ten. Outcomes pair by the same label (case, accents and spacing aside)
+        and, since 28 December 2026, by labels that name the same thing in
+        other words, such as "25 bps increase" and "Hike 25bps"; `aliases` then
+        lists the other wordings. The pairing reads labels and titles, never
+        prices. A shared row does not prove identical contract rules.
       properties:
         venues:
           type: array
@@ -6405,6 +6484,10 @@ components:
             additionalProperties: false
             properties:
               name: { type: string }
+              aliases:
+                type: array
+                description: How other venues word the same outcome; empty when they all use `name`.
+                items: { type: string }
               probabilities:
                 type: array
                 description: |
@@ -6415,6 +6498,9 @@ components:
                   minimum: 0
                   maximum: 100
             required: [name, probabilities]
+        sharedAnswerCount:
+          type: integer
+          description: Outcomes two or more venues share, also beyond the ten rows.
       required: [venues, rows]
 
     PublicPmCanonicalConsensus:

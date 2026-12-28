@@ -3877,10 +3877,39 @@ export interface components {
              */
             consensusHistory?: components["schemas"]["PublicPmCanonicalConsensusPoint"][];
             /**
-             * @description Outcomes that two or more venues name identically, priced by each;
-             *     null when there are none. Absent on a merged canonical.
+             * @description Outcomes that two or more venues share, priced by each; null when
+             *     there are none. Absent on a merged canonical.
              */
             prices?: components["schemas"]["PublicPmCanonicalPrices"] | null;
+            /**
+             * @description Subjects most of the listings carry, the main ones first. Absent on
+             *     a merged canonical.
+             */
+            topics?: ({
+                slug: string;
+                label: string;
+                /** @description Such as `macro`, `crypto`, `politics` or `sports`; `horizon` topics name a time frame, not a subject. */
+                kind: string;
+            } & {
+                [key: string]: unknown;
+            })[];
+            /**
+             * @description Recurring family the question belongs to, such as
+             *     `fomc-fed-meetings` or `cpi-releases`; null for none. Absent on a
+             *     merged canonical.
+             */
+            familySlug?: string | null;
+            /**
+             * Format: date-time
+             * @description When the question ends: the first deadline ahead among the open
+             *     listings people trade, or among all open ones when nobody trades.
+             *     Venues pad their closing times, so the first one is closest to the
+             *     event. A venue known to stop early gives way to a day right after
+             *     its own that two other venues name or that ends a month. Midnight
+             *     UTC stands for a day without a time. Null when no open listing has
+             *     a deadline ahead. Absent on a merged canonical.
+             */
+            endDate?: string | null;
             members: ({
                 source?: string;
                 sourceName?: string;
@@ -3892,6 +3921,29 @@ export interface components {
                 orientation?: "same" | "flipped" | "unknown";
                 confidence?: number;
                 basis?: string | null;
+                sourceIcon?: string | null;
+                /** @description `market` for real money; `forecast` for play money and forecasting sites, which report no dollar volume. */
+                sourceKind?: string;
+                /** @description What `Yes` means where the title does not say it, such as `Over 2.5 maps`. */
+                marketSubtitle?: string | null;
+                /** Format: date-time */
+                endDate?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When the venue expects the result, where that is before `endDate`. Show it instead of `endDate`.
+                 */
+                expectedResolveAt?: string | null;
+                /** @description 24-hour volume in USD; null when the venue reports none. */
+                volume24h?: number | null;
+                /** @description Total volume in USD; null when the venue reports none. */
+                volume?: number | null;
+                /**
+                 * Format: date-time
+                 * @description When the venue settled the listing; null where it names no time.
+                 */
+                settledAt?: string | null;
+                /** @description How a closed listing ended; null while it is open or when the venue reports no final result. */
+                result?: components["schemas"]["PublicPmListingResult"] | null;
                 /**
                  * @description Up to three leading priced outcomes of an open listing (the
                  *     Yes side alone for a Yes/No pair); empty for a closed listing,
@@ -3908,11 +3960,28 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** @description How one venue settled its listing, from its own report. Never read from a price. */
+        PublicPmListingResult: {
+            /** @description Up to three winning outcomes. Empty when the listing was voided or no outcome came true. */
+            winners: string[];
+            /** @description All winning outcomes, also beyond the ones named. */
+            winnerCount: number;
+            /** @description All outcomes of the listing. */
+            answerCount: number;
+            /** @description True for thresholds such as `Above 4.0%`, where every line up to the value came true. `winners` then names the last one. */
+            ladder: boolean;
+            /** @description Every outcome was cancelled by the venue. */
+            voided: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /**
          * @description One column per venue, one row per outcome, most likely first, at most
-         *     ten. Outcomes pair by identical label only (case, accents and spacing
-         *     aside); Yes/No, leftover buckets and number-only labels never pair. An
-         *     identical label does not prove identical contract rules.
+         *     ten. Outcomes pair by the same label (case, accents and spacing aside)
+         *     and, since 28 December 2026, by labels that name the same thing in
+         *     other words, such as "25 bps increase" and "Hike 25bps"; `aliases` then
+         *     lists the other wordings. The pairing reads labels and titles, never
+         *     prices. A shared row does not prove identical contract rules.
          */
         PublicPmCanonicalPrices: {
             venues: {
@@ -3922,12 +3991,16 @@ export interface components {
             }[];
             rows: {
                 name: string;
+                /** @description How other venues word the same outcome; empty when they all use `name`. */
+                aliases?: string[];
                 /**
                  * @description In `venues` order, in percent (0-100); null where that venue
                  *     has no price for the outcome.
                  */
                 probabilities: (number | null)[];
             }[];
+            /** @description Outcomes two or more venues share, also beyond the ten rows. */
+            sharedAnswerCount?: number;
         };
         /**
          * @description The cross-venue reference probability for one canonical question. Every
@@ -9936,7 +10009,11 @@ export interface operations {
                 /** @description Clusters per page. Default view 1-25 (default 10); `view=compact` allows 1-50 (default 20). */
                 limit?: number;
                 offset?: number;
-                sort?: "confidence_desc" | "divergence_desc" | "max_outcome_delta_desc";
+                /**
+                 * @description `volume_desc` puts the clusters whose events traded most in the last
+                 *     24 hours first.
+                 */
+                sort?: "confidence_desc" | "divergence_desc" | "max_outcome_delta_desc" | "volume_desc";
                 minDivergence?: number;
                 /** @description Restrict both sides of every pair to real-money market venues. */
                 sourceKind?: "market";

@@ -12,7 +12,7 @@
     "character/skills/pump-detection.md": "sha256:84f5efd445a9e07bdfe63d444b5fa426d5026e641fa477165ca06043e22cc66a",
     "character/thesis.md": "sha256:45e3df98ce73fed819f0cf55d37f552e1a10337d83da899ac4d90306105c1a16",
     "character/universe.yaml": "sha256:6b662d89e8e01ea845e481cb76e3c863d2e02b46c563fb0b5dc4bbe2f830dab2",
-    "functionality/coinrithm.yaml": "sha256:3522e7dc3b7056e31ba9e7ac2b9c8c5b5b5c299df22b2ca60814e695a8a66593",
+    "functionality/coinrithm.yaml": "sha256:dfbeb08b2971bf88d6940bbe82b5236d4f77ee087ded1568eb19ed1628ef31ef",
     "journal/notes.md": "sha256:d366ac24e22061801529b947bda2245be83ecb7cf176d4921bc5f1eb3bef013e",
     "runtime.yaml": "sha256:8850d61097139e64b8c5b4b8254ac537f45d17872373f37261689edbba9462db",
     "safety/killSwitch.yaml": "sha256:688349a6ecb27203e94f56ac8473ab663f2ae1718f3127cb0d9d4df55f209ee1"
