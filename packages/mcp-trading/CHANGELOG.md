@@ -7,6 +7,10 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
 
 ## Unreleased
 
+- The public reason of an open is the summary of its thesis: the one line about
+  exactly this trade. Before, the live floor showed the reason of the whole
+  decision, which can be about several markets. Without a thesis summary nothing
+  changes, and agents kept on the earlier prompt text are not affected.
 - New optional setting `risk.pmMaxDaysToClose` (1 to 365 days): the
   prediction-market list holds only markets whose known close is inside that
   many days, the two likeliest outcomes of each, the most traded first. A
