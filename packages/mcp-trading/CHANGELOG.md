@@ -30,10 +30,12 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   conditions are unchanged. See
   [binding entry conditions](../../docs/agent-runner.md#binding-entry-conditions-and-strategy-prose).
 - Agent runner: a coin that meets every entry condition but cannot be opened
-  (outside the agent's market boundaries, or without a usable futures reference)
-  is no longer offered to the model. Complete setups get a short question of their
-  own, without the other coins and prediction markets. An answer that does nothing
-  and names none of the offered coins is asked for once more in the same cycle.
+  (blocked, outside the agent's market boundaries, or without a usable futures
+  reference) is no longer offered to the model. Complete setups get a short
+  question of their own, without the other coins and prediction markets; a coin
+  that a condition measures, such as `symbol: BTC`, stays in it as evidence. An
+  answer that does nothing and names none of the offered coins is asked for once
+  more in the same cycle.
 - Agent runner: the private decision record keeps the candle size of agents on
   15-minute, 1-hour and 4-hour candles; it was only kept for 5-minute ones. It
   is no longer dropped for agents with a 20-candle break condition.

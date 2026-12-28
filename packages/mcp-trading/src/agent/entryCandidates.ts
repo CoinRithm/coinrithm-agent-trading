@@ -9,6 +9,7 @@ import {
   prepareCapitalAction,
   usesCapitalSizing,
 } from "./capitalSizing.js";
+import { asReference, referenceSymbols } from "./entryPredicates.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
 import { runsAlone } from "./openTradeRule.js";
 import { buildFuturesCapacity } from "./prompt.js";
@@ -119,7 +120,12 @@ export function entryView(
   candidates: readonly EntryCandidate[],
 ): Pick<
   Observation,
-  "watch" | "setups" | "pmMarkets" | "universeMovers" | "whaleContext"
+  | "watch"
+  | "references"
+  | "setups"
+  | "pmMarkets"
+  | "universeMovers"
+  | "whaleContext"
 > {
   const coins = new Set(
     [
@@ -131,8 +137,19 @@ export function entryView(
   );
   const needed = (coin: { symbol: string }) =>
     coins.has(baseSymbol(coin.symbol));
+  const watch = observation.watch.filter(needed);
+  // The order is checked against this view too, so a coin that a condition
+  // measures, Bitcoin most often, stays readable without being up for a trade.
+  const measured = referenceSymbols(spec.risk.entryPredicates, watch);
+  const references = [
+    ...(observation.references ?? []),
+    ...observation.watch
+      .filter((coin) => measured.includes(coin.symbol.toUpperCase()))
+      .map(asReference),
+  ];
   return {
-    watch: observation.watch.filter(needed),
+    watch,
+    ...(references.length > 0 ? { references } : {}),
     setups: observation.setups.filter(needed),
     pmMarkets: [],
     universeMovers: undefined,

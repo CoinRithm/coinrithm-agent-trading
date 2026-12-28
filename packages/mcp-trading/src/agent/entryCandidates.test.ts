@@ -150,7 +150,19 @@ describe("a skip that passes over every complete setup", () => {
   });
 
   it("shows the model those coins and what it still manages", () => {
-    const spec = agent({ holdToStopOrTarget: true });
+    const spec = agent({
+      holdToStopOrTarget: true,
+      entryPredicates: [
+        {
+          side: "long",
+          symbol: "BTC",
+          metric: "change7d",
+          operator: "gte",
+          threshold: 0,
+          maxAgeSeconds: 1800,
+        },
+      ],
+    });
     const observation = seen([flag()]);
     const { candidates } = entryCandidates(spec, observation);
     const row = observation.watch[0];
@@ -175,6 +187,14 @@ describe("a skip that passes over every complete setup", () => {
     // SOL runs to its stop or target by itself.
     expect(view.watch.map((w) => w.symbol)).toEqual(["ETH", "ADA", "XRP"]);
     expect(view.pmMarkets).toEqual([]);
+    // Bitcoin is not up for a trade, but the rule reads it.
+    expect(view.references).toEqual([
+      { symbol: "BTC", coinId: "1027", indicators: row.indicators },
+    ]);
+    // The second question starts from the view of the first.
+    expect(
+      entryView(spec, { ...observation, ...view }, candidates).references,
+    ).toEqual(view.references);
   });
 
   it("asks again with the coins by name", () => {

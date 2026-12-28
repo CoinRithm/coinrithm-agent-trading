@@ -548,6 +548,7 @@ describe("runner lifecycle and failure boundaries", () => {
     ["the first answer names no coin", { silent: 1 }, 2],
     ["the second answer never comes", { silent: 1, refused: 1 }, 2],
     ["the second answer opens the trade", { silent: 1, opens: 1 }, 2],
+    ["the rule reads Bitcoin as well", { silent: 1, opens: 1, reads: 1 }, 2],
     ["prediction markets wait for their own look", { pmAge: 70 }, 1],
     ["that look is long overdue", { pmAge: 130 }, 1],
   ])(
@@ -562,12 +563,14 @@ describe("runner lifecycle and failure boundaries", () => {
         silent = 0,
         refused = 0,
         opens = 0,
+        reads = 0,
         pmAge = 0,
       }: Record<string, number>,
       calls,
       reason?: string,
     ) => {
       const now = Math.floor(Date.now() / 3_600_000) * 3600;
+      const coin = reads ? "SOL" : "BTC";
       const client = baseClient({
         futuresPositions: async () =>
           okData({
@@ -610,7 +613,7 @@ describe("runner lifecycle and failure boundaries", () => {
       });
       const open = {
         type: "futures_open",
-        symbol: "BTC",
+        symbol: coin,
         side: "long",
         leverage: 2,
         marginMusd: 50,
@@ -655,7 +658,9 @@ describe("runner lifecycle and failure boundaries", () => {
         pmEvalCooldownMinutes: 60,
       };
       Object.assign(d.spec.risk, {
-        watchlist: ["BTC", "SOL", "ADA", "XRP", "LINK"].slice(0, coins),
+        watchlist: ["BTC", "SOL", "ADA", "XRP", "LINK"].slice(0, coins + reads),
+        // Watched and read by the rule, but not up for a trade.
+        blocklist: reads ? ["BTC"] : [],
         maxConcurrentPositions: slots,
         minStopDistanceAtr: 2,
         // The open trade runs alone, so nothing else wakes the model.
@@ -673,6 +678,15 @@ describe("runner lifecycle and failure boundaries", () => {
         },
         { side: "short", metric: "brokeRecentLow", is: true },
       ];
+      if (reads)
+        d.spec.risk.entryPredicates.push({
+          side: "long",
+          symbol: "BTC",
+          metric: "change7d",
+          operator: "gte",
+          threshold: 0,
+          maxAgeSeconds: 1800,
+        });
       const result = await runCycle(d);
       expect(decide).toHaveBeenCalledTimes(calls);
       if (calls === 0) {
@@ -688,7 +702,7 @@ describe("runner lifecycle and failure boundaries", () => {
       expect(d.state.llmCallTimestamps).toHaveLength(answers);
       if (opens)
         expect(result.planned).toMatchObject([
-          { action: { symbol: "BTC", stopLossPrice: 125 }, accepted: true },
+          { action: { ...open, takeProfitPrice: 150 }, accepted: true },
         ]);
       else
         expect(result.skipReason).toBe(
@@ -705,7 +719,8 @@ describe("runner lifecycle and failure boundaries", () => {
         expect(user).toContain("All 1 futures position slots are in use");
         return;
       }
-      expect(user).toContain("- BTC long at 130.5: stopLossPrice 126.");
+      expect(user).toContain(`- ${coin} long at 130.5: stopLossPrice 126.`);
+      expect(user.includes('"references":[{"symbol":"BTC"')).toBe(reads > 0);
       expect(user).toContain(
         "Measured: close at or above the high of the 20 candles before · ema20 above ema50 · change24h +3.00%",
       );
