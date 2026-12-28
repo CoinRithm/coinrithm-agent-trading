@@ -1449,9 +1449,8 @@ export interface PlannedAction {
 export interface StopRepair {
   requestedStopLossPrice: number;
   appliedStopLossPrice: number;
-  /** What the model asked for before the target and the margin followed. */
+  /** What the model asked for before the target followed the stop. */
   requestedTakeProfitPrice: number | null;
-  requestedMarginMusd: number;
   /** The setting that decided, e.g. "risk.minStopDistancePct 2". */
   minDistance: string;
 }

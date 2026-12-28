@@ -1704,7 +1704,6 @@ async function runCycleCore(
         action,
         spec.risk,
         observation.watch.find((w) => baseSymbol(w.symbol) === coin),
-        capitalSizingEnabled,
       );
       if (moved) {
         action = moved.action;

@@ -16,10 +16,11 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
   actions. Agents outside that opt-in list are not affected.
 - Agents with a smallest stop distance (`risk.minStopDistancePct` or
   `risk.minStopDistanceAtr`): a new futures trade with a closer stop is no longer
-  refused. The runner moves the stop out to the distance, the target by the same
-  factor, and makes the position smaller, so the trade keeps its reward for the
-  risk and pays less of it in fees. The cycle record keeps what the model asked
-  for (`stopRepair`). Agents without the setting are not affected.
+  refused. The runner moves the stop out to the distance and the target by the
+  same factor, so the trade keeps its reward for the risk and pays less of it in
+  fees. A capital policy then sizes by the new stop; without one the size stays.
+  The cycle record keeps what the model asked for (`stopRepair`). Agents without
+  the setting are not affected.
 
 ## 0.8.0 (2026-12-28)
 

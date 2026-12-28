@@ -82,20 +82,18 @@ export function stopFloorOf(
 /** A moved stop stands a little beyond the limit, so that the price may move on
  * its way to the quote. */
 const MOVED_STOP_ROOM = 1.05;
-const MIN_MARGIN_MUSD = 10;
 
 /**
  * Moves the stop of a new futures position out to the agent's smallest distance.
  * The target moves by the same factor, so the trade keeps its reward for the
- * risk. Without a sizing policy the margin shrinks by it too: the stop costs
- * what it cost before. With a policy (`resizes`) the runner sizes by the stop.
- * Undefined = nothing to move; a stop on the wrong side is the validator's.
+ * risk. The size is not touched here: a sizing policy reads the new stop, and
+ * without one the owner's own margin limits hold. Undefined = nothing to move;
+ * a stop on the wrong side is the validator's.
  */
 export function moveStopOut(
   action: Extract<ProposedAction, { type: "futures_open" }>,
   risk: StopFloorRisk & Pick<AgentSpec["risk"], "targetR">,
   entry: Pick<WatchEntry, "indicators" | "priceUsd"> | undefined,
-  resizes: boolean,
 ): { action: typeof action; repair: StopRepair } | undefined {
   const price = entry?.priceUsd;
   const stop = action.stopLossPrice;
@@ -125,18 +123,12 @@ export function moveStopOut(
       out.takeProfitPrice = long ? price + reach : price - reach;
     else delete out.takeProfitPrice;
   }
-  if (!resizes)
-    out.marginMusd = Math.max(
-      Math.min(action.marginMusd, MIN_MARGIN_MUSD),
-      Math.floor((action.marginMusd / factor) * 100) / 100,
-    );
   return {
     action: out,
     repair: {
       requestedStopLossPrice: stop,
       appliedStopLossPrice: moved,
       requestedTakeProfitPrice: positive(target) ? target : null,
-      requestedMarginMusd: action.marginMusd,
       minDistance: floor.by,
     },
   };

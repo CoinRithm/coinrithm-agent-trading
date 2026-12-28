@@ -342,11 +342,11 @@ triggerPolicy:
 - `risk.minStopDistancePct` is the closest stop of a new `futures_open`. The user
   prompt prints it as a price per coin. A closer stop is moved out to it (0.8.1
   and later; it was refused before) and the target by the same factor, so the
-  trade keeps its reward for the risk. The position gets smaller: a capital
-  policy sizes by the new stop, and without one the margin shrinks by the same
-  factor. The cycle record keeps what the model asked for as `stopRepair`. If the
-  price runs away before the quote, the open is refused (`stop_too_close`). An
-  add carries no stop and is not checked.
+  trade keeps its reward for the risk. A capital policy sizes the position by the
+  new stop; without one the size stays what the model asked for, inside your
+  margin limits. The cycle record keeps what the model asked for as
+  `stopRepair`. If the price runs away before the quote, the open is refused
+  (`stop_too_close`). An add carries no stop and is not checked.
 - `risk.minStopDistanceAtr` sets the same floor in the coin's own candle ranges,
   so calm and wild coins get stops of the same meaning. Without a usable atr14
   no new futures position opens on that coin. With either floor, a thesis price
