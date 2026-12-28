@@ -261,16 +261,16 @@ Base URL: `https://api.coinrithm.com` (live). Hosted MCP: `https://mcp.coinrithm
 ## Version clarity
 
 `info.version` in `openapi.yaml` (currently **1.13.0**) is the API contract
-version. The MCP package (`@coinrithm/mcp-trading`, currently **0.7.21**)
+version. The MCP package (`@coinrithm/mcp-trading`, currently **0.8.0**)
 is versioned separately from the SDKs. Registry publication was verified
 on **18 November 2026** for the MCP package and on **16 October 2026** for
 the SDKs:
 
 | Package | Published registry version | Source version |
 | --- | --- | --- |
-| `@coinrithm/mcp-trading` (MCP server and agent runner) | **0.7.21** | **0.7.21** |
-| `@coinrithm/sdk` (TypeScript) | **0.5.0** | **0.5.0** |
-| `coinrithm-sdk` (Python) | **1.10.0** | **1.10.0** |
+| `@coinrithm/mcp-trading` (MCP server and agent runner) | **0.7.21** | **0.8.0** |
+| `@coinrithm/sdk` (TypeScript) | **0.5.0** | **0.6.0** |
+| `coinrithm-sdk` (Python) | **1.10.0** | **1.11.0** |
 
 All four npm/PyPI downloads match their release manifests byte for byte
 (SHA-256). MCP 0.7.21 was built from source `61df419`; both SDKs from

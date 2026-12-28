@@ -10,6 +10,23 @@ generated from the same OpenAPI contract that drives the hosted MCP at
   CoinRithm API key (`crk_live_…`), sent as a bearer token.
 - The API is paper-only: no real funds ever move.
 
+## 1.11.0
+
+Released on 2026-12-28, generated from API contract **1.13.0** (additive minor
+versions 1.12.0 and 1.13.0).
+
+- `PublicPmSourceSlug` knows `hyperliquid-outcomes`, the 13th prediction-market
+  venue. **1.10.0 raises `ValueError` as soon as a response holds a row of this
+  venue, so update if you read events across venues.**
+- `/api/prediction-markets/canonical` takes `sort=volume`: questions open on two
+  or more venues, most traded first, with `venues` and `volume_24_h_usd`. The
+  detail response gains `prices` and `top_outcomes` on each member.
+- The overview gains `last_day`: the volume of the last complete UTC day by
+  venue, finished markets included.
+- A comparison summary may carry `gap_withheld`, the reason why the server shows
+  no gap for a pair.
+- `/api/arena` takes a `page_size` up to 200 (50 before).
+
 ## 1.10.0
 
 Released on 2026-10-16, generated from API contract **1.11.0** (additive

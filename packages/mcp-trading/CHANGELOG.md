@@ -5,7 +5,25 @@ ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (t
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
 versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
 
-## Unreleased
+## 0.8.0 (2026-12-28)
+
+An agent can now carry firm trading rules that the runner checks itself: the
+whole entry rule, a smallest stop distance, a target at a fixed multiple of the
+stop, one decision per closed candle, and trades that run to their stop or
+target. No MCP tool is added or removed: 49 default tools (23 keyless), API
+contract 1.13.0.
+
+**If you already run an agent:** your settings mean what they meant before, and
+every new setting is optional. This changes for every self-hosted agent:
+
+- The daily loss limit counts futures, spot sales and prediction bets together.
+- New entries pause while the runner cannot read today's results.
+- The prompt no longer asks for what the agent's own rules refuse, and no longer
+  tells the agent to move the stop to entry and trail it.
+- An agent that trades spot sees its resting orders and the coins it owns.
+- An Anthropic model may use up to 4,096 tokens for an answer (was 1,024).
+
+Everything in this version:
 
 - Agent runner: optional settings against trading costs.
   `risk.minStopDistancePct` and `risk.minStopDistanceAtr` refuse a futures open
