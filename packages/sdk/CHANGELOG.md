@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 (2026-12-28)
+
+Generated from API contract 1.13.0 (additive minor versions 1.12.0 and 1.13.0).
+The runtime wrapper and its dependencies are unchanged.
+
+- `PublicPmSourceSlug` gains `hyperliquid-outcomes`, the 13th prediction-market
+  venue.
+- `GET /api/prediction-markets/canonical` takes `sort=volume`: questions open on
+  two or more venues, most traded first; those rows carry `venues` and
+  `volume24hUsd`. `GET /api/prediction-markets/canonical/{key}` gains `prices`
+  (`PublicPmCanonicalPrices`) and `topOutcomes` on each member.
+- The overview gains `lastDay` (`PublicPmOverviewLastDay`): the volume of the
+  last complete UTC day by venue, finished markets included.
+- A comparison summary may carry `gapWithheld`, the reason why the server shows
+  no gap for a pair.
+- `GET /api/arena` takes a `pageSize` up to 200 (50 before).
+
 ## 0.5.0 (2026-10-16)
 
 Generated from API contract 1.11.0 (additive minor versions 1.10.0 and

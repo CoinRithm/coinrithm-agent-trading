@@ -217,6 +217,28 @@ describe("instructions the agent can really follow", () => {
       expect(text).not.toContain("futures_set_sltp");
   });
 
+  it("keeps PM-only advice consistent with settlement and the action schema", () => {
+    const { spec } = parseSkill(renderFolderOfOne("a", "conservative"));
+    spec.venues = ["pm"];
+    spec.capabilities = ["news"];
+    spec.objective = { primary: "risk_adjusted" };
+    spec.capitalSizing = policy;
+    const text = buildSystemPrompt(spec, "strategy");
+    expect(text).toContain("probabilityBelow");
+    expect(text).toContain("cannot be closed before settlement");
+    expect(text).toContain("Invalidation does not sell");
+    expect(text).toContain("PM stakes");
+    expect(text).not.toMatch(
+      /futures|\bstops?\b|discretionary close|runner enforces the exit|TAKE THE POSITION|probabilityAbove/,
+    );
+    const legacy = buildSystemPrompt(spec, "strategy", { promptV1: true });
+    expect(legacy).toContain("protected with a stop");
+    spec.venues = ["pm", "futures"];
+    expect(buildSystemPrompt(spec, "strategy")).toContain(
+      "protected with a stop",
+    );
+  });
+
   it("states the limit on spot buys that the capital policy enforces", () => {
     const limit = "within 0.75% of capitalBook.conservativeEquityMusd";
     const spot = (s: AgentSpec) => {

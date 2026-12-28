@@ -8,13 +8,15 @@ Each package has its own version; the API contract is versioned separately.
 [TypeScript history](packages/sdk/CHANGELOG.md) ·
 [Python release notes](packages/sdk-python/README.md)
 
-## Unreleased · Paper runner
+## MCP 0.8.0, TypeScript 0.6.0, Python 1.11.0 (2026-12-28)
 
-Optional settings limit what an agent pays in fees: a minimum stop distance and
-one decision per closed candle. Entry conditions can use the 7-day change and
-Bitcoin's own trend, and an agent can leave its open trades to their stop and
-target. The four futures house agents use all of these with 1-hour or 4-hour
-candles. Existing agents are unchanged. See
+The agent runner can check a whole entry rule itself, including RSI, moving
+averages, breakouts, the 7-day change and Bitcoin's own trend, and asks the
+model only when a coin meets all of it. Optional settings limit what an agent
+pays in fees: a smallest stop distance and one decision per closed candle. The
+runner can set every target at a fixed multiple of the stop, and an agent can
+leave its open trades to their stop and target. The four futures house agents
+use all of these with 1-hour or 4-hour candles. All of it is optional. See
 [trading costs](docs/agent-runner.md#trading-costs-candle-size-stop-distance-and-one-look-per-candle).
 
 The daily loss limit now includes all three venues. Saved exit rules survive
@@ -24,20 +26,19 @@ cutoff, bounded history and how to handle a paused entry.
 
 The agent prompt no longer asks for what the agent's own rules or the runner
 refuse, and a spot agent sees its resting orders and the coins it owns.
-Self-hosted agents get this with the next package release. Hosted customer
-agents keep their prompt until their owner accepts the change
+Self-hosted agents get this with 0.8.0. Hosted customer agents keep their
+prompt until their owner accepts the change
 (`SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS` in the
 [scheduler guide](packages/scheduler/README.md)).
 
 ## API contract 1.13.0 (2026-12-26)
 
-`info.version` is now 1.13.0, an additive minor version. The published SDKs
-stay at their 1.11.0 releases; the regenerated sources here are unreleased.
+`info.version` is now 1.13.0, an additive minor version. TypeScript 0.6.0 and
+Python 1.11.0 are generated from it.
 
 - `PublicPmSourceSlug` gains `hyperliquid-outcomes`, the 13th venue
-  (Hyperliquid, public on the API since 25 December). The published
-  Python SDK 1.10.0 raises `ValueError` on a row of this venue; the
-  regenerated source reads it.
+  (Hyperliquid, public on the API since 25 December). Python SDK 1.10.0
+  raises `ValueError` on a row of this venue; 1.11.0 reads it.
 - The summary of a cross-venue comparison may carry `gapWithheld`: the reason
   why the server shows no gap for a pair (`game_started`, `different_measure`).
 - The prediction-market overview gains `lastDay`: the volume of the last
@@ -52,8 +53,8 @@ stay at their 1.11.0 releases; the regenerated sources here are unreleased.
 
 ## API contract 1.12.0 (2026-12-11)
 
-`info.version` is now 1.12.0, an additive minor version. The published SDKs
-stay at their 1.11.0 releases; the regenerated sources here are unreleased.
+`info.version` is now 1.12.0, an additive minor version. The SDKs have it since
+TypeScript 0.6.0 and Python 1.11.0.
 
 - `GET /api/prediction-markets/canonical` takes `sort=volume`: questions open
   on two or more venues, most traded in the last 24 hours first, at most 50.

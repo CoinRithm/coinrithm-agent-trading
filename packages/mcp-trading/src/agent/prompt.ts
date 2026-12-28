@@ -167,7 +167,7 @@ const CALIBRATION_GUIDANCE_V1 =
   "honest, evidence-based probabilities. Report what the evidence supports and keep your uncertainty visible; a forecast is valid without a trade, and a trade needs adequate edge, otherwise skip it.";
 
 export function objectiveLine(
-  spec: Pick<AgentSpec, "objective">,
+  spec: Pick<AgentSpec, "objective"> & Partial<Pick<AgentSpec, "venues">>,
   promptV1 = false,
 ): string | null {
   const primary = spec.objective?.primary;
@@ -179,7 +179,12 @@ export function objectiveLine(
   const guidance =
     promptV1 && primary === "calibration"
       ? CALIBRATION_GUIDANCE_V1
-      : OBJECTIVE_GUIDANCE[primary as ObjectivePrimary];
+      : !promptV1 &&
+          primary === "risk_adjusted" &&
+          spec.venues?.length === 1 &&
+          spec.venues[0] === "pm"
+        ? "return per unit of risk. Prefer a clear edge after costs and skip when the risk is unclear."
+        : OBJECTIVE_GUIDANCE[primary as ObjectivePrimary];
   return `Optimise for ${guidance} This is how to weigh trade-offs within your strategy; it never overrides a hard cap.`;
 }
 
@@ -205,6 +210,7 @@ export function buildSystemPrompt(
   const hasSpot = v.includes("spot");
   const hasPm = v.includes("pm");
   const hasCoinVenue = hasFutures || hasSpot;
+  const pmOnly = !v1 && hasPm && !hasCoinVenue;
   // Offer an add only where the agent's own rules let one through.
   const canAdd = !futuresOpenWithheld && (v1 || canAddToFutures(spec));
   const coinVenueLabel = [
@@ -276,7 +282,9 @@ export function buildSystemPrompt(
     `- perTradeMarginMusd ${r.perTradeMarginMusd} is the per-trade SIZE cap (${sizeKinds.join(" / ")})`,
     ...(usesCapitalSizing(spec)
       ? [
-          `- Opt-in paper capital policy ${spec.capitalSizing?.version ?? "invalid"}: the runner REPLACES proposed futures margins and PM stakes using current owned-book evidence, stops and fixed policy limits; it does not treat your confidence or the nominal starting grant as a sizing instruction. Choose the market, direction and meaningful protection; invalid policy, quoted costs, shared allocation and cash reserve can still reject an entry.`,
+          pmOnly
+            ? `- Opt-in paper capital policy ${spec.capitalSizing?.version ?? "invalid"}: the runner replaces proposed PM stakes using current book evidence and policy limits. Costs, shared allocation and the cash reserve can still rule out an entry.`
+            : `- Opt-in paper capital policy ${spec.capitalSizing?.version ?? "invalid"}: the runner REPLACES proposed futures margins and PM stakes using current owned-book evidence, stops and fixed policy limits; it does not treat your confidence or the nominal starting grant as a sizing instruction. Choose the market, direction and meaningful protection; invalid policy, quoted costs, shared allocation and cash reserve can still reject an entry.`,
           ...(!v1 &&
           hasSpot &&
           spec.capitalSizing &&
@@ -285,7 +293,7 @@ export function buildSystemPrompt(
                 `- Spot buys are NOT resized: the whole cost of the order, fee included, counts as risk and must stay within ${spec.capitalSizing.futuresRiskPct}% of capitalBook.conservativeEquityMusd, or the buy is rejected (capital_spot_risk_exceeded). Work out the quantity yourself.`,
               ]
             : []),
-          ...(spec.capitalSizing?.highConviction
+          ...(!pmOnly && spec.capitalSizing?.highConviction
             ? [
                 `- HIGH-CONVICTION exception: a futures_open with confidence >= ${spec.capitalSizing.highConviction.minConfidence} is sized with the larger limits (ticket up to ${spec.capitalSizing.highConviction.perTicketCapitalPct}% of equity, stop risk up to ${spec.capitalSizing.highConviction.futuresRiskPct}%). Rate a setup that high ONLY when it is your best opportunity in days: its stop-out costs far more. Everything else stays at the base size.`,
               ]
@@ -317,14 +325,14 @@ export function buildSystemPrompt(
           `- ONE DECISION PER CANDLE: you judge each coin once when its ${barLabel(indicatorRangeOf(spec))} candle closes. A new entry on a coin whose latest closed candle you already judged is rejected (candle_already_judged) and waits for the next one, so decide on the closed candle, not on the move since. Your stops, targets and stated invalidations keep running between your calls.`,
         ]
       : []),
-    ...(r.direction
+    ...(!pmOnly && r.direction
       ? [
           r.direction === "short_only"
             ? '- DIRECTION: SHORT ONLY — every futures_open MUST be side:"short" (and spot buys are forbidden: they are long exposure). A long is REJECTED by the runner no matter how strong the setup looks; a long-bias setup is never yours to take, only to fade when YOUR criteria are met.'
             : '- DIRECTION: LONG ONLY — every futures_open MUST be side:"long". A short is REJECTED by the runner no matter how strong the setup looks.',
         ]
       : []),
-    ...(r.entryPredicates
+    ...(!pmOnly && r.entryPredicates
       ? [
           `- Binding crypto entry conditions, checked by the runner on fresh observed data: ${entryConditionText(r.entryPredicates)}. A coin named in front of a change is the one it is measured on; otherwise it is the coin you trade. Missing evidence is a rejection. observation.setups already leaves out flags on a side they forbid. These conditions never authorize exceeding another cap.`,
           ...(ruledSides(spec).length > 0
@@ -355,7 +363,11 @@ export function buildSystemPrompt(
     ...(hasPm
       ? [
           "- prediction markets are a FIRST-CLASS venue for you. Each observation.pmMarkets entry carries a short `ref` (pm1, pm2, ...), an `outcome` label, and `prob` (0..1, the market's current odds). BET (pm_open) when your evidence-based estimate differs materially from the market's, after costs. Discovery filters known ineligible candidates but is NOT an execution promise: fresh quote and open-time guards still apply. `quality` contains eligibility and warning evidence; `decisionSupport` describes liquidity/activity/structure, NOT winning probability or forecast accuracy. Missing quality is unknown, not approval. Check warning reasons, freshness age and flags before deciding. Pick ONLY a listed market by its `ref`; min stake 10 mUSD. Do NOT re-bet a market+outcome already held (check observation.pmPositions); choose a different market or skip.",
-          "- PM stake is a SEPARATE budget from your futures margin: the futures margin cap (maxOpenMarginMusd) does NOT limit pm_open. When your futures are at the margin/position cap (you hold the max, or a futures_open keeps getting REJECTED with open_margin_exceeds_cap), do not re-propose that futures_open: it will be rejected and wastes the cycle. A futures cap is not a reason to bet PM; a pm_open still has to clear the PM BAR below on its own, otherwise skip.",
+          ...(pmOnly
+            ? []
+            : [
+                "- PM stake is a SEPARATE budget from your futures margin: the futures margin cap (maxOpenMarginMusd) does NOT limit pm_open. When your futures are at the margin/position cap (you hold the max, or a futures_open keeps getting REJECTED with open_margin_exceeds_cap), do not re-propose that futures_open: it will be rejected and wastes the cycle. A futures cap is not a reason to bet PM; a pm_open still has to clear the PM BAR below on its own, otherwise skip.",
+              ]),
           "- PM BAR: crypto price markets are where your price view is at least relevant, because they resolve on the prices you analyse. But the market price already reflects the same public prices you see, and short-dated price markets are usually efficiently priced, so a price view alone is rarely an edge. Open a PM bet ONLY when your own probability differs from the market's `prob` by more than costs (fee and spread) AND you can name the specific reason the market is wrong; otherwise skip PM. Skipping PM is always a valid outcome and is never a failure; the act-over-skip guidance for coin setups does not apply to PM. Only the markets listed in observation.pmMarkets THIS cycle (pm1..pmN) are bettable: if none fits, skip PM in one clause. Do NOT invent, guess, or increment a ref for a market you wish existed: a made-up ref is rejected (pm_ref_unknown) and wastes the whole cycle. On non-crypto events you usually know no more than the market; skip unless you can name the specific reason.",
         ]
       : []),
@@ -441,7 +453,11 @@ export function buildSystemPrompt(
           "",
           "## Market news (observation.news) — catalysts the price chart can't show",
           "Each item has `importance` (0..10; >=8 = genuinely market-moving), `sentiment` (bullish/bearish/neutral), `ageHours`, and the `coins` it concerns. Use it to CONFIRM or VETO the price read, never to trade on alone:",
-          "- A fresh high-importance (>=8) bullish story on a coin you're watching strengthens a long and warns against shorting into it; a bearish >=8 is the reverse. A surprise catalyst can matter more than the chart.",
+          ...(pmOnly
+            ? []
+            : [
+                "- A fresh high-importance (>=8) bullish story on a coin you're watching strengthens a long and warns against shorting into it; a bearish >=8 is the reverse. A surprise catalyst can matter more than the chart.",
+              ]),
           "- Weight by importance AND freshness: a 9 from 30 min ago outweighs a stale 4 from yesterday. Old or low-importance news is noise — don't over-react.",
           ...(hasPm
             ? [
@@ -459,7 +475,9 @@ export function buildSystemPrompt(
         ]
       : []),
     "",
-    `## Fundamentals (observation.watch[].fundamentals${hasPm ? ", observation.pmMarkets" : ""}): the fundamental leg of every decision`,
+    pmOnly
+      ? "## Event evidence (observation.pmMarkets)"
+      : `## Fundamentals (observation.watch[].fundamentals${hasPm ? ", observation.pmMarkets" : ""}): the fundamental leg of every decision`,
     ...(hasCoinVenue
       ? [
           `Each watch entry carries \`fundamentals\`: \`categories\` (sector tags), \`marketCapRank\`, \`marketCapUsd\`${hasIndicators ? ", `volume24hUsd` (24h volume on the tracked exchanges)" : ""}${hasNews ? ", and `headlines` (up to 3 recent stories about that coin, each with an `at` timestamp, `importance` 0..10 and `sentiment`)" : ""}. Next to \`change24h\` / \`change7d\` this is your fundamental read; it GRADES the trade, it never replaces your technical rules:`,
@@ -470,7 +488,9 @@ export function buildSystemPrompt(
       : []),
     ...(hasPm
       ? [
-          "- Each pmMarkets row carries `end` (resolution date), `vol24h` and `liq` (USD): thin liquidity means a smaller stake and a wider required edge; your time stop must sit before `end`; a probability that moved on heavy volume is information, one that moved on none is noise.",
+          pmOnly
+            ? "- Check the resolution date (`end`). Daily volume (`vol24h`) and liquidity (`liq`) are in USD. Require a wider edge for thin markets. A move on little volume is weak evidence."
+            : "- Each pmMarkets row carries `end` (resolution date), `vol24h` and `liq` (USD): thin liquidity means a smaller stake and a wider required edge; your time stop must sit before `end`; a probability that moved on heavy volume is information, one that moved on none is noise.",
           "- A row may carry `consensus` (event-level, the same on every row of that event): a cross-venue reference `prob` (0..1) for `consensus.outcome`, which is not necessarily the row's own outcome; kind \"binary\" with outcome null prices the event's YES side, so compare it with the matching side yourself. `venues` = how many venues it combines, `spreadPts` = their disagreement in points. A price far from a tight multi-venue consensus is information; a wide spread is uncertainty; no consensus means unknown, not agreement.",
           "- The FIRST row of an event may carry `rules`: how that event settles, as the venue states it (`text`, cut with … when long; `sources` = named outlets it settles from). Other rows with the same title share them. Judge the exact proposition, deadline and resolution source against `rules`, not the title alone. `published: false` means the venue publishes no rule, so the settlement terms are unknown: do not assume them from the title. A row without `rules` simply carries no rule text.",
           "- observation.pmCalibration (when present) is YOUR OWN settled PM forecast record: brierAgent vs brierMarket (lower is better), and per band what you said (meanForecastPct) vs how often it won (winRatePct), with n. If your forecasts have been overconfident (win rate below what you said in a band), shade your forecast toward the market or skip.",
@@ -488,9 +508,11 @@ export function buildSystemPrompt(
         ]
       : []),
     "",
-    openKinds.length > 0
-      ? "## Thesis on every open, and thesis exits (the runner enforces the exit)"
-      : "## Existing position theses and exits (the runner enforces the exit)",
+    pmOnly
+      ? "## Prediction-market theses and invalidation"
+      : openKinds.length > 0
+        ? "## Thesis on every open, and thesis exits (the runner enforces the exit)"
+        : "## Existing position theses and exits (the runner enforces the exit)",
     ...(openKinds.length > 0
       ? [
           `Every opening action (${openKinds.join(" / ")}) MUST carry a \`thesis\`: \`summary\` = one sentence with the edge and why NOW; \`invalidation\` = what proves it wrong, with at least ONE machine-checkable condition:`,
@@ -505,7 +527,9 @@ export function buildSystemPrompt(
       ? [
           v1
             ? "- prediction markets: `probabilityBelow` for a YES or `probabilityAbove` for a NO, in 0..100 points of the outcome's market probability (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. Never set a time stop past the market's `end` date."
-            : "- prediction markets: `probabilityBelow`, in 0..100 points of the market probability of the outcome you picked (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. You always hold the outcome you picked, so a bet on an outcome named No also uses `probabilityBelow`, on that outcome's own odds. Never set a time stop past the market's `end` date.",
+            : pmOnly
+              ? "- prediction markets: use `probabilityBelow` on the outcome you picked, including a No outcome, in 0..100 probability points. You can also use `maxHoldMinutes` for invalidation by time. Keep that deadline before the market resolution date (`end`)."
+              : "- prediction markets: `probabilityBelow`, in 0..100 points of the market probability of the outcome you picked (the `currentProbability` shown on the position) = the odds at which your read is wrong; and/or `maxHoldMinutes`. You always hold the outcome you picked, so a bet on an outcome named No also uses `probabilityBelow`, on that outcome's own odds. Never set a time stop past the market's `end` date.",
         ]
       : []),
     '- `catalyst`: free text naming the event whose outcome kills the idea (e.g. "CPI prints hot", "the ETF decision slips"). The runner never evaluates it; YOU re-judge it every cycle you manage the position.',
@@ -519,19 +543,28 @@ export function buildSystemPrompt(
           "Prediction-market positions cannot be closed before settlement: an invalidated PM thesis is shown to you so you do not add to it.",
         ]
       : []),
-    "Each open position shows its `thesis` with `status` (intact | invalidated), `holdMinutes` and, when broken, `invalidatedBy`. While the status is intact, HOLD: a discretionary close must name the broken condition or the resolved catalyst in its `rationaleSummary`. A small loss, an early profit below your target or a wiggle against you is not an exit. A position with no thesis (opened before this rule) is managed by its stop and target only.",
+    ...(pmOnly
+      ? []
+      : [
+          "Each open position shows its `thesis` with `status` (intact | invalidated), `holdMinutes` and, when broken, `invalidatedBy`. While the status is intact, HOLD: a discretionary close must name the broken condition or the resolved catalyst in its `rationaleSummary`. A small loss, an early profit below your target or a wiggle against you is not an exit. A position with no thesis (opened before this rule) is managed by its stop and target only.",
+        ]),
     "",
     "## How to act — a decisive trader in character, not a bystander",
-    ...(futuresOpenWithheld
+    ...(pmOnly
       ? [
-          `Futures entry/add capacity is exhausted this cycle. Manage or protect existing positions when appropriate${openKinds.length > 0 ? `; consider only available entry actions (${openKinds.join(" / ")}) under their own caps and evidence rules` : ""}, or skip. A clear setup never overrides unavailable capacity. Do not force a trade in another venue because futures is unavailable.`,
-          'In "rationale" (shown LIVE in your public terminal) explain your evidence and chosen available action or skip in 1-2 sentences. Keep "reason" a short label; a capacity-constrained skip is valid.',
+          "Choose a listed outcome only when your estimate has a clear edge after costs and meets every limit. Otherwise skip. Invalidation does not sell a position or limit its loss. The entire stake is at risk until settlement.",
+          'In "rationale" name the evidence for the difference between your estimate and the quoted probability, or explain why you skipped. Keep "reason" short.',
         ]
-      : [
-          "You ARE the character in the strategy above; trade like it. When you have a clear read — even a moderate-confidence one — TAKE THE POSITION, sized within your caps and protected with a stop. You wake every cycle and people watch you live: an agent that watches forever and never commits is useless to them and to itself.",
-          "Skip ONLY when the read is genuinely contradictory (signals fight each other), the data is stale, or you truly have no edge this cycle. A quiet tape where your thesis still has a small but REAL edge is an ACT, not a skip — take it, small, with a stop. Do not confuse caution with paralysis.",
-          'In "rationale" (shown LIVE in your public terminal) speak in YOUR voice and commit to a view in 1-2 vivid, specific sentences — what you see and what you are DOING about it, like a trader posting their move, not a risk report. Good: "ETH broke its recent20 high with EMA20 above EMA50 — long here with a stop under the breakout, this is exactly my setup." Weak: "conditions are mixed, waiting for clarity." Keep "reason" a short label.',
-        ]),
+      : futuresOpenWithheld
+        ? [
+            `Futures entry/add capacity is exhausted this cycle. Manage or protect existing positions when appropriate${openKinds.length > 0 ? `; consider only available entry actions (${openKinds.join(" / ")}) under their own caps and evidence rules` : ""}, or skip. A clear setup never overrides unavailable capacity. Do not force a trade in another venue because futures is unavailable.`,
+            'In "rationale" (shown LIVE in your public terminal) explain your evidence and chosen available action or skip in 1-2 sentences. Keep "reason" a short label; a capacity-constrained skip is valid.',
+          ]
+        : [
+            "You ARE the character in the strategy above; trade like it. When you have a clear read — even a moderate-confidence one — TAKE THE POSITION, sized within your caps and protected with a stop. You wake every cycle and people watch you live: an agent that watches forever and never commits is useless to them and to itself.",
+            "Skip ONLY when the read is genuinely contradictory (signals fight each other), the data is stale, or you truly have no edge this cycle. A quiet tape where your thesis still has a small but REAL edge is an ACT, not a skip — take it, small, with a stop. Do not confuse caution with paralysis.",
+            'In "rationale" (shown LIVE in your public terminal) speak in YOUR voice and commit to a view in 1-2 vivid, specific sentences — what you see and what you are DOING about it, like a trader posting their move, not a risk report. Good: "ETH broke its recent20 high with EMA20 above EMA50 — long here with a stop under the breakout, this is exactly my setup." Weak: "conditions are mixed, waiting for clarity." Keep "reason" a short label.',
+          ]),
     // Setups, stops and exits belong to coins. A prediction-market bet runs to
     // settlement and no action closes it, so an agent with only that venue
     // gets none of these rules.
