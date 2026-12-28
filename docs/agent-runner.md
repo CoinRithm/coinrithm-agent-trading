@@ -352,10 +352,11 @@ triggerPolicy:
   move it closer to the price than the floor (`stop_too_close`, the current stop
   stays). Moving it away, repeating it or adding a missing stop is allowed.
 - `risk.targetR` sets the target of every new futures trade at that multiple of
-  the distance to its stop. The runner places it, whatever the model proposes; a
-  capital policy's `minRewardRisk` can only move it further out. The Studio's
-  strategy test ends trades the same way. A short whose target would lie below
-  zero is refused (`reward_risk_out_of_reach`). An add carries no target.
+  the distance between the quoted entry and its stop. The runner places it,
+  whatever the model proposes, as the Studio's strategy test does. It takes the
+  place of a capital policy's `minRewardRisk`, which judges targets the model
+  picks; the target only has to pay both fees. A short whose target would lie
+  below zero is refused (`reward_risk_out_of_reach`). An add carries no target.
 - `risk.holdToStopOrTarget` leaves a futures trade alone once it has a stop and a
   target. The runner refuses `futures_close` and `futures_set_sltp` on it
   (`held_to_stop_or_target`), and an open trade like that does not wake the

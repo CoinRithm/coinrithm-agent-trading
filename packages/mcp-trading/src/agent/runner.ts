@@ -251,7 +251,7 @@ function cashConsumed(action: ProposedAction, quote?: QuoteEvidence): number {
 // floor, where it is widened to the floor and never narrowed. Any other correct
 // TP is left untouched. Systemic fix for the whole free-tier 8B/instruct fleet.
 // With risk.targetR the target is never the model's: it is that multiple of the
-// distance to the stop, and only the capital floor moves it further out.
+// distance to the stop, and the floor, which judges the model's targets, rests.
 const DEFAULT_TP_RR = 1.5; // reward:risk of the substituted take-profit
 export function repairFuturesTakeProfit(
   action: ProposedAction,
@@ -276,21 +276,17 @@ export function repairFuturesTakeProfit(
   // Stop must be on the correct side to imply a positive risk distance; if it
   // isn't, leave the action for the validator to reject (don't fabricate).
   const risk = isLong ? entry - sl : sl - entry;
-  const own =
-    targetR !== undefined && risk > 0
-      ? entry + (isLong ? 1 : -1) * targetR * risk
-      : undefined;
-  if (own !== undefined && !(own > 0))
-    return { action, repaired: false, outOfReach: true };
-  const asGiven =
-    own === undefined
-      ? { action, repaired: false }
-      : {
+  if (targetR !== undefined && risk > 0) {
+    const own = entry + (isLong ? 1 : -1) * targetR * risk;
+    return own > 0
+      ? {
           action: { ...action, takeProfitPrice: own },
           repaired: true,
-          reason: "own_multiple" as const,
-        };
-  const tp = own ?? action.takeProfitPrice;
+          reason: "own_multiple",
+        }
+      : { action, repaired: false, outOfReach: true };
+  }
+  const tp = action.takeProfitPrice;
   const tpValid =
     typeof tp === "number" &&
     Number.isFinite(tp) &&
@@ -299,7 +295,8 @@ export function repairFuturesTakeProfit(
   // A correct-side TP is only revisited against the agent's own capital R:R
   // floor (owner GO 2026-10-08: widen a too-close target instead of refusing
   // the trade; 114 capital_quote_reward_risk_too_low refusals in 10 h).
-  if (tpValid && capitalMinimumRewardRisk === undefined) return asGiven;
+  if (tpValid && capitalMinimumRewardRisk === undefined)
+    return { action, repaired: false };
   if (!(risk > 0)) return { action, repaired: false };
   let target = isLong
     ? entry + DEFAULT_TP_RR * risk
@@ -315,12 +312,12 @@ export function repairFuturesTakeProfit(
       !Number.isFinite(entryFee) ||
       entryFee < 0
     )
-      return asGiven;
+      return { action, repaired: false };
     const notional = action.marginMusd * action.leverage;
     const fee = bps / 10_000;
     // Fail closed on economics that cannot yield a finite target.
     if (!(Number.isFinite(notional) && notional > 0) || !(fee < 1))
-      return asGiven;
+      return { action, repaired: false };
     const stopRisk =
       (notional * risk) / entry + entryFee + ((notional * sl) / entry) * fee;
     const required = (capitalMinimumRewardRisk + 1e-8) * stopRisk;
@@ -328,10 +325,11 @@ export function repairFuturesTakeProfit(
       ? (entry * (notional + entryFee + required)) / (notional * (1 - fee))
       : (entry * (notional - entryFee - required)) / (notional * (1 + fee));
   }
-  if (!Number.isFinite(target) || !(target > 0)) return asGiven;
-  // Widen only: a valid TP at or beyond the floor stands.
+  if (!Number.isFinite(target) || !(target > 0))
+    return { action, repaired: false };
+  // Widen only: a valid TP at or beyond the floor is the model's choice.
   if (tpValid && (isLong ? (tp as number) >= target : (tp as number) <= target))
-    return asGiven;
+    return { action, repaired: false };
   const reason: TakeProfitRepair["reason"] = tpValid
     ? "below_reward_risk_floor"
     : typeof tp === "number" && Number.isFinite(tp) && tp > 0
@@ -1165,12 +1163,11 @@ async function runCycleCore(
         : {}),
       ...(ruled
         ? {
-            entryRule: {
-              candidates,
-              whole: fullyRuled(spec),
-              targetR: spec.risk.targetR,
-            },
+            entryRule: { candidates, whole: fullyRuled(spec) },
           }
+        : {}),
+      ...(spec.risk.targetR !== undefined
+        ? { targetR: spec.risk.targetR }
         : {}),
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),

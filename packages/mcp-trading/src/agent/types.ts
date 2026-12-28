@@ -154,8 +154,8 @@ export interface RiskConfig {
   // distance to its stop. The runner sets it on every futures_open with a stop,
   // whatever the model proposes. The strategy test plays exactly this; without
   // it a tested rule and the live agent end their trades in different places.
-  // A capital policy's reward:risk floor still moves a closer target outwards.
-  // Absent = the model picks the target (unchanged behaviour).
+  // It takes the place of a capital policy's minRewardRisk, which judges targets
+  // the model picks. Absent = the model picks the target (unchanged behaviour).
   targetR?: number;
   // Optional HARD floor on prediction-market entries (2026-09-24): the chosen
   // outcome's raw market probability at entry (the quote's entryProbability,

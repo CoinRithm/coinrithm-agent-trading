@@ -239,38 +239,26 @@ function entryPrices(
   const sized = retry ? checkAt(1) : atCap;
   if (sized.rejection) return sized.rejection;
   const hint = retry ? { suggestedLeverage: 1 as const } : {};
+  if (!floor || stopLossPrice === undefined) return { price, ...hint };
+  const open = { price, ...hint, stopLossPrice, stopPct: floor.pct };
+  // The same sums as repairFuturesTakeProfit, per mUSD of position: the agent's
+  // own multiple of the distance to the printed (rounded) stop, otherwise the
+  // target that pays `ratio` times the loss there, both fees included.
+  const distance = Math.abs(price - stopLossPrice) / price;
+  const atRisk = distance + FEE + (1 - up * distance) * FEE;
   const ratio = usesCapitalSizing(spec)
     ? spec.capitalSizing?.minRewardRisk
     : undefined;
-  const multiple = spec.risk.targetR;
-  if (
-    !floor ||
-    stopLossPrice === undefined ||
-    (ratio === undefined && multiple === undefined)
-  )
-    return {
-      price,
-      ...hint,
-      ...(floor ? { stopLossPrice, stopPct: floor.pct } : {}),
-    };
-  // The same sum as repairFuturesTakeProfit, per mUSD of position: the target
-  // pays `ratio` times the loss at the printed (rounded) stop, both fees
-  // included.
-  const distance = Math.abs(price - stopLossPrice) / price;
-  const atRisk = distance + FEE + (1 - up * distance) * FEE;
-  const targets = [
-    ...(ratio === undefined
-      ? []
-      : [(1 + up * (FEE + ratio * atRisk)) / (1 - up * FEE)]),
-    ...(multiple === undefined ? [] : [1 + up * multiple * distance]),
-  ];
-  const target = up > 0 ? Math.max(...targets) : Math.min(...targets);
+  const target =
+    spec.risk.targetR !== undefined
+      ? 1 + up * spec.risk.targetR * distance
+      : ratio !== undefined
+        ? (1 + up * (FEE + ratio * atRisk)) / (1 - up * FEE)
+        : undefined;
+  if (target === undefined) return open;
   if (!(target > 0)) return "reward_risk_out_of_reach";
   return {
-    price,
-    ...hint,
-    stopLossPrice,
-    stopPct: floor.pct,
+    ...open,
     takeProfitPrice: stopLimit(price * target, side === "long" ? "up" : "down"),
   };
 }

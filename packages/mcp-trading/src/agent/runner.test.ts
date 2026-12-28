@@ -1685,8 +1685,12 @@ describe("opt-in owned-book capital sizing", () => {
       expect((futuresQuote ?? client.futuresQuote).mock.calls).toHaveLength(1);
     },
   );
-  it("opens at the agent's own target and refuses one below zero", async () => {
-    const run = async (stopLossPrice: number) => {
+  it("opens at the agent's own target and refuses one below zero or inside the fees", async () => {
+    const run = async (
+      stopLossPrice: number,
+      targetR = 4,
+      takeProfitPrice?: number,
+    ) => {
       const client = sizedClient({ futuresQuote: shortQuote });
       const deps = sizedDeps(true, client, {
         ...VALID_OPEN,
@@ -1695,14 +1699,14 @@ describe("opt-in owned-book capital sizing", () => {
             ...VALID_OPEN.actions[0],
             side: "short",
             stopLossPrice,
-            takeProfitPrice: 10_000,
+            takeProfitPrice,
           },
         ],
       });
-      deps.spec.risk.targetR = 4;
+      deps.spec.risk.targetR = targetR;
       return { planned: (await runCycle(deps)).planned[0], client };
     };
-    const near = await run(70_000);
+    const near = await run(70_000, 4, 10_000);
     expect(near.planned.executed).toBe(true);
     expect(near.planned.takeProfitRepair).toEqual({
       requestedTakeProfitPrice: 10_000,
@@ -1712,12 +1716,19 @@ describe("opt-in owned-book capital sizing", () => {
     expect(near.client.openFutures.mock.calls[0][0].takeProfitPrice).toBe(
       55_000,
     );
-    const far = await run(90_000);
-    expect(far.planned).toMatchObject({
-      accepted: false,
-      code: "reward_risk_out_of_reach",
-    });
-    expect(far.client.openFutures).not.toHaveBeenCalled();
+    // Closer than the policy's floor of 1.5: the owner's number stands.
+    const close = await run(70_000, 1);
+    expect(close.client.openFutures.mock.calls[0][0].takeProfitPrice).toBe(
+      64_000,
+    );
+    for (const [stop, targetR, code] of [
+      [90_000, 4, "reward_risk_out_of_reach"],
+      [67_050, 0.5, "capital_quote_reward_risk_too_low"],
+    ] as const) {
+      const refused = await run(stop, targetR);
+      expect(refused.planned).toMatchObject({ accepted: false, code });
+      expect(refused.client.openFutures).not.toHaveBeenCalled();
+    }
   });
   it("leaves a compliant take-profit and records no repair", async () => {
     const client = sizedClient();
@@ -3511,18 +3522,15 @@ describe("repairFuturesTakeProfit (runner auto-clamps weak-model triggers)", () 
         });
   });
 
-  it("moves that target only outwards, to the capital floor", () => {
+  it("keeps that target where a capital floor asks for more", () => {
     const costed = { ...quote, futuresFeeBps: 5, estimatedEntryFeeMusd: 0.05 };
-    const at = (floor: number, targetR: number) => {
-      const r = repairFuturesTakeProfit(longOpen, costed, floor, targetR);
-      return [
-        r.reason,
-        (r.action as { takeProfitPrice: number }).takeProfitPrice,
-      ];
-    };
-    expect(at(2, 3)).toEqual(["own_multiple", 70000]);
-    expect(at(3, 3)[0]).toBe("below_reward_risk_floor");
-    expect(at(3, 3)[1]).toBeGreaterThan(70000);
+    for (const floor of [2, 3, 4])
+      expect(repairFuturesTakeProfit(longOpen, costed, floor, 3)).toMatchObject(
+        {
+          reason: "own_multiple",
+          action: { takeProfitPrice: 70000 },
+        },
+      );
   });
 
   it("refuses a short whose own target would be below zero", () => {

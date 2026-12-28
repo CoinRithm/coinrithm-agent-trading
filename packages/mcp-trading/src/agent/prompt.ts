@@ -761,11 +761,9 @@ export function buildUserPrompt(
     stopFloor?: StopFloorRisk;
     openTrades?: OpenTradeRisk;
     /** Only for an agent whose entry conditions include the candle. */
-    entryRule?: {
-      candidates: readonly EntryCandidate[];
-      whole: boolean;
-      targetR?: number;
-    };
+    entryRule?: { candidates: readonly EntryCandidate[]; whole: boolean };
+    /** The multiple of the stop distance the runner sets every target at. */
+    targetR?: number;
     promptV1?: boolean;
   } = {},
 ): string {
@@ -893,7 +891,7 @@ export function buildUserPrompt(
             (c) => !blockedFutures.has(baseSymbol(c.symbol)),
           ),
           opts.entryRule.whole,
-          opts.entryRule.targetR,
+          opts.targetR,
         ),
       );
     if (opts.stopFloor && !opts.entryRule?.whole)
@@ -903,7 +901,10 @@ export function buildUserPrompt(
           ...(entryChoices?.blocked ?? []).map((e) => e.symbol),
         ]),
       );
-    const minRewardRisk = opts.capitalSizing?.minRewardRisk;
+    const minRewardRisk =
+      opts.targetR === undefined
+        ? opts.capitalSizing?.minRewardRisk
+        : undefined;
     if (
       typeof minRewardRisk === "number" &&
       Number.isFinite(minRewardRisk) &&

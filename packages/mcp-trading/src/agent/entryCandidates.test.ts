@@ -264,7 +264,7 @@ describe("entries that are ready to open", () => {
         }
   });
 
-  it("prints the target the runner sets, and the farther one with a floor", () => {
+  it("prints the target the runner sets, whatever the capital floor", () => {
     const at = (targetR: number, minRewardRisk: number | undefined) => {
       const spec = agent({ targetR });
       if (minRewardRisk) spec.capitalSizing!.minRewardRisk = minRewardRisk;
@@ -276,11 +276,8 @@ describe("entries that are ready to open", () => {
       );
     };
     // 6 x atr14 = 6% away from 200: stops at 188 and 212.
-    expect(at(3, undefined)).toEqual([236, 164]);
-    expect(at(3, 2)).toEqual([236, 164]);
-    const [long, short] = at(3, 4);
-    expect(long).toBeGreaterThan(248);
-    expect(short).toBeLessThan(152);
+    for (const floor of [undefined, 2, 4])
+      expect(at(3, floor)).toEqual([236, 164]);
     const { candidates } = entryCandidates(
       agent({ targetR: 5 }),
       seen([flag()]),

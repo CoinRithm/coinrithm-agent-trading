@@ -62,6 +62,14 @@ describe("futures entry rules stated with the agent's own numbers", () => {
     expect(text).toContain("A target exactly 2x the stop distance FAILS");
     // Nothing held: no add rule.
     expect(text).not.toContain("You already hold futures on");
+    // The runner sets the target itself, so there is no target to judge.
+    expect(
+      buildUserPrompt(baseObs(), undefined, {
+        venues: ["futures"],
+        capitalSizing: policy(2),
+        targetR: 3,
+      }),
+    ).not.toContain("REWARD:RISK FLOOR");
   });
 
   it("forbids adds under a capital policy (sizing needs SL/TP, an add cannot carry them)", () => {
