@@ -26,7 +26,10 @@ export interface EntryCandidate {
   stopPct?: number;
   /** 1x fits the minimum margin where the cap does not. Advice only. */
   suggestedLeverage?: 1;
-  /** With a reward:risk floor: the nearest target that is accepted. */
+  /**
+   * With a reward:risk floor: the nearest target that is accepted. With
+   * risk.targetR: the target the runner sets.
+   */
   takeProfitPrice?: number;
   /** What the runner measured for each condition. */
   note: string;
@@ -163,7 +166,7 @@ export const askAgain = (candidates: readonly EntryCandidate[]): string =>
   [
     "ASKED AGAIN: your answer a moment ago opened none of the ENTRY CANDIDATES above and named none of them.",
     `They are complete right now: ${candidates.map((c) => `${c.symbol} ${c.side}`).join(", ")}. The runner measured every entry condition on each of them.`,
-    "Answer once more. Open them from the top down with the printed stop and target, or skip and name in your reason the coin and the headline or cap that speaks against it.",
+    "Answer once more. Open them from the top down with the printed prices, or skip and name in your reason the coin and the headline or cap that speaks against it.",
   ].join("\n");
 
 /** The prices of one entry, or why the runner would refuse it. */
@@ -222,7 +225,12 @@ function entryPrices(
   const ratio = usesCapitalSizing(spec)
     ? spec.capitalSizing?.minRewardRisk
     : undefined;
-  if (!floor || stopLossPrice === undefined || ratio === undefined)
+  const multiple = spec.risk.targetR;
+  if (
+    !floor ||
+    stopLossPrice === undefined ||
+    (ratio === undefined && multiple === undefined)
+  )
     return {
       price,
       ...hint,
@@ -233,7 +241,13 @@ function entryPrices(
   // included.
   const distance = Math.abs(price - stopLossPrice) / price;
   const atRisk = distance + FEE + (1 - up * distance) * FEE;
-  const target = (1 + up * (FEE + ratio * atRisk)) / (1 - up * FEE);
+  const targets = [
+    ...(ratio === undefined
+      ? []
+      : [(1 + up * (FEE + ratio * atRisk)) / (1 - up * FEE)]),
+    ...(multiple === undefined ? [] : [1 + up * multiple * distance]),
+  ];
+  const target = up > 0 ? Math.max(...targets) : Math.min(...targets);
   if (!(target > 0)) return "reward_risk_out_of_reach";
   return {
     price,

@@ -289,6 +289,14 @@ export function validateSkill(
           "risk.minStopDistanceAtr must be a number between 0.5 and 20 (times atr14; omit for no floor)",
         );
     }
+    if (r.targetR !== undefined) {
+      const d = r.targetR;
+      if (typeof d !== "number" || !Number.isFinite(d) || d < 0.5 || d > 10)
+        add(
+          "skill_risk_target",
+          "risk.targetR must be a number between 0.5 and 10 (times the distance to the stop; omit to let the model pick the target)",
+        );
+    }
     if (!Array.isArray(r.watchlist) || r.watchlist.length === 0)
       add(
         "skill_risk_watchlist",

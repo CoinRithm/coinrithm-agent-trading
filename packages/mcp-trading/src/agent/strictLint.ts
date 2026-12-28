@@ -79,6 +79,7 @@ const ALLOWED_KEYS: Record<string, string[] | null> = {
     "requireStopLoss",
     "minStopDistancePct",
     "minStopDistanceAtr",
+    "targetR",
     "watchlist",
     "blocklist",
     "direction",

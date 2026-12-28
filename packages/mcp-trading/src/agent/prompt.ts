@@ -300,6 +300,11 @@ export function buildSystemPrompt(
                 `- MINIMUM STOP DISTANCE ${stopFloorLabel(r)}: a futures_open whose stopLossPrice is closer than that to the current price is rejected (stop_too_close). Fees are a fixed share of the position, so a tight stop hands them most of what you risk. The closest accepted stop per coin is printed each cycle; use it or a structural level beyond it, with a smaller position. Moving the stop of an open trade closer than that is refused as well. A thesis price level closes the trade like a stop, so one inside this distance is dropped: when your stop already marks the level, state only maxHoldMinutes.`,
               ]
             : []),
+          ...(r.targetR !== undefined
+            ? [
+                `- TARGET: the runner sets takeProfitPrice on every new futures_open, at ${r.targetR} x the distance to its stopLossPrice. Leave takeProfitPrice out and decide the stop: a wider stop moves the target further away.`,
+              ]
+            : []),
         ]
       : []),
     ...(r.holdToStopOrTarget === true && hasFutures
@@ -714,6 +719,7 @@ export function stopFloorLines(
 export function entryCandidateLines(
   candidates: readonly EntryCandidate[],
   whole: boolean,
+  targetR?: number,
 ): string[] {
   if (candidates.length === 0)
     return whole
@@ -732,7 +738,9 @@ export function entryCandidateLines(
       }${
         c.takeProfitPrice === undefined
           ? ""
-          : `, takeProfitPrice ${c.takeProfitPrice} or ${long ? "higher" : "lower"}`
+          : targetR !== undefined
+            ? `, target ${c.takeProfitPrice} set by the runner`
+            : `, takeProfitPrice ${c.takeProfitPrice} or ${long ? "higher" : "lower"}`
       }${c.suggestedLeverage === 1 ? ". Use 1x here to meet the minimum margin" : ""}. Measured: ${c.note}`;
     }),
   ];
@@ -753,7 +761,11 @@ export function buildUserPrompt(
     stopFloor?: StopFloorRisk;
     openTrades?: OpenTradeRisk;
     /** Only for an agent whose entry conditions include the candle. */
-    entryRule?: { candidates: readonly EntryCandidate[]; whole: boolean };
+    entryRule?: {
+      candidates: readonly EntryCandidate[];
+      whole: boolean;
+      targetR?: number;
+    };
     promptV1?: boolean;
   } = {},
 ): string {
@@ -881,6 +893,7 @@ export function buildUserPrompt(
             (c) => !blockedFutures.has(baseSymbol(c.symbol)),
           ),
           opts.entryRule.whole,
+          opts.entryRule.targetR,
         ),
       );
     if (opts.stopFloor && !opts.entryRule?.whole)

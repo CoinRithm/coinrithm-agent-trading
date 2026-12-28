@@ -244,6 +244,32 @@ describe("entries that are ready to open", () => {
         }
   });
 
+  it("prints the target the runner sets, and the farther one with a floor", () => {
+    const at = (targetR: number, minRewardRisk: number | undefined) => {
+      const spec = agent({ targetR });
+      if (minRewardRisk) spec.capitalSizing!.minRewardRisk = minRewardRisk;
+      else delete spec.capitalSizing;
+      return (["long", "short"] as const).map(
+        (bias) =>
+          entryCandidates(spec, seen([flag({ bias })])).candidates[0]
+            .takeProfitPrice,
+      );
+    };
+    // 6 x atr14 = 6% away from 200: stops at 188 and 212.
+    expect(at(3, undefined)).toEqual([236, 164]);
+    expect(at(3, 2)).toEqual([236, 164]);
+    const [long, short] = at(3, 4);
+    expect(long).toBeGreaterThan(248);
+    expect(short).toBeLessThan(152);
+    const { candidates } = entryCandidates(
+      agent({ targetR: 5 }),
+      seen([flag()]),
+    );
+    expect(entryCandidateLines(candidates, true, 5)[1]).toContain(
+      "stopLossPrice 188 or lower (6% away), target 260 set by the runner.",
+    );
+  });
+
   it("leaves out what the agent has not set", () => {
     const bare = agent({ minStopDistanceAtr: undefined });
     expect(entryCandidates(bare, seen([flag()])).candidates).toEqual([

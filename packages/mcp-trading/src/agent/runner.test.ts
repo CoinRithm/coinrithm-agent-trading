@@ -1670,6 +1670,40 @@ describe("opt-in owned-book capital sizing", () => {
       expect((futuresQuote ?? client.futuresQuote).mock.calls).toHaveLength(1);
     },
   );
+  it("opens at the agent's own target and refuses one below zero", async () => {
+    const run = async (stopLossPrice: number) => {
+      const client = sizedClient({ futuresQuote: shortQuote });
+      const deps = sizedDeps(true, client, {
+        ...VALID_OPEN,
+        actions: [
+          {
+            ...VALID_OPEN.actions[0],
+            side: "short",
+            stopLossPrice,
+            takeProfitPrice: 10_000,
+          },
+        ],
+      });
+      deps.spec.risk.targetR = 4;
+      return { planned: (await runCycle(deps)).planned[0], client };
+    };
+    const near = await run(70_000);
+    expect(near.planned.executed).toBe(true);
+    expect(near.planned.takeProfitRepair).toEqual({
+      requestedTakeProfitPrice: 10_000,
+      appliedTakeProfitPrice: 55_000,
+      reason: "own_multiple",
+    });
+    expect(near.client.openFutures.mock.calls[0][0].takeProfitPrice).toBe(
+      55_000,
+    );
+    const far = await run(90_000);
+    expect(far.planned).toMatchObject({
+      accepted: false,
+      code: "reward_risk_out_of_reach",
+    });
+    expect(far.client.openFutures).not.toHaveBeenCalled();
+  });
   it("leaves a compliant take-profit and records no repair", async () => {
     const client = sizedClient();
     const result = await runCycle(
@@ -3437,10 +3471,61 @@ describe("repairFuturesTakeProfit (runner auto-clamps weak-model triggers)", () 
     );
   });
 
+  it("sets the agent's own multiple of the stop distance, whatever was asked", () => {
+    const shortOpen = {
+      ...longOpen,
+      side: "short" as const,
+      stopLossPrice: 68000,
+    };
+    for (const [open, target] of [
+      [longOpen, 70000],
+      [shortOpen, 64000],
+    ] as const)
+      for (const takeProfitPrice of [undefined, 66500, 71000, 60000])
+        expect(
+          repairFuturesTakeProfit(
+            { ...open, takeProfitPrice },
+            quote,
+            undefined,
+            3,
+          ),
+        ).toEqual({
+          action: { ...open, takeProfitPrice: target },
+          repaired: true,
+          reason: "own_multiple",
+        });
+  });
+
+  it("moves that target only outwards, to the capital floor", () => {
+    const costed = { ...quote, futuresFeeBps: 5, estimatedEntryFeeMusd: 0.05 };
+    const at = (floor: number, targetR: number) => {
+      const r = repairFuturesTakeProfit(longOpen, costed, floor, targetR);
+      return [
+        r.reason,
+        (r.action as { takeProfitPrice: number }).takeProfitPrice,
+      ];
+    };
+    expect(at(2, 3)).toEqual(["own_multiple", 70000]);
+    expect(at(3, 3)[0]).toBe("below_reward_risk_floor");
+    expect(at(3, 3)[1]).toBeGreaterThan(70000);
+  });
+
+  it("refuses a short whose own target would be below zero", () => {
+    const wide = { ...longOpen, side: "short" as const, stopLossPrice: 100500 };
+    expect(repairFuturesTakeProfit(wide, quote, undefined, 2)).toEqual({
+      action: wide,
+      repaired: false,
+      outOfReach: true,
+    });
+  });
+
   it("does not fabricate a TP when no usable stop is present", () => {
     const noStop = { ...longOpen };
     delete (noStop as { stopLossPrice?: number }).stopLossPrice;
-    expect(repairFuturesTakeProfit(noStop, quote).repaired).toBe(false);
+    for (const targetR of [undefined, 3])
+      expect(
+        repairFuturesTakeProfit(noStop, quote, undefined, targetR),
+      ).toEqual({ action: noStop, repaired: false });
   });
 
   it("is a no-op for non-futures_open actions", () => {
