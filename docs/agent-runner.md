@@ -356,7 +356,9 @@ triggerPolicy:
   whatever the model proposes, as the Studio's strategy test does. It takes the
   place of a capital policy's `minRewardRisk`, which judges targets the model
   picks; the target only has to pay both fees. A short whose target would lie
-  below zero is refused (`reward_risk_out_of_reach`). An add carries no target.
+  below zero is refused (`reward_risk_out_of_reach`). A new position needs a
+  stop, also without `requireStopLoss` (`missing_stop_loss`); an add keeps the
+  levels of the open trade.
 - `risk.holdToStopOrTarget` leaves a futures trade alone once it has a stop and a
   target. The runner refuses `futures_close` and `futures_set_sltp` on it
   (`held_to_stop_or_target`), and an open trade like that does not wake the

@@ -49,8 +49,8 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   back when it is switched off. Agents without the setting are unchanged.
 - Agent runner: optional `risk.targetR` sets the target of a new futures trade as
   a multiple of the distance to its stop, whatever the model proposes, and takes
-  the place of `capitalSizing.minRewardRisk`. Agents without it keep the model's
-  target and that floor.
+  the place of `capitalSizing.minRewardRisk`. A new position then always needs a
+  stop. Agents without it keep the model's target and that floor.
 - Agent prompt: open positions follow the strategy's own exit rules. The old text
   told every agent to move the stop to entry and trail it, which earned less
   than leaving the trade alone in the same two-year test.
