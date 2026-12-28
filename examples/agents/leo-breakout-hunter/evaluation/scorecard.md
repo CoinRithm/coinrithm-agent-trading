@@ -7,7 +7,7 @@ Primary objective: **realized PnL**. Breakout books win about one trade in three
 - **Realized PnL:** positive over 7 and 30 days, net of failed breaks.
 - **Reward to risk on closed trades:** 3.0, which is also the runner floor.
 - **Win rate:** 25-40% is normal for breakouts with a 3x target.
-- **Failed-break cost:** losses near 0.75% of equity.
+- **Failed-break cost:** losses near 2% of equity, 4% on an entry rated 0.85 or more.
 - **Follow-through:** at least 40% of breaks reach +1R before the stop.
 - **Activity:** 10 to 25 entries a month. None for two weeks means the filters never fire; several a day means he is back to noise.
 - **Discovery hygiene:** zero trades on discovered coins ranked outside the top 100.

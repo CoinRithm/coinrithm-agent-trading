@@ -1,18 +1,18 @@
 {
-  "configHash": "sha256:ee99a0fd938386acb6818c89632221bb85693d0c12b4a63b94a016a6bdc31101",
+  "configHash": "sha256:2e208a2b8957b9049c0f96d9ace8dab80f10728d6bbd4e1fd3cf89c9c3c9cf25",
   "contentHashes": {
-    "agent.md": "sha256:2987a5b9be3c83a7835a5d274335c57abeb816905e75ccbcfec4b133cfb6367b",
+    "agent.md": "sha256:4162094f11b10799831ae2991b9a5f0e6f7288d8a1cd8f21949f24ebed3149d2",
     "character/abstention.yaml": "sha256:8c7e78658c35687ec8ad8759f3bcea04525548467b70573f618dc8215adefde2",
     "character/entries.md": "sha256:3d07f3c39673ffebb528b7fd8559b2511e5c5b3ceb665ff1802a6ab3572f3163",
     "character/exits.md": "sha256:62d3fe1e8dc5fd19ca889db59b396728318c1d4a55404dd148bb08c4554a623f",
     "character/guards.md": "sha256:8d7c04425964c7496962fb9826fba8c2008b38f321a5cf051e717e504825fdff",
-    "character/limits.yaml": "sha256:4869e33ff6972e36c6ef1bfafb135e39977e1da18138d8facac72b3d896764be",
+    "character/limits.yaml": "sha256:2bdfc0d1fd71c1fbcdabb8057c9c550f45a9af3e138967ade788203d5388b2cd",
     "character/persona.md": "sha256:71e8bb2a6c8f8e7b9388e972eaad39a93e38963c805417bb34aac851c7f129df",
     "character/research.md": "sha256:570cb77c710074c1564553e20261ee0079f396dfc7eb85ef584be82838ccf97e",
-    "character/risk.yaml": "sha256:110f747f6534490cc35d05884e13a87dbc592e493a3ed9bee26669d00a22c266",
-    "character/sizing.md": "sha256:8258933ee4fff2c8c0710cbac1fbf274b933abb974a1a55797a681f2b7c8c28f",
+    "character/risk.yaml": "sha256:63b21a6252672ae870006fab28703d5a57b531baf0dffd59ffae2b624c13ffa9",
+    "character/sizing.md": "sha256:90f0b32570abe2c59e91c9d78ca7c19d7aec787369493a79c5965fcea9ca1499",
     "character/sizing.yaml": "sha256:8368898b06eb443f65da85ef0867918400af3657fa220c34377c60d35bbf8e3c",
-    "character/thesis.md": "sha256:2abbf1748cfaaa2ac42d2dd8b958e4ae8b3cccf77b4e633328be40064faf7ae1",
+    "character/thesis.md": "sha256:18361e7d5cd4188efc184cd210d3e3589f0e7f07d1b6c0d004f3356c0d3edc73",
     "character/universe.yaml": "sha256:35c5a66284a58f849b108e8216170bbed5baf605588684a3e4383e7e3ba9a807",
     "functionality/coinrithm.yaml": "sha256:4a3dbb182955bd7bb86db636baf5c247bf4db5947811293762951c42de31455b",
     "journal/notes.md": "sha256:931fe973205d1b9c10789e1d00c9b55cd945604623bc43479d29e3c84f50be7c",
@@ -74,17 +74,17 @@
       "universe_scan"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.75,
+      "cashReservePct": 15,
+      "futuresRiskPct": 2,
       "highConviction": {
-        "futuresRiskPct": 2.5,
+        "futuresRiskPct": 4,
         "minConfidence": 0.85,
         "perTicketCapitalPct": 50
       },
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 12,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 70,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
@@ -99,7 +99,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 40000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 0,
       "maxWritesPerCycle": 6
     },
@@ -198,7 +198,7 @@
       "maxConcurrentPositions": 6,
       "maxLeverage": 4,
       "minStopDistanceAtr": 6,
-      "perTradeMarginMusd": 30000,
+      "perTradeMarginMusd": 50000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
@@ -267,17 +267,17 @@
       "universe_scan"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.75,
+      "cashReservePct": 15,
+      "futuresRiskPct": 2,
       "highConviction": {
-        "futuresRiskPct": 2.5,
+        "futuresRiskPct": 4,
         "minConfidence": 0.85,
         "perTicketCapitalPct": 50
       },
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 12,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 70,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
@@ -292,7 +292,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 40000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 1000000,
       "maxWritesPerCycle": 6
     },
@@ -391,7 +391,7 @@
       "maxConcurrentPositions": 6,
       "maxLeverage": 4,
       "minStopDistanceAtr": 6,
-      "perTradeMarginMusd": 30000,
+      "perTradeMarginMusd": 50000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,

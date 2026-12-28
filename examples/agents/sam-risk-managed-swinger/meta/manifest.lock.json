@@ -1,16 +1,16 @@
 {
-  "configHash": "sha256:c0969c849255db0aaba49fd7e6e173868fe320631ed38f9c298a33f84d4cb96d",
+  "configHash": "sha256:5c704ae7f1edaaaf0ba44fd2fcaf5e68fa0b0ab2b3f1f5ac610f026cf3320816",
   "contentHashes": {
-    "agent.md": "sha256:3c227dba264caaec8a18ce43f154ded8aeafd6e3ad75affc018e71168de48d85",
+    "agent.md": "sha256:b27002879a26289e43b98bd39d2055d07a60d6bc595ffd86a6e571d30262d247",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
     "character/entries.md": "sha256:1fe77a6c2aeb0e6757f98f68fca76af2c45961405f1d68006fb8c89693c6b4b7",
     "character/exits.md": "sha256:3deeac858724046c4c94a7171e58244dbd341e2e0eea2cf5f410d089163f0610",
     "character/guards.md": "sha256:1f9f909b64a8fe9e46beb232af2101709cf5eef93cb1d055811024ebd521f371",
-    "character/limits.yaml": "sha256:cb4e9d2fa47543fc1733bbb632d889c8121330feaaf2efbc13d00f03eec49d3b",
+    "character/limits.yaml": "sha256:ca1692a13bc08b193e2e74a504b3a9d6f0c4087b69b96927914a62ded9f1fba5",
     "character/persona.md": "sha256:04dd96237a2c12ffb381f1b1732aead1796d8620ca7e3e4fc3c78c69263d210f",
     "character/research.md": "sha256:0fe06b6e77328b2e3d3b56e1e80c924add7279ab9b1e833db1ac70d4b4a0c3bf",
-    "character/risk.yaml": "sha256:d84a98bc09aa13e11e4c8b59eefd097d8a22e75015eb44183adecd753433de83",
-    "character/sizing.md": "sha256:6f6cb8b720f0825213c4700dc21bb6192b7884d9536eab814b556544a7d217ed",
+    "character/risk.yaml": "sha256:d14ce7d7a86e2d0885413f0dd61f65feca83aa4bc1ce7e83ac93c740e620149e",
+    "character/sizing.md": "sha256:eb772d070baa36b0b41b9f78205cd7cc0d65296a03db973883e2da7b9e96c454",
     "character/sizing.yaml": "sha256:7d0bbcb9718b94860266574922bc525c99ad74152061cc056d7e92bd04c0febc",
     "character/thesis.md": "sha256:d8559a9f6f581872a7f37badeb6cf6b3ce627c8a8d850a162640b8e3e70c0b5d",
     "functionality/coinrithm.yaml": "sha256:4a3dbb182955bd7bb86db636baf5c247bf4db5947811293762951c42de31455b",
@@ -70,12 +70,12 @@
       "news"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.75,
+      "cashReservePct": 15,
+      "futuresRiskPct": 1.5,
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 12,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 50,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
@@ -90,7 +90,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 24000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 0,
       "maxWritesPerCycle": 5
     },
@@ -177,7 +177,7 @@
       "maxConcurrentPositions": 5,
       "maxLeverage": 3,
       "minStopDistanceAtr": 4,
-      "perTradeMarginMusd": 6000,
+      "perTradeMarginMusd": 25000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
@@ -232,12 +232,12 @@
       "news"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.75,
+      "cashReservePct": 15,
+      "futuresRiskPct": 1.5,
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 12,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 50,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
@@ -252,7 +252,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 24000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 1000000,
       "maxWritesPerCycle": 5
     },
@@ -339,7 +339,7 @@
       "maxConcurrentPositions": 5,
       "maxLeverage": 3,
       "minStopDistanceAtr": 4,
-      "perTradeMarginMusd": 6000,
+      "perTradeMarginMusd": 25000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,

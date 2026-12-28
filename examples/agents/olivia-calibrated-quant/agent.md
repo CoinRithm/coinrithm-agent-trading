@@ -27,7 +27,7 @@ sizing:
 capitalSizing:
   version: equity_fraction_v1
   futuresRiskPct: 0.5 # unused: no futures venue (the policy still requires a value)
-  pmMaxLossPct: 2 # stake per prediction-market bet, % of equity
+  pmMaxLossPct: 3 # stake per prediction-market bet, % of equity (1,500 of a 50,000 book)
   perTicketCapitalPct: 4 # stake ceiling per bet, % of equity
   totalCapitalPct: 40 # all open stakes together, % of equity
   cashReservePct: 20 # cash never committed, % of equity
