@@ -14,7 +14,7 @@
     "character/sizing.yaml": "sha256:78f24234cac0b2085e5f065136d4c7a3c118a410bb8410929aa8290044cd05d0",
     "character/thesis.md": "sha256:60c855a03b6160bfcf4dc33fedb05995b3167c26a1e880ea0aefb05cf5d1c4eb",
     "character/universe.yaml": "sha256:79c074f7c5d4ec499552287339a9b296146578e12fb706c2ae998651f7c8daaa",
-    "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
+    "functionality/coinrithm.yaml": "sha256:f43d814f1dbafd585a7543b8571a8c47df758e591443b31c71c4977a7d9f0f0b",
     "journal/notes.md": "sha256:b2457f7fee4be0e20b52669184502626ed54778a64f7dd4abda88398caa7fa4d",
     "runtime.yaml": "sha256:bf074f710fa3edd8858ab7d682b3151b1571d725119790e5a80cef33ad3f92a2",
     "safety/killSwitch.yaml": "sha256:e33291a87d7a0a006a0c911ddea1cd4eab35dc0020720e7703c2c57d6e778004"

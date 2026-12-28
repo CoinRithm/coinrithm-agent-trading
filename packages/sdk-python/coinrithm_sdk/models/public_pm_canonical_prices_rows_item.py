@@ -5,6 +5,8 @@ from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="PublicPmCanonicalPricesRowsItem")
 
 
@@ -15,10 +17,12 @@ class PublicPmCanonicalPricesRowsItem:
         name (str):
         probabilities (list[float | None]): In `venues` order, in percent (0-100); null where that venue
             has no price for the outcome.
+        aliases (list[str] | Unset): How other venues word the same outcome; empty when they all use `name`.
     """
 
     name: str
     probabilities: list[float | None]
+    aliases: list[str] | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         name = self.name
@@ -29,6 +33,10 @@ class PublicPmCanonicalPricesRowsItem:
             probabilities_item = probabilities_item_data
             probabilities.append(probabilities_item)
 
+        aliases: list[str] | Unset = UNSET
+        if not isinstance(self.aliases, Unset):
+            aliases = self.aliases
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -37,6 +45,8 @@ class PublicPmCanonicalPricesRowsItem:
                 "probabilities": probabilities,
             }
         )
+        if aliases is not UNSET:
+            field_dict["aliases"] = aliases
 
         return field_dict
 
@@ -58,9 +68,12 @@ class PublicPmCanonicalPricesRowsItem:
 
             probabilities.append(probabilities_item)
 
+        aliases = cast(list[str], d.pop("aliases", UNSET))
+
         public_pm_canonical_prices_rows_item = cls(
             name=name,
             probabilities=probabilities,
+            aliases=aliases,
         )
 
         return public_pm_canonical_prices_rows_item

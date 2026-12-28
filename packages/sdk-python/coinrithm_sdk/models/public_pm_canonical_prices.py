@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from attrs import define as _attrs_define
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.public_pm_canonical_prices_rows_item import PublicPmCanonicalPricesRowsItem
     from ..models.public_pm_canonical_prices_venues_item import PublicPmCanonicalPricesVenuesItem
@@ -16,17 +18,21 @@ T = TypeVar("T", bound="PublicPmCanonicalPrices")
 @_attrs_define
 class PublicPmCanonicalPrices:
     """One column per venue, one row per outcome, most likely first, at most
-    ten. Outcomes pair by identical label only (case, accents and spacing
-    aside); Yes/No, leftover buckets and number-only labels never pair. An
-    identical label does not prove identical contract rules.
+    ten. Outcomes pair by the same label (case, accents and spacing aside)
+    and, since 28 December 2026, by labels that name the same thing in
+    other words, such as "25 bps increase" and "Hike 25bps"; `aliases` then
+    lists the other wordings. The pairing reads labels and titles, never
+    prices. A shared row does not prove identical contract rules.
 
         Attributes:
             venues (list[PublicPmCanonicalPricesVenuesItem]):
             rows (list[PublicPmCanonicalPricesRowsItem]):
+            shared_answer_count (int | Unset): Outcomes two or more venues share, also beyond the ten rows.
     """
 
     venues: list[PublicPmCanonicalPricesVenuesItem]
     rows: list[PublicPmCanonicalPricesRowsItem]
+    shared_answer_count: int | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         venues = []
@@ -39,6 +45,8 @@ class PublicPmCanonicalPrices:
             rows_item = rows_item_data.to_dict()
             rows.append(rows_item)
 
+        shared_answer_count = self.shared_answer_count
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -47,6 +55,8 @@ class PublicPmCanonicalPrices:
                 "rows": rows,
             }
         )
+        if shared_answer_count is not UNSET:
+            field_dict["sharedAnswerCount"] = shared_answer_count
 
         return field_dict
 
@@ -70,9 +80,12 @@ class PublicPmCanonicalPrices:
 
             rows.append(rows_item)
 
+        shared_answer_count = d.pop("sharedAnswerCount", UNSET)
+
         public_pm_canonical_prices = cls(
             venues=venues,
             rows=rows,
+            shared_answer_count=shared_answer_count,
         )
 
         return public_pm_canonical_prices

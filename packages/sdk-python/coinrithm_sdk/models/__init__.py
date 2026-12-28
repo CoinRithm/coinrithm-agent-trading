@@ -500,6 +500,7 @@ from .public_pm_canonical_detail_response_members_item_top_outcomes_item import 
     PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem,
 )
 from .public_pm_canonical_detail_response_merged_into_type_0 import PublicPmCanonicalDetailResponseMergedIntoType0
+from .public_pm_canonical_detail_response_topics_item import PublicPmCanonicalDetailResponseTopicsItem
 from .public_pm_canonical_list_response import PublicPmCanonicalListResponse
 from .public_pm_canonical_list_response_data_item import PublicPmCanonicalListResponseDataItem
 from .public_pm_canonical_list_response_data_item_venues_item import PublicPmCanonicalListResponseDataItemVenuesItem
@@ -556,6 +557,7 @@ from .public_pm_events_response_pagination import PublicPmEventsResponsePaginati
 from .public_pm_expiring_events_response import PublicPmExpiringEventsResponse
 from .public_pm_expiring_events_response_meta import PublicPmExpiringEventsResponseMeta
 from .public_pm_expiring_events_response_meta_window import PublicPmExpiringEventsResponseMetaWindow
+from .public_pm_listing_result import PublicPmListingResult
 from .public_pm_microstructure_outcome_type_0 import PublicPmMicrostructureOutcomeType0
 from .public_pm_order_book_ask_evidence import PublicPmOrderBookAskEvidence
 from .public_pm_order_book_level import PublicPmOrderBookLevel
@@ -1186,6 +1188,7 @@ __all__ = (
     "PublicPmCanonicalDetailResponseMembersItemOrientation",
     "PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem",
     "PublicPmCanonicalDetailResponseMergedIntoType0",
+    "PublicPmCanonicalDetailResponseTopicsItem",
     "PublicPmCanonicalListResponse",
     "PublicPmCanonicalListResponseDataItem",
     "PublicPmCanonicalListResponseDataItemVenuesItem",
@@ -1238,6 +1241,7 @@ __all__ = (
     "PublicPmExpiringEventsResponse",
     "PublicPmExpiringEventsResponseMeta",
     "PublicPmExpiringEventsResponseMetaWindow",
+    "PublicPmListingResult",
     "PublicPmMicrostructureOutcomeType0",
     "PublicPmOrderBookAskEvidence",
     "PublicPmOrderBookLevel",
