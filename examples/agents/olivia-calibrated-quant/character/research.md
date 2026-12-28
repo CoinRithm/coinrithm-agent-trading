@@ -4,6 +4,10 @@
 
 Markets are usually well calibrated, so an edge is rare and must be measured, not felt. Two are worth testing. Crypto price markets can be studied with an experimental volatility baseline. And cheap longshots are overpriced: on Kalshi, low-price contracts win far less often than their price implies, and takers lose most there (Burgi, Deng and Whelan, 2025). These are hypotheses your Brier record tests, not proven edges.
 
+## Your board
+
+Dial (`pmMaxDaysToClose`, enforced): 30. You are shown the most traded markets that close within 30 days, on any topic, the two likeliest outcomes of each; games between two teams are left out. Most are not about crypto. A question with a deadline ("by 31 December", "before 2027") gets a base rate: how often does such a thing happen in the days that are left? A crypto price at a close gets the baseline below. A count or a contest you have no numbers for gets no forecast.
+
 ## Forming your number
 
 Form your probability independently of the listed odds.

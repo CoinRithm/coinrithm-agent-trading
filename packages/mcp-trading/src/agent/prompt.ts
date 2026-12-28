@@ -373,7 +373,12 @@ export function buildSystemPrompt(
       : []),
     ...(hasPm && typeof r.pmMinEntryProbabilityPct === "number"
       ? [
-          `- PM ENTRY FLOOR: pm_open on an outcome whose market probability is below ${r.pmMinEntryProbabilityPct} points is REJECTED by the runner (the chosen outcome's own price; fees are not counted). Do not propose cheaper longshots; look for edge on outcomes priced at or above the floor.`,
+          // The rows print `prob` as 0..1 and this rule counts points of 100.
+          // A hosted agent read "53, 47, 63" as under a floor of 20 (2026-12-22),
+          // so the floor is also given in the rows' own unit.
+          v1
+            ? `- PM ENTRY FLOOR: pm_open on an outcome whose market probability is below ${r.pmMinEntryProbabilityPct} points is REJECTED by the runner (the chosen outcome's own price; fees are not counted). Do not propose cheaper longshots; look for edge on outcomes priced at or above the floor.`
+            : `- PM ENTRY FLOOR: pm_open on an outcome whose market probability is below ${r.pmMinEntryProbabilityPct} points is REJECTED by the runner (the chosen outcome's own price; fees are not counted). Points are \`prob\` times 100: the floor is a \`prob\` of ${(r.pmMinEntryProbabilityPct / 100).toFixed(2)}, and every row at or above it passes this rule. Do not propose cheaper longshots; look for edge on outcomes priced at or above the floor.`,
         ]
       : []),
     ...(hasPm && typeof r.pmMinEdgeGapPct === "number"

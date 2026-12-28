@@ -1279,6 +1279,17 @@ describe("PM entry floor in the hard caps", () => {
     const text = buildSystemPrompt(pmSpec, "strategy");
     expect(text).toContain("PM ENTRY FLOOR");
     expect(text).toContain("below 20 points is REJECTED");
+    // The rows print `prob` as 0..1, so the floor is given in that unit too.
+    expect(text).toContain("the floor is a `prob` of 0.20");
+    expect(
+      buildSystemPrompt(
+        { ...pmSpec, risk: { ...spec.risk, pmMinEntryProbabilityPct: 5 } },
+        "strategy",
+      ),
+    ).toContain("the floor is a `prob` of 0.05");
+    expect(
+      buildSystemPrompt(pmSpec, "strategy", { promptV1: true }),
+    ).not.toContain("the floor is a `prob`");
     expect(
       buildSystemPrompt({ ...pmSpec, risk: spec.risk }, "strategy"),
     ).not.toContain("PM ENTRY FLOOR");

@@ -352,6 +352,14 @@ export function validateSkill(
           "risk.pmMinMinutesToClose must be a number of minutes between 0 and 10080 (omit for no cutoff)",
         );
     }
+    if (r.pmMaxDaysToClose !== undefined) {
+      const d = r.pmMaxDaysToClose;
+      if (typeof d !== "number" || !Number.isFinite(d) || d < 1 || d > 365)
+        add(
+          "skill_risk_pm_horizon",
+          "risk.pmMaxDaysToClose must be a number of days between 1 and 365 (omit for no horizon)",
+        );
+    }
     // Fail-closed on the side restriction: a typo ("shorts_only") must never
     // silently mean "unrestricted" — that is exactly how a prose-only
     // constraint failed live on 2026-08-24.

@@ -693,7 +693,14 @@ only): `risk.pmMinEdgeGapPct` (forecast must beat the fee-inclusive cost by that
 `risk.pmMaxOpenPerEvent` (open bets per event, held plus this cycle),
 `risk.pmMaxOpenPerCoinHorizon` (open bets on one coin whose events end within
 24 h of each other, across events; unknown coin or end never blocks) and
-`risk.pmMinMinutesToClose` (skip markets whose known close is too near). The **hosted** scheduler (running this same agent spec for you,
+`risk.pmMinMinutesToClose` (skip markets whose known close is too near). One
+more PM setting shapes the list instead of checking the bet:
+`risk.pmMaxDaysToClose` (1 to 365) lists only markets whose known close is
+inside that many days, the two likeliest outcomes of each, the most traded
+first. An agent that trades prediction markets only then also stops searching
+by its first watchlist coin alone: it reads the 100 most traded open markets on
+any topic and keeps those inside the horizon, without head-to-head games. An
+agent that also trades coins keeps its coin search. The **hosted** scheduler (running this same agent spec for you,
 managed) is built and available — see `packages/scheduler/` and its README for
 the DB-driven, stateless, at-most-once-per-window runtime. This doc covers the
 self-host path.

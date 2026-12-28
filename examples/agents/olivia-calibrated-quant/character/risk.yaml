@@ -11,6 +11,7 @@ pmMinEdgeGapPct: 16 # forecast must beat the fee-inclusive cost by 16% of the ro
 pmMaxEdgePoints: 20 # ...but never by more than 20 points: claimed edges of 40+ lost 78% (FINDINGS-PM-DIALS.md)
 pmMaxOpenPerEvent: 2 # open bets on one event (same market slug) held at once
 pmMinMinutesToClose: 10 # never bet the last 10 minutes; the price already knows
+pmMaxDaysToClose: 30 # her board: the most traded markets that close within 30 days, on any topic
 # Indicators for these coins feed the volatility model that prices crypto markets.
 watchlist:
   - BTC
