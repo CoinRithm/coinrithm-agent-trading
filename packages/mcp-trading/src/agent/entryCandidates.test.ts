@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { askAgain, entryCandidates, overlooksAll } from "./entryCandidates.js";
+import {
+  askAgain,
+  entryCandidates,
+  entryView,
+  overlooksAll,
+} from "./entryCandidates.js";
 import { entryCandidateLines } from "./prompt.js";
 import { repairFuturesTakeProfit } from "./runner.js";
 import { parseSkill } from "./skill.js";
@@ -142,6 +147,34 @@ describe("a skip that passes over every complete setup", () => {
         actions: [{ type: "futures_close", positionId: 1 }],
       }),
     ).toBe(false);
+  });
+
+  it("shows the model those coins and what it still manages", () => {
+    const spec = agent({ holdToStopOrTarget: true });
+    const observation = seen([flag()]);
+    const { candidates } = entryCandidates(spec, observation);
+    const row = observation.watch[0];
+    const trade = (id: number, symbol: string, levels = {}) => ({
+      venue: "futures" as const,
+      id,
+      symbol,
+      side: "long",
+      ...levels,
+    });
+    observation.watch = ["ETH", "SOL", "ADA", "XRP", "BTC"].map((symbol) => ({
+      ...row,
+      symbol,
+    }));
+    observation.openPositions = [
+      trade(1, "SOL", { stopLossPrice: 1, takeProfitPrice: 9 }),
+      trade(2, "ADA"),
+    ];
+    observation.openOrders = [];
+    observation.spotHoldings = [{ symbol: "XRP", coinId: "52", quantity: 1 }];
+    const view = entryView(spec, observation, candidates);
+    // SOL runs to its stop or target by itself.
+    expect(view.watch.map((w) => w.symbol)).toEqual(["ETH", "ADA", "XRP"]);
+    expect(view.pmMarkets).toEqual([]);
   });
 
   it("asks again with the coins by name", () => {

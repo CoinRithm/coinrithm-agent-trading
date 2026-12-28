@@ -10,6 +10,7 @@ import {
   usesCapitalSizing,
 } from "./capitalSizing.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
+import { runsAlone } from "./openTradeRule.js";
 import { buildFuturesCapacity } from "./prompt.js";
 import { baseSymbol } from "./setups.js";
 import { stopFloorOf, stopLimit } from "./stopFloor.js";
@@ -102,6 +103,38 @@ function refusal(
     },
     observation,
   )?.code;
+}
+
+/**
+ * The part of a cycle that complete setups need: their coins and whatever the
+ * model still has to manage. In a prompt of 45,000 tokens about 14 coins and a
+ * dozen bets, small models miss the two lines that matter.
+ */
+export function entryView(
+  spec: AgentSpec,
+  observation: Observation,
+  candidates: readonly EntryCandidate[],
+): Pick<
+  Observation,
+  "watch" | "setups" | "pmMarkets" | "universeMovers" | "whaleContext"
+> {
+  const coins = new Set(
+    [
+      ...candidates,
+      ...observation.openPositions.filter((p) => !runsAlone(spec.risk, p)),
+      ...observation.openOrders,
+      ...(observation.spotHoldings ?? []),
+    ].map((coin) => baseSymbol(coin.symbol)),
+  );
+  const needed = (coin: { symbol: string }) =>
+    coins.has(baseSymbol(coin.symbol));
+  return {
+    watch: observation.watch.filter(needed),
+    setups: observation.setups.filter(needed),
+    pmMarkets: [],
+    universeMovers: undefined,
+    whaleContext: undefined,
+  };
 }
 
 /**

@@ -38,12 +38,18 @@ import { noteCandleLooks, restingCoins } from "./candleLooks.js";
 import {
   askAgain,
   entryCandidates,
+  entryView,
   isRuleFlag,
   OUTSIDE_MARKET,
   overlooksAll,
 } from "./entryCandidates.js";
 import { allowedSetups, fullyRuled, ruledSides } from "./entryPredicates.js";
-import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
+import {
+  estimateCostUsd,
+  evaluateGate,
+  noteLlmCall,
+  pmCanWait,
+} from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
 import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
@@ -1048,8 +1054,22 @@ async function runCycleCore(
     observationReceipt = buildObservationReceipt(observation);
     Object.assign(baseTrace, observationReceipt);
   }
+  // Complete setups alone woke this cycle, so the question is about them only.
+  // Prediction markets keep their own look at the agent's own interval.
+  const entriesOnly =
+    providerName !== "mechanical" &&
+    candidates.length > 0 &&
+    gate.codes.every((code) => code === "ENTRY_RULE") &&
+    (observation.pmMarkets.length === 0 || pmCanWait(state, policy, nowMs));
+  const withoutPm = spec.venues.filter((venue) => venue !== "pm");
+  if (entriesOnly) {
+    Object.assign(observation, entryView(spec, observation, candidates));
+    observationReceipt = buildObservationReceipt(observation);
+    Object.assign(baseTrace, observationReceipt);
+  }
   if (
     providerName !== "mechanical" &&
+    !entriesOnly &&
     spec.capabilities.includes("whale_context") &&
     spec.venues.includes("pm")
   ) {
@@ -1112,14 +1132,15 @@ async function runCycleCore(
     const actionAvailability = capacitySpent
       ? { excludeActionTypes: ["futures_open"] as const }
       : {};
-    const system = buildSystemPrompt(spec, mergedProse, {
+    const venues = entriesOnly ? withoutPm : spec.venues;
+    const system = buildSystemPrompt({ ...spec, venues }, mergedProse, {
       includeForecast: forecastEnabled,
       promptV1,
       ...actionAvailability,
     });
     const userOptions = {
       promptV1,
-      venues: spec.venues,
+      venues,
       requireStopLoss: spec.risk.requireStopLoss,
       ...(hasStopFloor(spec.risk) ? { stopFloor: spec.risk } : {}),
       ...(spec.risk.holdToStopOrTarget === true
@@ -1191,6 +1212,7 @@ async function runCycleCore(
       ...positionIdLimit,
     };
     const askedAt = Date.now();
+    const askedBefore = state.lastLlmCallAt;
     const res = await provider.decide(question);
     const route = res.route;
     const actualCallMade = route
@@ -1198,7 +1220,12 @@ async function runCycleCore(
       : res.ok || !res.deferred;
     // Capacity deferral made no provider call, so it must not consume the
     // runner's debounce/LLM budget or delay recovery after capacity returns.
-    if (actualCallMade) noteLlmCall(state, gate.codes, nowMs);
+    if (actualCallMade) {
+      noteLlmCall(state, gate.codes, nowMs);
+      if (!entriesOnly) delete state.pmLookedAt;
+      else if (spec.venues.includes("pm"))
+        state.pmLookedAt ??= askedBefore ?? 0;
+    }
     const effectiveProvider = actualCallMade
       ? (route?.effectiveProvider ?? providerName)
       : undefined;
@@ -1419,14 +1446,19 @@ async function runCycleCore(
       // Both questions have to fit the time one cycle is given.
       Date.now() - askedAt < SECOND_QUESTION_MS
     ) {
-      log("the answer names none of the complete setups: asking once more");
-      const more = `\n\n${askAgain(candidates)}`;
+      const again = `${buildUserPrompt(
+        { ...observation, ...entryView(spec, observation, candidates) },
+        undefined,
+        { ...userOptions, venues: withoutPm, lastRejections: undefined },
+      )}\n\n${askAgain(candidates)}`;
+      const againEst = Math.round((system.length + again.length) / 4);
+      log(
+        `the answer names none of the complete setups: asking once more (~${againEst} tok)`,
+      );
       const second = await provider.decide({
         ...question,
-        user: user + more,
-        ...(question.compactUser
-          ? { compactUser: question.compactUser + more }
-          : {}),
+        user: again,
+        compactUser: undefined,
         timeoutMs: SECOND_QUESTION_MS,
       });
       const attempts = second.route?.attempts;
@@ -1438,7 +1470,7 @@ async function runCycleCore(
         noteLlmCall(state, gate.codes, nowMs);
         const by = second.route?.effectiveProvider ?? providerName;
         const spent = {
-          promptTokens: second.usage?.promptTokens ?? tokensInEst,
+          promptTokens: second.usage?.promptTokens ?? againEst,
           completionTokens:
             second.usage?.completionTokens ??
             (second.ok ? Math.round(second.text.length / 4) : 0),

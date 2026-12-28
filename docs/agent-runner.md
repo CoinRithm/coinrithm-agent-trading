@@ -431,6 +431,12 @@ lies outside the agent's [market boundaries](#market-boundaries-universe), or wh
 its futures reference is missing or stale. The conditions are checked once more
 just before each trade.
 
+When complete setups are all that woke the model, it is asked about them alone: it
+sees those coins, the news, the account and whatever it still has to manage. The
+other coins and prediction markets are left out. Prediction markets keep their
+regular look (`triggerPolicy.pmEvalCooldownMinutes`), which such a question does not
+postpone.
+
 The model may leave out a listed coin, but it has to name it. When an answer does
 nothing and names none of the listed coins, the runner asks once more in the same
 cycle and uses the second answer. That call counts toward `maxLlmCallsPerHour`. If

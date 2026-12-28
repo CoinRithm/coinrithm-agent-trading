@@ -548,6 +548,8 @@ describe("runner lifecycle and failure boundaries", () => {
     ["the first answer names no coin", { silent: 1 }, 2],
     ["the second answer never comes", { silent: 1, refused: 1 }, 2],
     ["the second answer opens the trade", { silent: 1, opens: 1 }, 2],
+    ["prediction markets wait for their own look", { pmAge: 70 }, 1],
+    ["that look is long overdue", { pmAge: 130 }, 1],
   ])(
     "asks the model about a complete setup it can open: %s",
     async (
@@ -560,6 +562,7 @@ describe("runner lifecycle and failure boundaries", () => {
         silent = 0,
         refused = 0,
         opens = 0,
+        pmAge = 0,
       }: Record<string, number>,
       calls,
       reason?: string,
@@ -638,12 +641,18 @@ describe("runner lifecycle and failure boundaries", () => {
       // Anthropic already allows a longer answer by default.
       d.spec.model = { provider: "nvidia", name: "m" };
       d.spec.venues = spot ? ["futures", "spot"] : ["futures"];
+      const lastCall = Date.now() - pmAge * 60_000;
+      if (pmAge) {
+        d.spec.venues.push("pm");
+        d.state.lastLlmCallAt = lastCall;
+      }
       d.spec.capabilities = ["indicators"];
       d.spec.data = { ...d.spec.data, indicatorRange: "1M" };
       d.spec.triggerPolicy = {
         ...d.spec.triggerPolicy!,
         mode: "event_driven",
         skipLlmWhenNoTrigger: true,
+        pmEvalCooldownMinutes: 60,
       };
       Object.assign(d.spec.risk, {
         watchlist: ["BTC", "SOL", "ADA", "XRP", "LINK"].slice(0, coins),
@@ -686,6 +695,10 @@ describe("runner lifecycle and failure boundaries", () => {
           refused ? "no entry candidates" : "BTC headline",
         );
       const { system, user, maxTokens } = decide.mock.calls[0][0];
+      const focused = pmAge < 120;
+      expect(system.includes("pm_open")).toBe(!focused);
+      expect(user.includes('"pmMarkets"')).toBe(!focused);
+      expect(d.state.pmLookedAt).toBe(pmAge && focused ? lastCall : undefined);
       expect(maxTokens).toBe(coins > 4 ? 2048 : undefined);
       expect(system).toContain("No other coin can be opened.");
       if (spot) {
