@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { runPmPaperCycle } from "./pmPaperCycle.js";
+import {
+  pmEntryFloor,
+  pmShownQuotePts,
+  runPmPaperCycle,
+} from "./pmPaperCycle.js";
 import {
   readPmHousePolicies,
   selectPmHousePolicy,
@@ -664,3 +668,124 @@ it.each([
     });
   },
 );
+
+describe("an open is refused when the price fell after the forecast", () => {
+  it("reads the price of the side that is bought", () => {
+    expect(pmShownQuotePts(0.63, "yes")).toBe("63");
+    expect(pmShownQuotePts(0.63, "no")).toBe("37");
+    expect(pmShownQuotePts(0.625, "no")).toBe("37.5");
+    expect(pmShownQuotePts(0.29, "yes")).toBe("29");
+    expect(pmShownQuotePts(undefined, "yes")).toBeUndefined();
+    expect(pmShownQuotePts(63, "yes")).toBeUndefined();
+  });
+  it("sends the higher of the agent's floor and the shown price less the allowed fall", () => {
+    expect(pmEntryFloor(undefined, "63", undefined)).toBe("58");
+    expect(pmEntryFloor("20", "63", undefined)).toBe("58");
+    expect(pmEntryFloor("60", "63", undefined)).toBe("60");
+    expect(pmEntryFloor("20", "63", 10)).toBe("53");
+    expect(pmEntryFloor("20", "37.5", undefined)).toBe("32.5");
+    // A shown price at or under the allowed fall leaves the agent's floor alone.
+    expect(pmEntryFloor(undefined, "4", undefined)).toBeUndefined();
+    expect(pmEntryFloor("2", "5", undefined)).toBe("2");
+    // No shown price (a request stored by an older runner): nothing is added.
+    expect(pmEntryFloor("20", undefined, undefined)).toBe("20");
+    expect(pmEntryFloor(undefined, undefined, undefined)).toBeUndefined();
+  });
+  it("puts that floor on the request and records what the model was shown", async () => {
+    const f = setup();
+    const result = await runPmPaperCycle(f.deps, policy, f.checkpoint);
+    // The fixture buys NO on an outcome shown at 60: the NO side was at 40.
+    expect(f.client.openPmPaperV2.mock.calls[0][0]).toMatchObject({
+      side: "no",
+      minEntryProbabilityPct: "35",
+    });
+    expect(result.planned[0]).toMatchObject({
+      accepted: true,
+      entryGuard: {
+        shownQuotePts: "40",
+        maxQuoteMovePts: 5,
+        minEntryProbabilityPct: "35",
+      },
+    });
+  });
+  it("keeps a higher floor of the agent and follows the house setting", async () => {
+    const own = setup();
+    (own.deps.spec as { risk?: unknown }).risk = {
+      pmMinEntryProbabilityPct: 38,
+    };
+    await runPmPaperCycle(own.deps, policy, own.checkpoint);
+    expect(
+      own.client.openPmPaperV2.mock.calls[0][0].minEntryProbabilityPct,
+    ).toBe("38");
+    const wide = setup();
+    const result = await runPmPaperCycle(
+      wide.deps,
+      { ...policy, maxQuoteMovePts: 10 },
+      wide.checkpoint,
+    );
+    expect(
+      wide.client.openPmPaperV2.mock.calls[0][0].minEntryProbabilityPct,
+    ).toBe("30");
+    expect(result.planned[0].entryGuard?.maxQuoteMovePts).toBe(10);
+  });
+  it("records the refusal of a fill under the floor", async () => {
+    const f = setup();
+    f.client.openPmPaperV2.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      data: {
+        executionModel: "pm_paper_v2",
+        kind: "refused",
+        reason: "entry_probability_below_floor",
+        accepted: false,
+        executed: false,
+      },
+    });
+    const result = await runPmPaperCycle(f.deps, policy, f.checkpoint);
+    expect(result.writeAccepted).toBe(0);
+    expect(result.planned[0]).toMatchObject({
+      code: "refused",
+      accepted: false,
+      result: { reason: "entry_probability_below_floor" },
+      entryGuard: { shownQuotePts: "40", minEntryProbabilityPct: "35" },
+    });
+    expect(f.deps.state.pmPaperV2Pending).toBeUndefined();
+  });
+  it("holds a stored request whose floor no longer follows the house setting", async () => {
+    const f = setup();
+    f.client.openPmPaperV2.mockResolvedValueOnce({
+      ok: false,
+      status: 0,
+      data: {},
+    });
+    await runPmPaperCycle(f.deps, policy, f.checkpoint);
+    f.client.replayPmPaperV2Open.mockResolvedValue({
+      ok: false,
+      status: 404,
+      data: {
+        executionModel: "pm_paper_v2",
+        accepted: false,
+        executed: false,
+        replayMissing: true,
+      },
+    });
+    const result = await runPmPaperCycle(
+      f.deps,
+      { ...policy, maxQuoteMovePts: 10 },
+      f.checkpoint,
+    );
+    expect(result.skipReason).toBe("pm_v2_pending_entry_policy_hold");
+    expect(f.client.openPmPaperV2).toHaveBeenCalledTimes(1);
+  });
+  it("accepts the optional house setting and refuses values outside 1 to 50", () => {
+    expect(
+      readPmHousePolicies(
+        JSON.stringify([{ ...policy, maxQuoteMovePts: 8 }]),
+      )[0]?.maxQuoteMovePts,
+    ).toBe(8);
+    for (const maxQuoteMovePts of [0, 51, "5"])
+      expect(() =>
+        readPmHousePolicies(JSON.stringify([{ ...policy, maxQuoteMovePts }])),
+      ).toThrow();
+  });
+});

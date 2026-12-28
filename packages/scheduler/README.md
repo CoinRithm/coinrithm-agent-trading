@@ -564,6 +564,17 @@ dates refuse candidates when the horizon is configured; event-level dates
 cannot substitute. Scheduled end is not a settlement-time guarantee. Final
 API admission reacquires native evidence and remains authoritative.
 
+Optional `maxQuoteMovePts` (1–50, default 5) refuses an open when the price
+of the side being bought fell more than that many points after the model was
+shown it: the runner raises the entry floor to the shown price minus that
+number, and the API, which reads the live order book, refuses a fill whose
+average price before fees is below the floor (`entry_probability_below_floor`).
+A higher floor in the agent's own `risk.pmMinEntryProbabilityPct` stays. Each
+open records `entryGuard` (shown price, allowed fall, floor sent) in the
+cycle's actions, so fills can be compared with the shown price afterwards. A
+price that rose is not refused by this setting: the open route has a floor
+and no ceiling, and the API already refuses a cost at or above the forecast.
+
 Unknown held identity or mismatched horizon holds new entries without changing
 confirmed receipt reconciliation or full-close management. The durable pending
 request remains bound to the original four ownership IDs, not mutable policy.

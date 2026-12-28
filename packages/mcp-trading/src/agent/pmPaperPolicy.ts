@@ -15,8 +15,15 @@ export const pmHousePolicySchema = pmHouseIdentitySchema
     maxDailyLoss: pmPaperOpenSchema.shape.maxCashBudget,
     discoveryQuery: z.string().min(1).max(100),
     maxEndDays: z.number().int().min(1).max(30).optional(),
+    // How many points the price may have fallen below the one the model was
+    // shown before the open is refused. Absent means PM_HOUSE_MAX_QUOTE_MOVE_PTS.
+    maxQuoteMovePts: z.number().min(1).max(50).optional(),
   })
   .strict();
+/** A price that fell this far after the forecast is news the model did not
+ * see, not a bargain: a house position was bought at 47 to 49 two minutes
+ * after its model forecast against a quote of 63 (2026-12-28). */
+export const PM_HOUSE_MAX_QUOTE_MOVE_PTS = 5;
 export type PmHouseIdentity = z.infer<typeof pmHouseIdentitySchema>;
 export type PmHousePolicy = z.infer<typeof pmHousePolicySchema>;
 export const samePmHouse = (a: PmHouseIdentity, b: PmHouseIdentity) =>
