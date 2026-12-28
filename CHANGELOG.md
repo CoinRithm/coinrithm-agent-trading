@@ -31,10 +31,22 @@ prompt until their owner accepts the change
 (`SCHEDULER_PROMPT_FIXES_EXCEPT_OWNERS` in the
 [scheduler guide](packages/scheduler/README.md)).
 
+## API contract 1.15.0 (2026-12-28)
+
+`info.version` is now 1.15.0, an additive minor version. TypeScript 0.6.0 and
+Python 1.11.0 are generated from it.
+
+- `GET /api/prediction-markets/canonical/{key}` gains `lead`: the one answer for
+  a headline, with the venue and its own price. In a series of deadlines
+  ("before 2027", "before 2029") it is the one the question ends with, and in a
+  game a side, never a bet beside it.
+- `consensus` is null when it is about another deadline or line than the
+  question's own.
+
 ## API contract 1.14.0 (2026-12-28)
 
-`info.version` is now 1.14.0, an additive minor version. TypeScript 0.6.0 and
-Python 1.11.0 are generated from it.
+`info.version` is now 1.14.0, an additive minor version. The SDKs have it since
+TypeScript 0.6.0 and Python 1.11.0.
 
 - `GET /api/prediction-markets/canonical/{key}`, one question across venues:
   - `endDate`: when the question ends, `topics`: its subjects, and

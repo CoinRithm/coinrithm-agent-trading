@@ -2,7 +2,7 @@
 
 ## 0.6.0 (2026-12-28)
 
-Generated from API contract 1.14.0 (additive minor versions 1.12.0 to 1.14.0).
+Generated from API contract 1.15.0 (additive minor versions 1.12.0 to 1.15.0).
 The runtime wrapper and its dependencies are unchanged.
 
 - `PublicPmSourceSlug` gains `hyperliquid-outcomes`, the 13th prediction-market
@@ -10,7 +10,8 @@ The runtime wrapper and its dependencies are unchanged.
 - `GET /api/prediction-markets/canonical` takes `sort=volume`: questions open on
   two or more venues, most traded first; those rows carry `venues` and
   `volume24hUsd`. `GET /api/prediction-markets/canonical/{key}` gains `prices`
-  (`PublicPmCanonicalPrices`), `topics`, `familySlug` and `endDate`. Each member
+  (`PublicPmCanonicalPrices`), `lead` (`PublicPmCanonicalLead`, the one answer
+  for a headline), `topics`, `familySlug` and `endDate`. Each member
   gains `topOutcomes`, its closing date, volume and platform kind and, once it
   settled, `result` (`PublicPmListingResult`).
 - `GET /api/prediction-markets/matches/public` takes `sort=volume_desc`: the
