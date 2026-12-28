@@ -81,6 +81,9 @@ export function hasInvalidationCondition(inv: ThesisInvalidation): boolean {
   return LEVEL_KEYS.some((k) => inv[k] != null) || !!inv.catalyst;
 }
 
+/** Stands in a thesis whose author gave conditions but no words. */
+export const NO_SUMMARY_STATED = "(no summary stated)";
+
 // Parse a model-emitted thesis. TOLERANT by design (like forecastProbability):
 // a missing / malformed thesis becomes undefined and never fails the action.
 // Accepts the nested contract {summary, invalidation:{...}} and, for weak
@@ -97,7 +100,7 @@ export function coerceThesis(raw: unknown): Thesis | undefined {
   const invalidation = readInvalidation(nested ?? o);
   const summary = cleanText(o.summary, THESIS_SUMMARY_MAX_CHARS);
   if (!summary && !hasInvalidationCondition(invalidation)) return undefined;
-  return { summary: summary ?? "(no summary stated)", invalidation };
+  return { summary: summary ?? NO_SUMMARY_STATED, invalidation };
 }
 
 export interface BindThesisInput {
@@ -358,7 +361,7 @@ export function attachTheses(
       const limit = THESIS_MAX_HOLD_MINUTES;
       pos.thesis = view(
         {
-          summary: t?.summary ?? "(no summary stated)",
+          summary: t?.summary ?? NO_SUMMARY_STATED,
           invalidation: { maxHoldMinutes: limit },
         },
         minutes,
