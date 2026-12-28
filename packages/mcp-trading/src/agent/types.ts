@@ -1442,6 +1442,18 @@ export interface PlannedAction {
   /** Set when the runner replaced the model's futures take-profit; persisted
    * with the cycle so the requested target is never lost. */
   takeProfitRepair?: TakeProfitRepair;
+  /** Set when the runner moved a stop out to the agent's smallest distance. */
+  stopRepair?: StopRepair;
+}
+
+export interface StopRepair {
+  requestedStopLossPrice: number;
+  appliedStopLossPrice: number;
+  /** What the model asked for before the target and the margin followed. */
+  requestedTakeProfitPrice: number | null;
+  requestedMarginMusd: number;
+  /** The setting that decided, e.g. "risk.minStopDistancePct 2". */
+  minDistance: string;
 }
 
 export interface TakeProfitRepair {

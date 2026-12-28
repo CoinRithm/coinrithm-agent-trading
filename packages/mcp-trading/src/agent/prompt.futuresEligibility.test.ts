@@ -438,7 +438,7 @@ describe("the closest accepted stop, printed as prices", () => {
     expect(buildSystemPrompt(spec, "p")).not.toContain("MINIMUM STOP DISTANCE");
     spec.risk.minStopDistancePct = 2;
     expect(buildSystemPrompt(spec, "p")).toContain(
-      "MINIMUM STOP DISTANCE 2%: a futures_open whose stopLossPrice is closer than that",
+      "A closer stopLossPrice on a new futures_open is moved out to that distance",
     );
     spec.risk.minStopDistanceAtr = 6;
     expect(buildSystemPrompt(spec, "p")).toContain(

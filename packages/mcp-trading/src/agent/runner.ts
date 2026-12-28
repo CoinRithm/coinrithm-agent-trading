@@ -22,6 +22,7 @@ import {
   DEFAULT_TRIGGER_POLICY,
   CapitalSizingAdjustment,
   LastRejection,
+  StopRepair,
   TakeProfitRepair,
   chosenDecisionMaxTokens,
 } from "./types.js";
@@ -51,7 +52,7 @@ import {
   pmCanWait,
 } from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
-import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
+import { hasStopFloor, moveStopOut, stopFloorOf } from "./stopFloor.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
 import { reconcileObservation } from "./reconcileObservation.js";
 import { createOpportunityReporter } from "./opportunityReporter.js";
@@ -1694,6 +1695,25 @@ async function runCycleCore(
         action = { ...pm, forecastProbability: undefined };
       }
     }
+    // A stop closer than the agent's smallest distance moves out to it, with the
+    // target and the size, instead of costing the trade.
+    let stopRepair: StopRepair | undefined;
+    if (action.type === "futures_open") {
+      const coin = baseSymbol(action.symbol);
+      const moved = moveStopOut(
+        action,
+        spec.risk,
+        observation.watch.find((w) => baseSymbol(w.symbol) === coin),
+        capitalSizingEnabled,
+      );
+      if (moved) {
+        action = moved.action;
+        stopRepair = moved.repair;
+        log(
+          `moved ${coin} stop ${stopRepair.requestedStopLossPrice} -> ${stopRepair.appliedStopLossPrice} (${stopRepair.minDistance})`,
+        );
+      }
+    }
     if (capitalSizingEnabled) {
       const sized = prepareCapitalAction(
         action,
@@ -1709,6 +1729,7 @@ async function runCycleCore(
           code: "capital_sizing_unavailable",
           reason: sized.rejection,
           capitalSizing,
+          ...(stopRepair ? { stopRepair } : {}),
         });
         log(`reject ${action.type}: capital sizing (${sized.rejection})`);
         continue;
@@ -1748,6 +1769,7 @@ async function runCycleCore(
             accepted: false,
             code: "duplicate_intent",
             ...(capitalSizing ? { capitalSizing } : {}),
+            ...(stopRepair ? { stopRepair } : {}),
             reason: `already hold ${fo.symbol} ${fo.side}${winning ? " (no margin room to add)" : " — manage it, do not average down or re-open"}`,
           });
           log(
@@ -1769,6 +1791,7 @@ async function runCycleCore(
         accepted: false,
         code: preflight.code,
         ...(capitalSizing ? { capitalSizing } : {}),
+        ...(stopRepair ? { stopRepair } : {}),
         reason: preflight.reason,
       });
       log(`reject ${action.type}: ${preflight.code}`);
@@ -1790,6 +1813,7 @@ async function runCycleCore(
         accepted: false,
         code: "pm_open_blocked",
         ...(capitalSizing ? { capitalSizing } : {}),
+        ...(stopRepair ? { stopRepair } : {}),
         reason: `open-time quality gate would reject this (422): ${JSON.stringify(reasons)}`,
         quote,
       });
@@ -1818,6 +1842,7 @@ async function runCycleCore(
           reason: `the stop is so far away that ${spec.risk.targetR} times its distance would end below zero`,
           quote,
           ...(capitalSizing ? { capitalSizing } : {}),
+          ...(stopRepair ? { stopRepair } : {}),
         });
         log(`reject ${action.type}: reward_risk_out_of_reach`);
         continue;
@@ -1872,6 +1897,7 @@ async function runCycleCore(
         reason: v.reason,
         quote,
         ...(capitalSizing ? { capitalSizing } : {}),
+        ...(stopRepair ? { stopRepair } : {}),
         ...(takeProfitRepair ? { takeProfitRepair } : {}),
       });
       log(`reject ${action.type}: ${v.code} (${v.reason})`);
@@ -1888,6 +1914,7 @@ async function runCycleCore(
         reason: "paper capital policy rejected quoted economics",
         quote,
         capitalSizing,
+        ...(stopRepair ? { stopRepair } : {}),
         ...(takeProfitRepair ? { takeProfitRepair } : {}),
       });
       log(`reject ${action.type}: ${capitalRejection}`);
@@ -1920,6 +1947,7 @@ async function runCycleCore(
         quote,
         executed: false,
         ...(capitalSizing ? { capitalSizing } : {}),
+        ...(stopRepair ? { stopRepair } : {}),
         ...(takeProfitRepair ? { takeProfitRepair } : {}),
       });
       // Opt-in simulations reserve the same accepted capital as paper-live.
@@ -1981,6 +2009,7 @@ async function runCycleCore(
       ...exitOutcomeMetadata(outcome),
       result: r.data,
       ...(capitalSizing ? { capitalSizing } : {}),
+      ...(stopRepair ? { stopRepair } : {}),
       ...(takeProfitRepair ? { takeProfitRepair } : {}),
     });
     if (outcome.newWrite) {
