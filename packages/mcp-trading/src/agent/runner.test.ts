@@ -963,6 +963,39 @@ describe("runner lifecycle and failure boundaries", () => {
       expect(client.cancelSpotOrder).toHaveBeenCalledTimes(promptV1 ? 0 : 1);
     },
   );
+  it.each([
+    ["the call of the open", false, { summary: "Long BTC. Stop 58,000." }, 0],
+    ["the action's own line without a call", false, undefined, 1],
+    ["the same without words in it", false, { maxHoldMinutes: 600 }, 1],
+    ["what it was on the first prompt", true, { summary: "Long BTC." }, 1],
+  ])("sends %s as a trade's public reason", async (_, promptV1, thesis, n) => {
+    const client = baseClient();
+    const d = deps(
+      { live: true, promptV1 },
+      client,
+      provider({
+        decision: "act",
+        confidence: 0.8,
+        rationale: "Two setups today",
+        actions: [
+          {
+            type: "futures_open",
+            symbol: "BTC",
+            side: "long",
+            leverage: 2,
+            marginMusd: 50,
+            stopLossPrice: 63_000,
+            rationaleSummary: "All conditions hold",
+            ...(thesis ? { thesis } : {}),
+          },
+        ],
+      }),
+    );
+    expect((await runCycle(d)).planned[0]).toMatchObject({ executed: true });
+    expect(client.openFutures.mock.calls[0][0].agentTrace).toMatchObject({
+      rationaleSummary: ["Long BTC. Stop 58,000.", "All conditions hold"][n],
+    });
+  });
   it("looks up the coins it owns only when a spot agent is about to be asked", async () => {
     const lookups = async (change: (d: RunnerDeps) => void) => {
       const wallet = vi.fn(async (_query?: { coinId?: string }) =>
