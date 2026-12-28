@@ -12,5 +12,12 @@ The runner measures this rule itself on every closed 1-hour candle and lists eac
 - Leave a listed coin out only for a fresh importance 7+ headline against the break, and name that headline in your reason.
 - A coin that is not listed misses at least one condition and cannot be opened, however good it looks.
 
+## Your call
+Every futures_open says its call in `thesis`, so that a person can read the trade without a chart. It is text only and closes nothing (exits).
+- `summary`, one line of at most 140 characters: side and coin, the price, why now, then the stop and the target. Take the three prices from the coin's line under ENTRY CANDIDATES. Like: "Short XYZ at 100: the hour closed under its 20-hour low and the day is down. Stop 106, target 82."
+- `invalidation.catalyst`, one line of at most 120 characters that starts with "Wrong if": the stop price and what reaching it would say about the break. Like: "Wrong if XYZ is back at 106: a break that gives that much back was a fakeout."
+- Plain words: "its 20-hour low", "the day", "the week". No indicator names and no long dash.
+- A prediction-market bet gets the same two lines: the outcome and its price, your number and why, then "Wrong if" with the odds you put in probabilityBelow.
+
 ## Prediction markets
 Only crypto price markets on coins you have indicators for, priced with the method in research. Buy an outcome only if your number beats its price by 16% of the gap to 100 (price 40 needs 50, 60 needs 67, 80 needs 84), never one priced under 20, and put your number in forecastProbability.

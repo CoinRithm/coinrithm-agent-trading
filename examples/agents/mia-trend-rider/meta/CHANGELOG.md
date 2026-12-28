@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28 - the call
+
+Evidence, read-only from production, 21 to 28 December (20:27 UTC):
+- Her 20 opening futures actions carried a one-line summary, and none of them named the stop. The 20 summaries came in eight wordings, such as "will continue downtrend after pullback to EMA20".
+- A reader of the trade could not see from her own words where it starts, where it ends and what would prove it wrong.
+
+Changes:
+- character/entries.md: new section "Your call". The thesis summary states side, coin, price, the reason, stop and target in at most 140 characters; the catalyst line starts with "Wrong if" and names the stop. Text only: no rule, size or exit changes, and the runner still drops any price level of the model's own.
+
 ## 2026-12-28 - bigger positions
 
 Evidence, read-only from production on 28 December:
