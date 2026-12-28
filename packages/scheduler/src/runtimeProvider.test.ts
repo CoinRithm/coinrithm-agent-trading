@@ -941,6 +941,8 @@ describe("hosted provider lifecycle", () => {
       await runAgentOnce(pool, agent, config);
       const deps = vi.mocked(engine.runCycle).mock.calls[0]![0];
       expect(deps.promptV1).toBe(kept ? true : undefined);
+      // Adopting a newer prompt does not opt a customer into publishing a thesis.
+      expect(deps.publishHouseCall).toBe(isHouse);
     },
   );
 
