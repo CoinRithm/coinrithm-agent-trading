@@ -331,6 +331,7 @@ signals:
 risk:
   minStopDistancePct: 2 # 0.1 to 20, percent of the price
   minStopDistanceAtr: 6 # 0.5 to 20, times the coin's atr14; the wider of the two counts
+  targetR: 3 # 0.5 to 10, times the distance between entry and stop
   holdToStopOrTarget: true
 triggerPolicy:
   oncePerCandle: true
@@ -350,6 +351,12 @@ triggerPolicy:
 - Both floors also bind the stop of an open trade: `futures_set_sltp` may not
   move it closer to the price than the floor (`stop_too_close`, the current stop
   stays). Moving it away, repeating it or adding a missing stop is allowed.
+- `risk.targetR` sets the target of every new futures trade at that multiple of
+  the distance between the quoted entry and its stop. The runner places it,
+  whatever the model proposes, as the Studio's strategy test does. It takes the
+  place of a capital policy's `minRewardRisk`, which judges targets the model
+  picks; the target only has to pay both fees. A short whose target would lie
+  below zero is refused (`reward_risk_out_of_reach`). An add carries no target.
 - `risk.holdToStopOrTarget` leaves a futures trade alone once it has a stop and a
   target. The runner refuses `futures_close` and `futures_set_sltp` on it
   (`held_to_stop_or_target`), and an open trade like that does not wake the

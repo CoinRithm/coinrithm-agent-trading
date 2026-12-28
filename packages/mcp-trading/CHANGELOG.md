@@ -30,10 +30,12 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   conditions are unchanged. See
   [binding entry conditions](../../docs/agent-runner.md#binding-entry-conditions-and-strategy-prose).
 - Agent runner: a coin that meets every entry condition but cannot be opened
-  (outside the agent's market boundaries, or without a usable futures reference)
-  is no longer offered to the model. Complete setups get a short question of their
-  own, without the other coins and prediction markets. An answer that does nothing
-  and names none of the offered coins is asked for once more in the same cycle.
+  (blocked, outside the agent's market boundaries, or without a usable futures
+  reference) is no longer offered to the model. Complete setups get a short
+  question of their own, without the other coins and prediction markets; a coin
+  that a condition measures, such as `symbol: BTC`, stays in it as evidence. An
+  answer that does nothing and names none of the offered coins is asked for once
+  more in the same cycle.
 - Agent runner: the private decision record keeps the candle size of agents on
   15-minute, 1-hour and 4-hour candles; it was only kept for 5-minute ones. It
   is no longer dropped for agents with a 20-candle break condition.
@@ -45,6 +47,10 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   its thesis and does not ask the model about it. Trades that are already open
   when the setting is switched on follow it too, and get their own stated exits
   back when it is switched off. Agents without the setting are unchanged.
+- Agent runner: optional `risk.targetR` sets the target of a new futures trade as
+  a multiple of the distance to its stop, whatever the model proposes, and takes
+  the place of `capitalSizing.minRewardRisk`. Agents without it keep the model's
+  target and that floor.
 - Agent prompt: open positions follow the strategy's own exit rules. The old text
   told every agent to move the stop to entry and trail it, which earned less
   than leaving the trade alone in the same two-year test.

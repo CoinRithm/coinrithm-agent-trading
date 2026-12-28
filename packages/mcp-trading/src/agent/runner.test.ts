@@ -548,6 +548,7 @@ describe("runner lifecycle and failure boundaries", () => {
     ["the first answer names no coin", { silent: 1 }, 2],
     ["the second answer never comes", { silent: 1, refused: 1 }, 2],
     ["the second answer opens the trade", { silent: 1, opens: 1 }, 2],
+    ["the rule reads Bitcoin as well", { silent: 1, opens: 1, reads: 1 }, 2],
     ["prediction markets wait for their own look", { pmAge: 70 }, 1],
     ["that look is long overdue", { pmAge: 130 }, 1],
   ])(
@@ -562,12 +563,14 @@ describe("runner lifecycle and failure boundaries", () => {
         silent = 0,
         refused = 0,
         opens = 0,
+        reads = 0,
         pmAge = 0,
       }: Record<string, number>,
       calls,
       reason?: string,
     ) => {
       const now = Math.floor(Date.now() / 3_600_000) * 3600;
+      const coin = reads ? "SOL" : "BTC";
       const client = baseClient({
         futuresPositions: async () =>
           okData({
@@ -610,7 +613,7 @@ describe("runner lifecycle and failure boundaries", () => {
       });
       const open = {
         type: "futures_open",
-        symbol: "BTC",
+        symbol: coin,
         side: "long",
         leverage: 2,
         marginMusd: 50,
@@ -655,7 +658,9 @@ describe("runner lifecycle and failure boundaries", () => {
         pmEvalCooldownMinutes: 60,
       };
       Object.assign(d.spec.risk, {
-        watchlist: ["BTC", "SOL", "ADA", "XRP", "LINK"].slice(0, coins),
+        watchlist: ["BTC", "SOL", "ADA", "XRP", "LINK"].slice(0, coins + reads),
+        // Watched and read by the rule, but not up for a trade.
+        blocklist: reads ? ["BTC"] : [],
         maxConcurrentPositions: slots,
         minStopDistanceAtr: 2,
         // The open trade runs alone, so nothing else wakes the model.
@@ -673,6 +678,15 @@ describe("runner lifecycle and failure boundaries", () => {
         },
         { side: "short", metric: "brokeRecentLow", is: true },
       ];
+      if (reads)
+        d.spec.risk.entryPredicates.push({
+          side: "long",
+          symbol: "BTC",
+          metric: "change7d",
+          operator: "gte",
+          threshold: 0,
+          maxAgeSeconds: 1800,
+        });
       const result = await runCycle(d);
       expect(decide).toHaveBeenCalledTimes(calls);
       if (calls === 0) {
@@ -688,7 +702,7 @@ describe("runner lifecycle and failure boundaries", () => {
       expect(d.state.llmCallTimestamps).toHaveLength(answers);
       if (opens)
         expect(result.planned).toMatchObject([
-          { action: { symbol: "BTC", stopLossPrice: 125 }, accepted: true },
+          { action: { ...open, takeProfitPrice: 150 }, accepted: true },
         ]);
       else
         expect(result.skipReason).toBe(
@@ -705,7 +719,8 @@ describe("runner lifecycle and failure boundaries", () => {
         expect(user).toContain("All 1 futures position slots are in use");
         return;
       }
-      expect(user).toContain("- BTC long at 130.5: stopLossPrice 126.");
+      expect(user).toContain(`- ${coin} long at 130.5: stopLossPrice 126.`);
+      expect(user.includes('"references":[{"symbol":"BTC"')).toBe(reads > 0);
       expect(user).toContain(
         "Measured: close at or above the high of the 20 candles before · ema20 above ema50 · change24h +3.00%",
       );
@@ -1670,6 +1685,51 @@ describe("opt-in owned-book capital sizing", () => {
       expect((futuresQuote ?? client.futuresQuote).mock.calls).toHaveLength(1);
     },
   );
+  it("opens at the agent's own target and refuses one below zero or inside the fees", async () => {
+    const run = async (
+      stopLossPrice: number,
+      targetR = 4,
+      takeProfitPrice?: number,
+    ) => {
+      const client = sizedClient({ futuresQuote: shortQuote });
+      const deps = sizedDeps(true, client, {
+        ...VALID_OPEN,
+        actions: [
+          {
+            ...VALID_OPEN.actions[0],
+            side: "short",
+            stopLossPrice,
+            takeProfitPrice,
+          },
+        ],
+      });
+      deps.spec.risk.targetR = targetR;
+      return { planned: (await runCycle(deps)).planned[0], client };
+    };
+    const near = await run(70_000, 4, 10_000);
+    expect(near.planned.executed).toBe(true);
+    expect(near.planned.takeProfitRepair).toEqual({
+      requestedTakeProfitPrice: 10_000,
+      appliedTakeProfitPrice: 55_000,
+      reason: "own_multiple",
+    });
+    expect(near.client.openFutures.mock.calls[0][0].takeProfitPrice).toBe(
+      55_000,
+    );
+    // Closer than the policy's floor of 1.5: the owner's number stands.
+    const close = await run(70_000, 1);
+    expect(close.client.openFutures.mock.calls[0][0].takeProfitPrice).toBe(
+      64_000,
+    );
+    for (const [stop, targetR, code] of [
+      [90_000, 4, "reward_risk_out_of_reach"],
+      [67_050, 0.5, "capital_quote_reward_risk_too_low"],
+    ] as const) {
+      const refused = await run(stop, targetR);
+      expect(refused.planned).toMatchObject({ accepted: false, code });
+      expect(refused.client.openFutures).not.toHaveBeenCalled();
+    }
+  });
   it("leaves a compliant take-profit and records no repair", async () => {
     const client = sizedClient();
     const result = await runCycle(
@@ -3437,10 +3497,58 @@ describe("repairFuturesTakeProfit (runner auto-clamps weak-model triggers)", () 
     );
   });
 
+  it("sets the agent's own multiple of the stop distance, whatever was asked", () => {
+    const shortOpen = {
+      ...longOpen,
+      side: "short" as const,
+      stopLossPrice: 68000,
+    };
+    for (const [open, target] of [
+      [longOpen, 70000],
+      [shortOpen, 64000],
+    ] as const)
+      for (const takeProfitPrice of [undefined, 66500, 71000, 60000])
+        expect(
+          repairFuturesTakeProfit(
+            { ...open, takeProfitPrice },
+            quote,
+            undefined,
+            3,
+          ),
+        ).toEqual({
+          action: { ...open, takeProfitPrice: target },
+          repaired: true,
+          reason: "own_multiple",
+        });
+  });
+
+  it("keeps that target where a capital floor asks for more", () => {
+    const costed = { ...quote, futuresFeeBps: 5, estimatedEntryFeeMusd: 0.05 };
+    for (const floor of [2, 3, 4])
+      expect(repairFuturesTakeProfit(longOpen, costed, floor, 3)).toMatchObject(
+        {
+          reason: "own_multiple",
+          action: { takeProfitPrice: 70000 },
+        },
+      );
+  });
+
+  it("refuses a short whose own target would be below zero", () => {
+    const wide = { ...longOpen, side: "short" as const, stopLossPrice: 100500 };
+    expect(repairFuturesTakeProfit(wide, quote, undefined, 2)).toEqual({
+      action: wide,
+      repaired: false,
+      outOfReach: true,
+    });
+  });
+
   it("does not fabricate a TP when no usable stop is present", () => {
     const noStop = { ...longOpen };
     delete (noStop as { stopLossPrice?: number }).stopLossPrice;
-    expect(repairFuturesTakeProfit(noStop, quote).repaired).toBe(false);
+    for (const targetR of [undefined, 3])
+      expect(
+        repairFuturesTakeProfit(noStop, quote, undefined, targetR),
+      ).toEqual({ action: noStop, repaired: false });
   });
 
   it("is a no-op for non-futures_open actions", () => {

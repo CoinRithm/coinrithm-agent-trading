@@ -213,6 +213,9 @@ export function buildSpec(raw: Record<string, unknown>): AgentSpec {
       ...(risk.minStopDistanceAtr !== undefined
         ? { minStopDistanceAtr: risk.minStopDistanceAtr as number }
         : {}),
+      ...(risk.targetR !== undefined
+        ? { targetR: risk.targetR as number }
+        : {}),
       ...(risk.holdToStopOrTarget !== undefined
         ? { holdToStopOrTarget: risk.holdToStopOrTarget as boolean }
         : {}),

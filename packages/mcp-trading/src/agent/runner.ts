@@ -250,15 +250,20 @@ function cashConsumed(action: ProposedAction, quote?: QuoteEvidence): number {
 // owner GO 2026-10-08) on the right side but inside the agent's own reward:risk
 // floor, where it is widened to the floor and never narrowed. Any other correct
 // TP is left untouched. Systemic fix for the whole free-tier 8B/instruct fleet.
+// With risk.targetR the target is never the model's: it is that multiple of the
+// distance to the stop, and the floor, which judges the model's targets, rests.
 const DEFAULT_TP_RR = 1.5; // reward:risk of the substituted take-profit
 export function repairFuturesTakeProfit(
   action: ProposedAction,
   quote?: QuoteEvidence,
   capitalMinimumRewardRisk?: number,
+  targetR?: number,
 ): {
   action: ProposedAction;
   repaired: boolean;
   reason?: TakeProfitRepair["reason"];
+  /** A short with its stop so far away that the target would be below zero. */
+  outOfReach?: true;
 } {
   if (action.type !== "futures_open") return { action, repaired: false };
   const entry = quote?.entryPrice;
@@ -268,6 +273,19 @@ export function repairFuturesTakeProfit(
   if (typeof sl !== "number" || !Number.isFinite(sl) || sl <= 0)
     return { action, repaired: false };
   const isLong = action.side === "long";
+  // Stop must be on the correct side to imply a positive risk distance; if it
+  // isn't, leave the action for the validator to reject (don't fabricate).
+  const risk = isLong ? entry - sl : sl - entry;
+  if (targetR !== undefined && risk > 0) {
+    const own = entry + (isLong ? 1 : -1) * targetR * risk;
+    return own > 0
+      ? {
+          action: { ...action, takeProfitPrice: own },
+          repaired: true,
+          reason: "own_multiple",
+        }
+      : { action, repaired: false, outOfReach: true };
+  }
   const tp = action.takeProfitPrice;
   const tpValid =
     typeof tp === "number" &&
@@ -279,9 +297,6 @@ export function repairFuturesTakeProfit(
   // the trade; 114 capital_quote_reward_risk_too_low refusals in 10 h).
   if (tpValid && capitalMinimumRewardRisk === undefined)
     return { action, repaired: false };
-  // Stop must be on the correct side to imply a positive risk distance; if it
-  // isn't, leave the action for the validator to reject (don't fabricate).
-  const risk = isLong ? entry - sl : sl - entry;
   if (!(risk > 0)) return { action, repaired: false };
   let target = isLong
     ? entry + DEFAULT_TP_RR * risk
@@ -1146,7 +1161,14 @@ async function runCycleCore(
       ...(spec.risk.holdToStopOrTarget === true
         ? { openTrades: spec.risk }
         : {}),
-      ...(ruled ? { entryRule: { candidates, whole: fullyRuled(spec) } } : {}),
+      ...(ruled
+        ? {
+            entryRule: { candidates, whole: fullyRuled(spec) },
+          }
+        : {}),
+      ...(spec.risk.targetR !== undefined
+        ? { targetR: spec.risk.targetR }
+        : {}),
       dailyRiskBudget: buildDailyRiskBudget(spec, state),
       ...(state.lastRejections ? { lastRejections: state.lastRejections } : {}),
       ...(usesCapitalSizing(spec) ? { capitalSizing: spec.capitalSizing } : {}),
@@ -1786,7 +1808,20 @@ async function runCycleCore(
         action,
         quote,
         capitalSizingEnabled ? spec.capitalSizing?.minRewardRisk : undefined,
+        spec.risk.targetR,
       );
+      if (fixed.outOfReach) {
+        planned.push({
+          action,
+          accepted: false,
+          code: "reward_risk_out_of_reach",
+          reason: `the stop is so far away that ${spec.risk.targetR} times its distance would end below zero`,
+          quote,
+          ...(capitalSizing ? { capitalSizing } : {}),
+        });
+        log(`reject ${action.type}: reward_risk_out_of_reach`);
+        continue;
+      }
       if (fixed.repaired) {
         // Diagnostics keep the model's own request next to the applied target.
         const requested = (action as { takeProfitPrice?: number })
@@ -1802,7 +1837,7 @@ async function runCycleCore(
           reason: fixed.reason ?? "missing",
         };
         log(
-          `repaired ${action.type} take-profit ${requested ?? "missing"} -> ${(action as { takeProfitPrice?: number }).takeProfitPrice} (R:R off stop; model TP was missing, wrong-side or inside the reward:risk floor)`,
+          `repaired ${action.type} take-profit ${requested ?? "missing"} -> ${(action as { takeProfitPrice?: number }).takeProfitPrice} (${fixed.reason === "own_multiple" ? `${spec.risk.targetR} x the distance to the stop` : "R:R off stop; model TP was missing, wrong-side or inside the reward:risk floor"})`,
         );
       }
     }

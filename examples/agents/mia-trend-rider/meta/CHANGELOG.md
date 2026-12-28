@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 - the runner sets the target
+
+The two-year replay behind these rules ends every trade at its stop or at 3 x the stop distance. The target was printed for the model as "this or further", so a model could still pick another one. Now it cannot, and an agent copied from these settings starts with the target that was tested.
+
+Changes:
+- character/risk.yaml: new `targetR: 3`. The stop stays the model's choice, at or beyond the printed one.
+- character/exits.md: the model leaves `takeProfitPrice` out.
+
 ## 2026-12-28 - her own coins fit her market limits
 
 Evidence, read-only from production in the first three hours after the runner took over the entry rule:

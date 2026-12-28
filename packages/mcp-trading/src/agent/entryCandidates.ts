@@ -9,6 +9,7 @@ import {
   prepareCapitalAction,
   usesCapitalSizing,
 } from "./capitalSizing.js";
+import { asReference, referenceSymbols } from "./entryPredicates.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
 import { runsAlone } from "./openTradeRule.js";
 import { buildFuturesCapacity } from "./prompt.js";
@@ -26,7 +27,10 @@ export interface EntryCandidate {
   stopPct?: number;
   /** 1x fits the minimum margin where the cap does not. Advice only. */
   suggestedLeverage?: 1;
-  /** With a reward:risk floor: the nearest target that is accepted. */
+  /**
+   * With a reward:risk floor: the nearest target that is accepted. With
+   * risk.targetR: the target the runner sets.
+   */
   takeProfitPrice?: number;
   /** What the runner measured for each condition. */
   note: string;
@@ -116,7 +120,12 @@ export function entryView(
   candidates: readonly EntryCandidate[],
 ): Pick<
   Observation,
-  "watch" | "setups" | "pmMarkets" | "universeMovers" | "whaleContext"
+  | "watch"
+  | "references"
+  | "setups"
+  | "pmMarkets"
+  | "universeMovers"
+  | "whaleContext"
 > {
   const coins = new Set(
     [
@@ -128,8 +137,19 @@ export function entryView(
   );
   const needed = (coin: { symbol: string }) =>
     coins.has(baseSymbol(coin.symbol));
+  const watch = observation.watch.filter(needed);
+  // The order is checked against this view too, so a coin that a condition
+  // measures, Bitcoin most often, stays readable without being up for a trade.
+  const measured = referenceSymbols(spec.risk.entryPredicates, watch);
+  const references = [
+    ...(observation.references ?? []),
+    ...observation.watch
+      .filter((coin) => measured.includes(coin.symbol.toUpperCase()))
+      .map(asReference),
+  ];
   return {
-    watch: observation.watch.filter(needed),
+    watch,
+    ...(references.length > 0 ? { references } : {}),
     setups: observation.setups.filter(needed),
     pmMarkets: [],
     universeMovers: undefined,
@@ -163,7 +183,7 @@ export const askAgain = (candidates: readonly EntryCandidate[]): string =>
   [
     "ASKED AGAIN: your answer a moment ago opened none of the ENTRY CANDIDATES above and named none of them.",
     `They are complete right now: ${candidates.map((c) => `${c.symbol} ${c.side}`).join(", ")}. The runner measured every entry condition on each of them.`,
-    "Answer once more. Open them from the top down with the printed stop and target, or skip and name in your reason the coin and the headline or cap that speaks against it.",
+    "Answer once more. Open them from the top down with the printed prices, or skip and name in your reason the coin and the headline or cap that speaks against it.",
   ].join("\n");
 
 /** The prices of one entry, or why the runner would refuse it. */
@@ -219,27 +239,26 @@ function entryPrices(
   const sized = retry ? checkAt(1) : atCap;
   if (sized.rejection) return sized.rejection;
   const hint = retry ? { suggestedLeverage: 1 as const } : {};
+  if (!floor || stopLossPrice === undefined) return { price, ...hint };
+  const open = { price, ...hint, stopLossPrice, stopPct: floor.pct };
+  // The same sums as repairFuturesTakeProfit, per mUSD of position: the agent's
+  // own multiple of the distance to the printed (rounded) stop, otherwise the
+  // target that pays `ratio` times the loss there, both fees included.
+  const distance = Math.abs(price - stopLossPrice) / price;
+  const atRisk = distance + FEE + (1 - up * distance) * FEE;
   const ratio = usesCapitalSizing(spec)
     ? spec.capitalSizing?.minRewardRisk
     : undefined;
-  if (!floor || stopLossPrice === undefined || ratio === undefined)
-    return {
-      price,
-      ...hint,
-      ...(floor ? { stopLossPrice, stopPct: floor.pct } : {}),
-    };
-  // The same sum as repairFuturesTakeProfit, per mUSD of position: the target
-  // pays `ratio` times the loss at the printed (rounded) stop, both fees
-  // included.
-  const distance = Math.abs(price - stopLossPrice) / price;
-  const atRisk = distance + FEE + (1 - up * distance) * FEE;
-  const target = (1 + up * (FEE + ratio * atRisk)) / (1 - up * FEE);
+  const target =
+    spec.risk.targetR !== undefined
+      ? 1 + up * spec.risk.targetR * distance
+      : ratio !== undefined
+        ? (1 + up * (FEE + ratio * atRisk)) / (1 - up * FEE)
+        : undefined;
+  if (target === undefined) return open;
   if (!(target > 0)) return "reward_risk_out_of_reach";
   return {
-    price,
-    ...hint,
-    stopLossPrice,
-    stopPct: floor.pct,
+    ...open,
     takeProfitPrice: stopLimit(price * target, side === "long" ? "up" : "down"),
   };
 }

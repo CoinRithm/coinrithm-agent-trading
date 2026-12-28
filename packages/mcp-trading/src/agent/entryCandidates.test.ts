@@ -150,7 +150,19 @@ describe("a skip that passes over every complete setup", () => {
   });
 
   it("shows the model those coins and what it still manages", () => {
-    const spec = agent({ holdToStopOrTarget: true });
+    const spec = agent({
+      holdToStopOrTarget: true,
+      entryPredicates: [
+        {
+          side: "long",
+          symbol: "BTC",
+          metric: "change7d",
+          operator: "gte",
+          threshold: 0,
+          maxAgeSeconds: 1800,
+        },
+      ],
+    });
     const observation = seen([flag()]);
     const { candidates } = entryCandidates(spec, observation);
     const row = observation.watch[0];
@@ -175,6 +187,14 @@ describe("a skip that passes over every complete setup", () => {
     // SOL runs to its stop or target by itself.
     expect(view.watch.map((w) => w.symbol)).toEqual(["ETH", "ADA", "XRP"]);
     expect(view.pmMarkets).toEqual([]);
+    // Bitcoin is not up for a trade, but the rule reads it.
+    expect(view.references).toEqual([
+      { symbol: "BTC", coinId: "1027", indicators: row.indicators },
+    ]);
+    // The second question starts from the view of the first.
+    expect(
+      entryView(spec, { ...observation, ...view }, candidates).references,
+    ).toEqual(view.references);
   });
 
   it("asks again with the coins by name", () => {
@@ -242,6 +262,29 @@ describe("entries that are ready to open", () => {
             false,
           ]);
         }
+  });
+
+  it("prints the target the runner sets, whatever the capital floor", () => {
+    const at = (targetR: number, minRewardRisk: number | undefined) => {
+      const spec = agent({ targetR });
+      if (minRewardRisk) spec.capitalSizing!.minRewardRisk = minRewardRisk;
+      else delete spec.capitalSizing;
+      return (["long", "short"] as const).map(
+        (bias) =>
+          entryCandidates(spec, seen([flag({ bias })])).candidates[0]
+            .takeProfitPrice,
+      );
+    };
+    // 6 x atr14 = 6% away from 200: stops at 188 and 212.
+    for (const floor of [undefined, 2, 4])
+      expect(at(3, floor)).toEqual([236, 164]);
+    const { candidates } = entryCandidates(
+      agent({ targetR: 5 }),
+      seen([flag()]),
+    );
+    expect(entryCandidateLines(candidates, true, 5)[1]).toContain(
+      "stopLossPrice 188 or lower (6% away), target 260 set by the runner.",
+    );
   });
 
   it("leaves out what the agent has not set", () => {

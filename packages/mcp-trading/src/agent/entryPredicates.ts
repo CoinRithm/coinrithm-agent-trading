@@ -208,6 +208,27 @@ export function referenceSymbols(
   );
 }
 
+/** The readings a condition needs of a coin that is not up for a trade. */
+export const asReference = ({
+  symbol,
+  coinId,
+  change1h,
+  change24h,
+  change7d,
+  freshness,
+  indicators,
+  indicatorContext,
+}: WatchEntry): ReferenceCoin => ({
+  symbol,
+  coinId,
+  change1h,
+  change24h,
+  change7d,
+  freshness,
+  indicators,
+  indicatorContext,
+});
+
 /** Whether a condition reads candles of this named coin. */
 export const referenceNeedsCandles = (
   rules: readonly EntryPredicate[] | undefined,
@@ -406,7 +427,7 @@ export const fullyRuled = (spec: AgentSpec): boolean => {
   );
 };
 
-/** Every watched coin that meets the whole rule of a side, calmest first. */
+/** Every watched coin that meets the whole rule of a side and may be opened, calmest first. */
 function completeSetups(
   spec: AgentSpec,
   sides: readonly Side[],
@@ -416,9 +437,14 @@ function completeSetups(
   const held = new Set(
     (observation.openPositions ?? []).map((p) => baseSymbol(p.symbol)),
   );
+  const blocked = (spec.risk.blocklist ?? []).map((s) => s.toUpperCase());
   const move = (w: WatchEntry): number => Math.abs(w.change24h ?? 1e9);
   return observation.watch
-    .filter((w) => !held.has(baseSymbol(w.symbol)))
+    .filter(
+      (w) =>
+        !held.has(baseSymbol(w.symbol)) &&
+        !blocked.includes(w.symbol.toUpperCase()),
+    )
     .sort((a, b) => move(a) - move(b))
     .flatMap((w) =>
       sides.flatMap((side): SetupSignal[] => {

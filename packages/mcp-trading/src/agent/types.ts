@@ -150,6 +150,13 @@ export interface RiskConfig {
   // trade like a stop, so one closer than the floor is dropped at open. And it
   // covers an open trade: its stop cannot be moved closer than the floor.
   minStopDistanceAtr?: number;
+  // Opt-in (2026-12-28): the target of a new futures trade, as a multiple of the
+  // distance to its stop. The runner sets it on every futures_open with a stop,
+  // whatever the model proposes. The strategy test plays exactly this; without
+  // it a tested rule and the live agent end their trades in different places.
+  // It takes the place of a capital policy's minRewardRisk, which judges targets
+  // the model picks. Absent = the model picks the target (unchanged behaviour).
+  targetR?: number;
   // Optional HARD floor on prediction-market entries (2026-09-24): the chosen
   // outcome's raw market probability at entry (the quote's entryProbability,
   // 0..100 points) must be at least this value or pm_open is rejected. Fees do
@@ -1440,7 +1447,7 @@ export interface PlannedAction {
 export interface TakeProfitRepair {
   requestedTakeProfitPrice: number | null;
   appliedTakeProfitPrice: number;
-  reason: "missing" | "wrong_side" | "below_reward_risk_floor";
+  reason: "missing" | "wrong_side" | "below_reward_risk_floor" | "own_multiple";
 }
 
 export interface CycleResult {

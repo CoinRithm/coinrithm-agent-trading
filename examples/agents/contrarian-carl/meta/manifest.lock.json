@@ -1,15 +1,15 @@
 {
-  "configHash": "sha256:f1f8e43f657d467a396e69939c41a7d4292359387274fb50a80867a26eb984d0",
+  "configHash": "sha256:fc36e4dd253ad69fff2df2ff54989163713796920530e1db069b1574d1085a74",
   "contentHashes": {
     "agent.md": "sha256:d4dd093dfd453312f8e4f9ef99c56ee261a1dcefb307272a76ea54d5bb9e06a3",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
     "character/entries.md": "sha256:c49f721919791f4e2534040f59f253a280a92c5fa508ca584823b240a77ea4f4",
-    "character/exits.md": "sha256:30fc2cc45e37673d8dc0aff6d0fcedd52c657841b16d40871be4cca4b69b949f",
+    "character/exits.md": "sha256:942f4322164fa92328a081c1eb155485c11ac03317359322d20097baacbd7092",
     "character/guards.md": "sha256:3e396c3d1e313dc8ef6f0b7979d606e8c5579ef08eb88a1760fd1b3d24c20145",
     "character/limits.yaml": "sha256:dd7e2954dfbeacf5b359c3870ac5031f00342938d6c3a7dbe8e8d023de05a0e9",
     "character/persona.md": "sha256:89546725f5ca46b12f5c13a7da6cf7cf0309fda671031f97f3167e6d30ca7010",
     "character/research.md": "sha256:15255a02b2d44e4ef4665ae5c3e3f22b2b113ed6e0c8b32ceb99d7f4e65cc820",
-    "character/risk.yaml": "sha256:ccdfca3269b1281227d9b36221af1c1f87f910c5f58ec2d8f5e58d2fa13a6968",
+    "character/risk.yaml": "sha256:85e6af2967439604036254abca35762c7ec93623391cdb92fd5f70c991f80af6",
     "character/sizing.md": "sha256:80f552bd94eaeff23c3bcd06d5129718a840c0b3508f12411128a35a5167d000",
     "character/sizing.yaml": "sha256:56a1e7911f29e10e49f7004d2ae6ba5047d4dd36bd7aeea4d77244c81f2d257f",
     "character/thesis.md": "sha256:1a753cb523bc447311497f0f008816c77d135545e143dc82af21b58d8d16f1e8",
@@ -156,6 +156,7 @@
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
       "requireStopLoss": true,
+      "targetR": 3,
       "watchlist": [
         "BTC",
         "ETH",
@@ -291,6 +292,7 @@
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
       "requireStopLoss": true,
+      "targetR": 3,
       "watchlist": [
         "BTC",
         "ETH",

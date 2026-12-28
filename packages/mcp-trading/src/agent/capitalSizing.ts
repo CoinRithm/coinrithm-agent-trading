@@ -365,7 +365,10 @@ export function validateCapitalAction(
       ((notional * target) / entry) * feeRate;
     if (risk > (equity * limits.futuresRiskPct) / 100 + 1e-8)
       return "capital_quote_stop_risk_exceeded";
-    if (reward / risk + 1e-8 < p.minRewardRisk)
+    // The floor judges a target the model picks. One the runner has set at the
+    // agent's own multiple only has to pay both fees.
+    const floor = spec.risk.targetR === undefined ? p.minRewardRisk : 0;
+    if (reward / risk + 1e-8 < floor)
       return "capital_quote_reward_risk_too_low";
   }
   if (!positive(cost) || !positive(allocated))
