@@ -356,6 +356,37 @@ describe("validateAction", () => {
     );
   });
 
+  it("needs a stop for an explicit target, except on a same-side add", () => {
+    const risk = { ...spec.risk, requireStopLoss: false };
+    const noStop = { ...goodOpen, stopLossPrice: undefined };
+    const targeted = { ...spec, risk: { ...risk, targetR: 3 } };
+    expect(validateAction(noStop, ctx({ spec: { ...spec, risk } })).valid).toBe(
+      true,
+    );
+    const check = (side?: string) =>
+      validateAction(
+        noStop,
+        ctx({
+          spec: targeted,
+          observation: {
+            ...observation,
+            openPositions: side
+              ? [{ venue: "futures", id: 9, symbol: "BTC", side }]
+              : [],
+          },
+        }),
+      );
+    expect(check().code).toBe("missing_stop_loss");
+    expect(check("short").code).toBe("missing_stop_loss");
+    expect(check("long").valid).toBe(true);
+    expect(
+      validateAction(
+        { ...goodOpen, stopLossPrice: 68000 },
+        ctx({ spec: targeted }),
+      ).code,
+    ).toBe("stop_loss_wrong_side");
+  });
+
   it("rejects a missing stop-loss", () => {
     const noSl = { ...goodOpen };
     delete (noSl as { stopLossPrice?: number }).stopLossPrice;

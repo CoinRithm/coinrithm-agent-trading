@@ -302,7 +302,7 @@ export function buildSystemPrompt(
             : []),
           ...(r.targetR !== undefined
             ? [
-                `- TARGET: the runner sets takeProfitPrice on every new futures_open, at ${r.targetR} x the distance to its stopLossPrice. Leave takeProfitPrice out and decide the stop: a wider stop moves the target further away.`,
+                `- TARGET: the runner sets takeProfitPrice on every new futures_open, at ${r.targetR} x the distance to its stopLossPrice; a new position without a valid stop is rejected. Leave takeProfitPrice out and decide the stop: a wider stop moves the target further away.`,
               ]
             : []),
         ]

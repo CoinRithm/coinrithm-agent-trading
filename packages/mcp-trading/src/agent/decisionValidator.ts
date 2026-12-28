@@ -421,19 +421,20 @@ export function validateAction(
     // Catch it here with an actionable reason: manage triggers on the held
     // position via futures_set_sltp instead of re-opening with SL/TP. (Relies on
     // the observation now carrying a populated `symbol` per position.)
-    if (action.stopLossPrice != null || action.takeProfitPrice != null) {
-      const heldSame = (observation.openPositions ?? []).find(
-        (p) =>
-          p.venue === "futures" &&
-          (p.status ?? "open") === "open" &&
-          (p.symbol ?? "").toUpperCase() === action.symbol.toUpperCase(),
+    const heldSame = (observation.openPositions ?? []).find(
+      (p) =>
+        p.venue === "futures" &&
+        (p.status ?? "open") === "open" &&
+        (p.symbol ?? "").toUpperCase() === action.symbol.toUpperCase(),
+    );
+    if (
+      heldSame &&
+      (action.stopLossPrice != null || action.takeProfitPrice != null)
+    ) {
+      return fail(
+        "add_cannot_carry_sltp",
+        `already hold a ${action.symbol} futures position (#${heldSame.id}); the server rejects SL/TP on an add — manage triggers with futures_set_sltp on positionId ${heldSame.id}`,
       );
-      if (heldSame) {
-        return fail(
-          "add_cannot_carry_sltp",
-          `already hold a ${action.symbol} futures position (#${heldSame.id}); the server rejects SL/TP on an add — manage triggers with futures_set_sltp on positionId ${heldSame.id}`,
-        );
-      }
     }
 
     if (action.leverage > spec.risk.maxLeverage) {
@@ -492,12 +493,17 @@ export function validateAction(
         `confidence ${action.confidence ?? 0} < min ${spec.abstention.minConfidence}`,
       );
     }
-    if (spec.risk.requireStopLoss) {
+    // A multiple needs a stop on every new position. Adds retain the old levels.
+    const needsTarget =
+      spec.risk.targetR !== undefined && heldSame?.side !== action.side;
+    if (spec.risk.requireStopLoss || needsTarget) {
       const sl = action.stopLossPrice;
       if (sl == null || !Number.isFinite(sl) || sl <= 0) {
         return fail(
           "missing_stop_loss",
-          "requireStopLoss is set but no valid (finite, positive) stopLossPrice was proposed",
+          needsTarget
+            ? "targetR needs a valid stopLossPrice on a new position"
+            : "requireStopLoss is set but no valid (finite, positive) stopLossPrice was proposed",
         );
       }
       // Side-aware corridor: a long's stop must be BELOW entry, a short's ABOVE.
