@@ -29,8 +29,14 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.13.0`).
   ask the model when there is no coin or no room. Agents without candle
   conditions are unchanged. See
   [binding entry conditions](../../docs/agent-runner.md#binding-entry-conditions-and-strategy-prose).
+- Agent runner: a coin that meets every entry condition but cannot be opened
+  (outside the agent's market boundaries, or without a usable futures reference)
+  is no longer offered to the model. Complete setups get a short question of their
+  own, without the other coins and prediction markets. An answer that does nothing
+  and names none of the offered coins is asked for once more in the same cycle.
 - Agent runner: the private decision record keeps the candle size of agents on
-  15-minute, 1-hour and 4-hour candles; it was only kept for 5-minute ones.
+  15-minute, 1-hour and 4-hour candles; it was only kept for 5-minute ones. It
+  is no longer dropped for agents with a 20-candle break condition.
 - Agent runner: a minimum stop distance now also binds the stop of an open trade,
   so it cannot be pulled inside the floor after the entry.
 - Agent runner: optional `risk.holdToStopOrTarget` leaves a futures trade with a

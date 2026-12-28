@@ -1,5 +1,5 @@
 {
-  "configHash": "sha256:7e2394b0621a583b6047da32b146b5a073ad382720f29bd288aaea7c45a2f0f2",
+  "configHash": "sha256:488d7827fff9854331f6bd01b47bde04d02b98f4a26fb4d3244a8868f9d46e6e",
   "contentHashes": {
     "agent.md": "sha256:2987a5b9be3c83a7835a5d274335c57abeb816905e75ccbcfec4b133cfb6367b",
     "character/abstention.yaml": "sha256:8c7e78658c35687ec8ad8759f3bcea04525548467b70573f618dc8215adefde2",
@@ -13,7 +13,7 @@
     "character/sizing.md": "sha256:8258933ee4fff2c8c0710cbac1fbf274b933abb974a1a55797a681f2b7c8c28f",
     "character/sizing.yaml": "sha256:8368898b06eb443f65da85ef0867918400af3657fa220c34377c60d35bbf8e3c",
     "character/thesis.md": "sha256:2abbf1748cfaaa2ac42d2dd8b958e4ae8b3cccf77b4e633328be40064faf7ae1",
-    "character/universe.yaml": "sha256:a28beb14f56c38642c5bcf3aa240ed69bc1d9dc845ff298a4958ae669713b3f0",
+    "character/universe.yaml": "sha256:35c5a66284a58f849b108e8216170bbed5baf605588684a3e4383e7e3ba9a807",
     "functionality/coinrithm.yaml": "sha256:7fbd96d12baf2a8ed42a40f94bd04188a4471ae742cbfc5c5e5db0ccc8edf011",
     "journal/notes.md": "sha256:931fe973205d1b9c10789e1d00c9b55cd945604623bc43479d29e3c84f50be7c",
     "runtime.yaml": "sha256:bf074f710fa3edd8858ab7d682b3151b1571d725119790e5a80cef33ad3f92a2",
@@ -238,7 +238,7 @@
         "pegged-assets"
       ],
       "excludeStablecoins": true,
-      "minVolume24hUsd": 50000000,
+      "minVolume24hUsd": 10000000,
       "rank": {
         "max": 100,
         "min": 1
@@ -430,7 +430,7 @@
         "pegged-assets"
       ],
       "excludeStablecoins": true,
-      "minVolume24hUsd": 50000000,
+      "minVolume24hUsd": 10000000,
       "rank": {
         "max": 100,
         "min": 1

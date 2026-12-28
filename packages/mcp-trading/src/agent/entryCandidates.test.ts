@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { entryCandidates } from "./entryCandidates.js";
+import {
+  askAgain,
+  entryCandidates,
+  entryView,
+  overlooksAll,
+} from "./entryCandidates.js";
 import { entryCandidateLines } from "./prompt.js";
 import { repairFuturesTakeProfit } from "./runner.js";
 import { parseSkill } from "./skill.js";
@@ -66,6 +71,116 @@ const seen = (
     ],
     setups,
   }) as unknown as Observation;
+
+describe("coins the runner would refuse", () => {
+  const watched = (over: Record<string, unknown>) => {
+    const observation = seen([flag()]);
+    Object.assign(observation.watch[0], over);
+    return observation;
+  };
+  const market = (over: Partial<AgentSpec> = {}): AgentSpec => ({
+    ...agent(),
+    universe: { rank: { min: 1, max: 100 }, minVolume24hUsd: 50_000_000 },
+    ...over,
+  });
+
+  it.each([
+    ["outside", { withinBoundaries: false }, ["outside_universe"]],
+    ["not checked this cycle", {}, ["outside_universe"]],
+    ["inside", { withinBoundaries: true }, []],
+    ["found by the scan", { discovered: true }, []],
+  ])("a watched coin %s the declared market", (_, over, reasons) => {
+    const { candidates, noRoom } = entryCandidates(market(), watched(over));
+    expect(noRoom.map((n) => n.reason)).toEqual(reasons);
+    expect(candidates).toHaveLength(1 - reasons.length);
+  });
+
+  it("needs no market check without a declared market", () => {
+    expect(
+      entryCandidates(agent(), watched({ withinBoundaries: false })).candidates,
+    ).toHaveLength(1);
+  });
+
+  it("names a missing futures reference", () => {
+    const futuresEntryEligibility = {
+      status: "reference_unavailable",
+      referenceRequired: true,
+      venue: null,
+      symbol: null,
+      referenceFetchedAt: null,
+      maxReferenceAgeHours: 48,
+      evaluatedAt: "2026-12-28T00:00:00.000Z",
+    };
+    expect(
+      entryCandidates(agent(), watched({ futuresEntryEligibility })).noRoom,
+    ).toEqual([
+      { symbol: "ETH", side: "long", reason: "futures_reference_unavailable" },
+    ]);
+  });
+});
+
+describe("a skip that passes over every complete setup", () => {
+  const near = [
+    { symbol: "NEAR", side: "short", price: 2, note: "" },
+    { symbol: "ADA", side: "short", price: 0.1, note: "" },
+  ] as const;
+  const skip = (reason?: string, rationale?: string) =>
+    ({ decision: "skip", reason, rationale, actions: [] }) as const;
+
+  it.each([
+    ["no entry candidates", "Observation.setups is empty.", true],
+    ["nothing to do", "All bets are near resolution.", true],
+    [undefined, undefined, true],
+    ["headline against NEAR", undefined, false],
+    ["news", "I leave ADA out: its network halted an hour ago.", false],
+  ])("%s | %s", (reason, rationale, overlooked) => {
+    expect(
+      overlooksAll(near, { ...skip(reason, rationale), actions: [] }),
+    ).toBe(overlooked);
+  });
+
+  it("is no matter without a setup, or when the answer acts", () => {
+    expect(overlooksAll([], { ...skip("quiet"), actions: [] })).toBe(false);
+    expect(
+      overlooksAll(near, {
+        decision: "act",
+        actions: [{ type: "futures_close", positionId: 1 }],
+      }),
+    ).toBe(false);
+  });
+
+  it("shows the model those coins and what it still manages", () => {
+    const spec = agent({ holdToStopOrTarget: true });
+    const observation = seen([flag()]);
+    const { candidates } = entryCandidates(spec, observation);
+    const row = observation.watch[0];
+    const trade = (id: number, symbol: string, levels = {}) => ({
+      venue: "futures" as const,
+      id,
+      symbol,
+      side: "long",
+      ...levels,
+    });
+    observation.watch = ["ETH", "SOL", "ADA", "XRP", "BTC"].map((symbol) => ({
+      ...row,
+      symbol,
+    }));
+    observation.openPositions = [
+      trade(1, "SOL", { stopLossPrice: 1, takeProfitPrice: 9 }),
+      trade(2, "ADA"),
+    ];
+    observation.openOrders = [];
+    observation.spotHoldings = [{ symbol: "XRP", coinId: "52", quantity: 1 }];
+    const view = entryView(spec, observation, candidates);
+    // SOL runs to its stop or target by itself.
+    expect(view.watch.map((w) => w.symbol)).toEqual(["ETH", "ADA", "XRP"]);
+    expect(view.pmMarkets).toEqual([]);
+  });
+
+  it("asks again with the coins by name", () => {
+    expect(askAgain(near)).toContain("NEAR short, ADA short");
+  });
+});
 
 describe("entries that are ready to open", () => {
   it.each([

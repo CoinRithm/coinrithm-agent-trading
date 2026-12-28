@@ -35,9 +35,21 @@ import {
 } from "./capitalSizing.js";
 import { decideMechanical } from "./mechanical.js";
 import { noteCandleLooks, restingCoins } from "./candleLooks.js";
-import { entryCandidates, isRuleFlag } from "./entryCandidates.js";
+import {
+  askAgain,
+  entryCandidates,
+  entryView,
+  isRuleFlag,
+  OUTSIDE_MARKET,
+  overlooksAll,
+} from "./entryCandidates.js";
 import { allowedSetups, fullyRuled, ruledSides } from "./entryPredicates.js";
-import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
+import {
+  estimateCostUsd,
+  evaluateGate,
+  noteLlmCall,
+  pmCanWait,
+} from "./gate.js";
 import { baseSymbol, scanSetups } from "./setups.js";
 import { hasStopFloor, stopFloorOf } from "./stopFloor.js";
 import { futuresEntryPreflight } from "./futuresEligibility.js";
@@ -593,6 +605,20 @@ function blockReasonsOf(data: unknown): string | undefined {
   return reasons.length > 0 ? reasons.join(",") : undefined;
 }
 
+/** The time a second question may take, and the longest first one before it. */
+const SECOND_QUESTION_MS = 60_000;
+
+type Usage = NonNullable<CycleResult["providerUsage"]>;
+/** What the provider reported for both calls of one cycle. */
+function addUsage(first: Usage | undefined, second: Usage): Usage {
+  const sum: Usage = { ...second };
+  for (const [key, value] of Object.entries(first ?? {}) as Array<
+    [keyof Usage, number | undefined]
+  >)
+    if (value !== undefined) sum[key] = (sum[key] ?? 0) + value;
+  return sum;
+}
+
 export async function runCycle(deps: RunnerDeps): Promise<CycleResult> {
   let record = unavailableDecisionInputRecord();
   const capture = (input: DecisionInputCapture): void => {
@@ -952,7 +978,7 @@ async function runCycleCore(
     .map((n) => `${n.symbol} ${n.side} (${n.reason})`)
     .join(", ");
   if (noRoom.length > 0) {
-    log(`entry rule met without room for the trade: ${refused}`);
+    log(`entry rule met, but the trade cannot be opened: ${refused}`);
     const spot = spec.venues.includes("spot");
     const usable = observation.setups.filter((s) => {
       const blocked = isRuleFlag(s)
@@ -960,7 +986,10 @@ async function runCycleCore(
         : undefined;
       return (
         !blocked ||
-        (spot && s.bias === "long" && !blocked.reason.startsWith("capital_"))
+        (spot &&
+          s.bias === "long" &&
+          !blocked.reason.startsWith("capital_") &&
+          blocked.reason !== OUTSIDE_MARKET)
       );
     });
     if (usable.length < observation.setups.length) {
@@ -971,7 +1000,7 @@ async function runCycleCore(
   }
   const gate = evaluateGate(observation, state, policy, nowMs, spec.risk);
   if (!gate.fire && noRoom.length > 0)
-    gate.reason = `entry rule met, but no room for another trade: ${refused}`;
+    gate.reason = `entry rule met, but the trade cannot be opened: ${refused}`;
   const minimumMs = Number.isFinite(deps.minModelIntervalSeconds)
     ? Math.max(0, deps.minModelIntervalSeconds ?? 0) * 1000
     : 0;
@@ -1025,8 +1054,22 @@ async function runCycleCore(
     observationReceipt = buildObservationReceipt(observation);
     Object.assign(baseTrace, observationReceipt);
   }
+  // Complete setups alone woke this cycle, so the question is about them only.
+  // Prediction markets keep their own look at the agent's own interval.
+  const entriesOnly =
+    providerName !== "mechanical" &&
+    candidates.length > 0 &&
+    gate.codes.every((code) => code === "ENTRY_RULE") &&
+    (observation.pmMarkets.length === 0 || pmCanWait(state, policy, nowMs));
+  const withoutPm = spec.venues.filter((venue) => venue !== "pm");
+  if (entriesOnly) {
+    Object.assign(observation, entryView(spec, observation, candidates));
+    observationReceipt = buildObservationReceipt(observation);
+    Object.assign(baseTrace, observationReceipt);
+  }
   if (
     providerName !== "mechanical" &&
+    !entriesOnly &&
     spec.capabilities.includes("whale_context") &&
     spec.venues.includes("pm")
   ) {
@@ -1089,14 +1132,15 @@ async function runCycleCore(
     const actionAvailability = capacitySpent
       ? { excludeActionTypes: ["futures_open"] as const }
       : {};
-    const system = buildSystemPrompt(spec, mergedProse, {
+    const venues = entriesOnly ? withoutPm : spec.venues;
+    const system = buildSystemPrompt({ ...spec, venues }, mergedProse, {
       includeForecast: forecastEnabled,
       promptV1,
       ...actionAvailability,
     });
     const userOptions = {
       promptV1,
-      venues: spec.venues,
+      venues,
       requireStopLoss: spec.risk.requireStopLoss,
       ...(hasStopFloor(spec.risk) ? { stopFloor: spec.risk } : {}),
       ...(spec.risk.holdToStopOrTarget === true
@@ -1158,7 +1202,7 @@ async function runCycleCore(
       log(
         `answer limit ${maxTokens} tokens (${ownLimit === undefined ? "many entry candidates" : "own setting"})`,
       );
-    const res = await provider.decide({
+    const question = {
       system,
       user,
       ...(maxTokens !== undefined ? { maxTokens } : {}),
@@ -1166,14 +1210,22 @@ async function runCycleCore(
       ...(promptV1 ? { promptV1 } : {}),
       ...actionAvailability,
       ...positionIdLimit,
-    });
+    };
+    const askedAt = Date.now();
+    const askedBefore = state.lastLlmCallAt;
+    const res = await provider.decide(question);
     const route = res.route;
     const actualCallMade = route
       ? route.attempts.some((attempt) => attempt.outcome !== "deferred")
       : res.ok || !res.deferred;
     // Capacity deferral made no provider call, so it must not consume the
     // runner's debounce/LLM budget or delay recovery after capacity returns.
-    if (actualCallMade) noteLlmCall(state, gate.codes, nowMs);
+    if (actualCallMade) {
+      noteLlmCall(state, gate.codes, nowMs);
+      if (!entriesOnly) delete state.pmLookedAt;
+      else if (spec.venues.includes("pm"))
+        state.pmLookedAt ??= askedBefore ?? 0;
+    }
     const effectiveProvider = actualCallMade
       ? (route?.effectiveProvider ?? providerName)
       : undefined;
@@ -1384,6 +1436,73 @@ async function runCycleCore(
     }
     state.consecutiveModelFailures = 0;
     decision = parsed.decision;
+    const callsLeft =
+      policy.maxLlmCallsPerHour <= 0 ||
+      (state.llmCallTimestamps ?? []).filter((t) => nowMs - t < 3_600_000)
+        .length < policy.maxLlmCallsPerHour;
+    if (
+      overlooksAll(candidates, decision) &&
+      callsLeft &&
+      // Both questions have to fit the time one cycle is given.
+      Date.now() - askedAt < SECOND_QUESTION_MS
+    ) {
+      const again = `${buildUserPrompt(
+        { ...observation, ...entryView(spec, observation, candidates) },
+        undefined,
+        { ...userOptions, venues: withoutPm, lastRejections: undefined },
+      )}\n\n${askAgain(candidates)}`;
+      const againEst = Math.round((system.length + again.length) / 4);
+      log(
+        `the answer names none of the complete setups: asking once more (~${againEst} tok)`,
+      );
+      const second = await provider.decide({
+        ...question,
+        user: again,
+        compactUser: undefined,
+        timeoutMs: SECOND_QUESTION_MS,
+      });
+      const attempts = second.route?.attempts;
+      const called = attempts
+        ? attempts.some((attempt) => attempt.outcome !== "deferred")
+        : second.ok || !second.deferred;
+      const answer = second.ok ? parseDecision(second.text) : undefined;
+      if (called) {
+        noteLlmCall(state, gate.codes, nowMs);
+        const by = second.route?.effectiveProvider ?? providerName;
+        const spent = {
+          promptTokens: second.usage?.promptTokens ?? againEst,
+          completionTokens:
+            second.usage?.completionTokens ??
+            (second.ok ? Math.round(second.text.length / 4) : 0),
+        };
+        meter = {
+          ...meter,
+          tokensIn: meter.tokensIn + spent.promptTokens,
+          tokensOut: meter.tokensOut + spent.completionTokens,
+          estimatedCostUsd:
+            meter.estimatedCostUsd +
+            estimateCostUsd(by, spent.promptTokens, spent.completionTokens),
+          ...(attempts
+            ? { routeAttempts: [...(meter.routeAttempts ?? []), ...attempts] }
+            : {}),
+          ...(answer?.ok
+            ? {
+                effectiveProvider: by,
+                effectiveModel:
+                  second.route?.effectiveModel ?? spec.model?.name,
+              }
+            : {}),
+          ...(second.usage
+            ? { providerUsage: addUsage(meter.providerUsage, second.usage) }
+            : {}),
+        };
+      }
+      if (answer?.ok) decision = answer.decision;
+      else
+        log(
+          `no usable second answer, the first one stands: ${second.ok ? answer?.error : second.error}`,
+        );
+    }
   }
   // Reasoning captured for the Arena terminal (keystone transparency): the
   // model's PARSED, sanitized short analysis + decision confidence. We do NOT

@@ -1350,6 +1350,8 @@ export interface RunState {
   // fingerprint (for debounce).
   llmCallTimestamps?: number[];
   lastLlmCallAt?: number;
+  // Last call that showed prediction markets, while newer ones left them out.
+  pmLookedAt?: number;
   lastTriggerFingerprint?: string;
   // Last closed candle the model judged per coin (triggerPolicy.oncePerCandle).
   candleLooks?: Record<

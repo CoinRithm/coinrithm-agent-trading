@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 - her own coins fit her market limits
+
+Evidence, read-only from production in the first three hours after the runner took over the entry rule:
+- Market boundaries bind the watchlist too. With the 50M floor set on 27 December, LINK, ADA, AVAX and SUI (21M to 31M of daily volume) could not be opened, although the two-year replay behind the rules traded all ten watched coins. Leo had two complete setups refused this way.
+
+Changes:
+- character/universe.yaml: `minVolume24hUsd` 50000000 -> 10000000, the value before 27 December. The scan still takes the most traded coins first, so it finds the same ones.
+
 ## 2026-12-27 - the runner measures the entry rule
 
 Evidence, read-only from production in the first hour after the hourly rules went live:

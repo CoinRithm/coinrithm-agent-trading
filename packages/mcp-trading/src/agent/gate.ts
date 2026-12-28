@@ -42,6 +42,22 @@ function entryCode(s: SetupSignal): string {
   }
 }
 
+const lastPmLook = (state: RunState) => state.pmLookedAt ?? state.lastLlmCallAt;
+
+/**
+ * Whether a question about complete setups may leave prediction markets out:
+ * the agent looks at them regularly, and that look is not long overdue.
+ */
+export function pmCanWait(
+  state: RunState,
+  policy: TriggerPolicy,
+  nowMs: number,
+): boolean {
+  const every = policy.pmEvalCooldownMinutes * 60_000;
+  const last = lastPmLook(state);
+  return every > 0 && (last == null || nowMs - last < 2 * every);
+}
+
 export function evaluateGate(
   observation: Observation,
   state: RunState,
@@ -89,12 +105,12 @@ export function evaluateGate(
   // No price setup and no open position. Before skipping, periodically wake to
   // evaluate PREDICTION MARKETS — they carry edge even when crypto prices are flat,
   // so an agent on a quiet tape shouldn't go dark on PM. At most once per cooldown
-  // (gated on the last LLM call, which any fire resets), so it's not every cycle.
+  // (gated on the last LLM call that showed them), so it's not every cycle.
   let pmPeriodic = false;
   if (codeList.length === 0) {
     const pmAvailable = observation.pmMarkets.length > 0;
-    const sinceLastCall =
-      state.lastLlmCallAt == null ? Infinity : nowMs - state.lastLlmCallAt;
+    const lastLook = lastPmLook(state);
+    const sinceLastCall = lastLook == null ? Infinity : nowMs - lastLook;
     if (
       pmAvailable &&
       policy.pmEvalCooldownMinutes > 0 &&

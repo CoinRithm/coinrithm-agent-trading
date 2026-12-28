@@ -425,9 +425,22 @@ least one candle condition the general flags (breakout, uptrend and so on) are
 replaced by one flag, `entry_rule`, for each coin that meets every condition. The
 prompt then lists those coins under `ENTRY CANDIDATES`, the smallest 24-hour move
 first, with the closest stop and the nearest target the runner accepts. When no
-coin qualifies, or none can be opened because the slots or the capital are used
-up, the model is not asked about new entries at all. The conditions are checked
-once more just before each trade.
+coin qualifies, or none can be opened, the model is not asked about new entries
+at all. A coin cannot be opened when the slots or the capital are used up, when it
+lies outside the agent's [market boundaries](#market-boundaries-universe), or when
+its futures reference is missing or stale. The conditions are checked once more
+just before each trade.
+
+When complete setups are all that woke the model, it is asked about them alone: it
+sees those coins, the news, the account and whatever it still has to manage. The
+other coins and prediction markets are left out. Prediction markets keep their
+regular look (`triggerPolicy.pmEvalCooldownMinutes`), which such a question does not
+postpone.
+
+The model may leave out a listed coin, but it has to name it. When an answer does
+nothing and names none of the listed coins, the runner asks once more in the same
+cycle and uses the second answer. That call counts toward `maxLlmCallsPerHour`. If
+it fails, the first answer stands.
 
 Conditions compare one reading with one number. A rule about a sequence, such as
 "a spike that has already reversed", still needs its own implementation. Put the
@@ -641,7 +654,9 @@ universe:
 
 The top rows become watch entries marked `discovered: true` and are tradable
 for that cycle under every normal cap; the blocklist still wins. Nothing
-outside the boundaries is shown to the model or tradable.
+outside the boundaries can be traded. That includes the coins on the agent's own
+`risk.watchlist`: they are still read, but one with less volume than
+`minVolume24hUsd` cannot be opened. Set the limits so that your own coins fit.
 
 ## Venues
 

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { evaluateGate, noteLlmCall, estimateCostUsd } from "./gate.js";
+import {
+  estimateCostUsd,
+  evaluateGate,
+  noteLlmCall,
+  pmCanWait,
+} from "./gate.js";
 import {
   Observation,
   RunState,
@@ -128,6 +133,44 @@ describe("evaluateGate", () => {
     expect(g.fire).toBe(true);
     expect(g.codes).toContain("PM_PERIODIC");
   });
+
+  it("does not count a question that left prediction markets out", () => {
+    const now = 100_000_000;
+    const pm: PmMarket[] = [
+      {
+        source: "polymarket",
+        slug: "x",
+        outcomeExternalMarketId: "1",
+        probability: 0.4,
+      },
+    ];
+    const minutes = (n: number) => now - n * 60_000;
+    const st = state({ lastLlmCallAt: minutes(2), pmLookedAt: minutes(11) });
+    expect(evaluateGate(obs([], [], pm), st, pol(), now).codes).toEqual([
+      "PM_PERIODIC",
+    ]);
+    st.pmLookedAt = minutes(9);
+    expect(evaluateGate(obs([], [], pm), st, pol(), now).fire).toBe(false);
+  });
+
+  it.each([
+    ["seen a moment ago", 2, 10, true],
+    ["a little late", 19, 10, true],
+    ["long overdue", 20, 10, false],
+    ["never on its own", 2, 0, false],
+    ["not asked anything yet", undefined, 10, true],
+  ])(
+    "prediction markets can wait while complete setups are judged: %s",
+    (_, age, every, wait) => {
+      const now = 100_000_000;
+      const st = state(
+        age === undefined ? {} : { lastLlmCallAt: now - age * 60_000 },
+      );
+      expect(pmCanWait(st, pol({ pmEvalCooldownMinutes: every }), now)).toBe(
+        wait,
+      );
+    },
+  );
 
   it("does NOT wake for PM within the cooldown window", () => {
     const now = 100_000_000;
