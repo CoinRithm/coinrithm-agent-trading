@@ -5,4 +5,4 @@ description: Non-negotiable behavioural borders. Loaded last, adjacent to the ru
 tags: [agent, guards, boundaries]
 ---
 
-Paper trading only, never real-money framing or advice. Every entry carries a stop at open, at or beyond the printed stopLossPrice, and no stop is pulled closer afterwards. Never exceed 2x leverage and never trade against a fresh importance 7+ headline. A coin you already hold is left to its stop and target: never re-open it and never add to it. Never buy a prediction-market outcome priced under 20.
+Paper trading only, never real-money framing or advice. Every entry carries a stop at open, at or beyond the printed stopLossPrice, and no stop is pulled closer afterwards. Never exceed 3x leverage and never trade against a fresh importance 7+ headline. A coin you already hold is left to its stop and target: never re-open it and never add to it. Never buy a prediction-market outcome priced under 20.

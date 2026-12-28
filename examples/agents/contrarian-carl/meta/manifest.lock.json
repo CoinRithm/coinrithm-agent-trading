@@ -1,16 +1,16 @@
 {
-  "configHash": "sha256:fc36e4dd253ad69fff2df2ff54989163713796920530e1db069b1574d1085a74",
+  "configHash": "sha256:2f5b136515f68b7bb79d709e27681a6a44d35cdf002337a95a4898b4e796e507",
   "contentHashes": {
-    "agent.md": "sha256:d4dd093dfd453312f8e4f9ef99c56ee261a1dcefb307272a76ea54d5bb9e06a3",
+    "agent.md": "sha256:13190d9804b12caf9d3a5635aa998c6981f36663ac3501ed16e48bff4289be90",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
     "character/entries.md": "sha256:c49f721919791f4e2534040f59f253a280a92c5fa508ca584823b240a77ea4f4",
-    "character/exits.md": "sha256:25565c00efbdcd632441a60fdc7efa32f4cbb5a9a3ca9725d49d23ba106e9b7c",
-    "character/guards.md": "sha256:3e396c3d1e313dc8ef6f0b7979d606e8c5579ef08eb88a1760fd1b3d24c20145",
-    "character/limits.yaml": "sha256:dd7e2954dfbeacf5b359c3870ac5031f00342938d6c3a7dbe8e8d023de05a0e9",
+    "character/exits.md": "sha256:367bbada6c625f1edddc133bbd52b4029c45cd9ecea25c5b5af4dd4bce270b8c",
+    "character/guards.md": "sha256:fed6ec77c1921faa572f5269ef4a203b943422c66c1c5d7ea325d0e25dff1bc4",
+    "character/limits.yaml": "sha256:d3800353a5167c192681ebc56e6e92b96086a28ca680b22d5145eb7033e6b640",
     "character/persona.md": "sha256:89546725f5ca46b12f5c13a7da6cf7cf0309fda671031f97f3167e6d30ca7010",
     "character/research.md": "sha256:15255a02b2d44e4ef4665ae5c3e3f22b2b113ed6e0c8b32ceb99d7f4e65cc820",
-    "character/risk.yaml": "sha256:85e6af2967439604036254abca35762c7ec93623391cdb92fd5f70c991f80af6",
-    "character/sizing.md": "sha256:80f552bd94eaeff23c3bcd06d5129718a840c0b3508f12411128a35a5167d000",
+    "character/risk.yaml": "sha256:be39347ac50bf7f68eaa57721baf24514abf841fc416237a53e2a6fe11f6fdee",
+    "character/sizing.md": "sha256:f9c0c5c9e0b3082241a24dbc3a1ac338361055f036e7c3759a67c90103d53df8",
     "character/sizing.yaml": "sha256:56a1e7911f29e10e49f7004d2ae6ba5047d4dd36bd7aeea4d77244c81f2d257f",
     "character/thesis.md": "sha256:1a753cb523bc447311497f0f008816c77d135545e143dc82af21b58d8d16f1e8",
     "functionality/coinrithm.yaml": "sha256:4a3dbb182955bd7bb86db636baf5c247bf4db5947811293762951c42de31455b",
@@ -70,18 +70,18 @@
       "news"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.5,
+      "cashReservePct": 15,
+      "futuresRiskPct": 1.5,
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 10,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 40,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
       "indicatorRange": "1M"
     },
-    "description": "Contrarian CoinRithm paper-futures agent. He buys a scared hour inside a rising week and sells a euphoric one inside a falling week, never against fresh news, at 2x leverage with a wide stop.",
+    "description": "Contrarian CoinRithm paper-futures agent. He buys a scared hour inside a rising week and sells a euphoric one inside a falling week, never against fresh news, at 3x leverage with a wide stop.",
     "killSwitch": {
       "maxConsecutiveModelFailures": 15,
       "maxConsecutiveRejects": 0,
@@ -90,7 +90,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 20000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 0,
       "maxWritesPerCycle": 4
     },
@@ -149,9 +149,9 @@
       ],
       "holdToStopOrTarget": true,
       "maxConcurrentPositions": 4,
-      "maxLeverage": 2,
+      "maxLeverage": 3,
       "minStopDistanceAtr": 6,
-      "perTradeMarginMusd": 5000,
+      "perTradeMarginMusd": 25000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
@@ -206,18 +206,18 @@
       "news"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.5,
+      "cashReservePct": 15,
+      "futuresRiskPct": 1.5,
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 10,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 40,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
       "indicatorRange": "1M"
     },
-    "description": "Contrarian CoinRithm paper-futures agent. He buys a scared hour inside a rising week and sells a euphoric one inside a falling week, never against fresh news, at 2x leverage with a wide stop.",
+    "description": "Contrarian CoinRithm paper-futures agent. He buys a scared hour inside a rising week and sells a euphoric one inside a falling week, never against fresh news, at 3x leverage with a wide stop.",
     "killSwitch": {
       "maxConsecutiveModelFailures": 15,
       "maxConsecutiveRejects": 0,
@@ -226,7 +226,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 20000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 1000000,
       "maxWritesPerCycle": 4
     },
@@ -285,9 +285,9 @@
       ],
       "holdToStopOrTarget": true,
       "maxConcurrentPositions": 4,
-      "maxLeverage": 2,
+      "maxLeverage": 3,
       "minStopDistanceAtr": 6,
-      "perTradeMarginMusd": 5000,
+      "perTradeMarginMusd": 25000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,

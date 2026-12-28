@@ -1,18 +1,18 @@
 {
-  "configHash": "sha256:40efadaf8f1c7526c885c678ebac1520b91e585b2044a6667bc8db98eb5ca6fa",
+  "configHash": "sha256:7b364bb7e90d64266a686a8ccfcc67a904a3a40cd82f58d406a58ac246413350",
   "contentHashes": {
-    "agent.md": "sha256:308e6fe26577a84d3fd7d7ef2ac3ab10c59aa53010eacdf8129d34644c5d1961",
+    "agent.md": "sha256:7c7a15bcfcf9bd00f9121538c630a9fc19e42bf1e452f6814f83e9acf37b3ff8",
     "character/abstention.yaml": "sha256:8af8788902fe47d64870cf1020886ac32265d9fc0d6438ee518e399e81f00794",
     "character/entries.md": "sha256:ec24413325a1ace2356f5f20b8f502c70e29e11e5f00eaa75e93b0b178668850",
-    "character/exits.md": "sha256:2c5dd846e88e0b391561b1e9c928ce8328b652c975df59161f6f9f06e8e4301f",
+    "character/exits.md": "sha256:5672349fa0819dbf1937f9efac49c34a615df0675bded6df7c39d515831d679b",
     "character/guards.md": "sha256:9c8cca65064fb53d4e0373b6ffd4402735112fa3dd2f88865c267fe707dc50c0",
-    "character/limits.yaml": "sha256:83acd92bed945420843194a3356dc7c518caeb35e07e8e0abf8a92bcffd330ba",
+    "character/limits.yaml": "sha256:2bdfc0d1fd71c1fbcdabb8057c9c550f45a9af3e138967ade788203d5388b2cd",
     "character/persona.md": "sha256:bbd2949c0ed8ada357d34d5ad9a5ba57a511813c8258cf093d698134243a3450",
     "character/research.md": "sha256:abde4e1e6622b933c0599dabbc165650a25a176126b5bd7de8a9145075be7aee",
-    "character/risk.yaml": "sha256:e52c8d335b45601f9f26667f18fc36a961a2974fe682d5a58ab0eace4063afd7",
-    "character/sizing.md": "sha256:e565e842c4dd5308ba5c39749f337ba1c8d6ab5aa5134efcd8af2e7d7e5e8dd8",
+    "character/risk.yaml": "sha256:462409342d366dcd64148710c9086c5acae8fc3bd9d95027e6bbef670fdc7889",
+    "character/sizing.md": "sha256:f85b5c7f988b56677eecd55ea3ec653b6c928a5352464ec595790b1416fdc41b",
     "character/sizing.yaml": "sha256:78f24234cac0b2085e5f065136d4c7a3c118a410bb8410929aa8290044cd05d0",
-    "character/thesis.md": "sha256:60c855a03b6160bfcf4dc33fedb05995b3167c26a1e880ea0aefb05cf5d1c4eb",
+    "character/thesis.md": "sha256:9f8928e4f2154dd1545d4552802cd84e2e0c849ec4d112cd10a9eba0c60bc553",
     "character/universe.yaml": "sha256:79c074f7c5d4ec499552287339a9b296146578e12fb706c2ae998651f7c8daaa",
     "functionality/coinrithm.yaml": "sha256:4a3dbb182955bd7bb86db636baf5c247bf4db5947811293762951c42de31455b",
     "journal/notes.md": "sha256:b2457f7fee4be0e20b52669184502626ed54778a64f7dd4abda88398caa7fa4d",
@@ -74,17 +74,17 @@
       "universe_scan"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.75,
+      "cashReservePct": 15,
+      "futuresRiskPct": 2,
       "highConviction": {
-        "futuresRiskPct": 2.5,
+        "futuresRiskPct": 4,
         "minConfidence": 0.85,
         "perTicketCapitalPct": 50
       },
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 10,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 70,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
@@ -99,7 +99,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 35000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 0,
       "maxWritesPerCycle": 6
     },
@@ -170,7 +170,7 @@
       "maxConcurrentPositions": 6,
       "maxLeverage": 4,
       "minStopDistanceAtr": 6,
-      "perTradeMarginMusd": 30000,
+      "perTradeMarginMusd": 50000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,
@@ -239,17 +239,17 @@
       "universe_scan"
     ],
     "capitalSizing": {
-      "cashReservePct": 20,
-      "futuresRiskPct": 0.75,
+      "cashReservePct": 15,
+      "futuresRiskPct": 2,
       "highConviction": {
-        "futuresRiskPct": 2.5,
+        "futuresRiskPct": 4,
         "minConfidence": 0.85,
         "perTicketCapitalPct": 50
       },
       "minRewardRisk": 3,
-      "perTicketCapitalPct": 10,
-      "pmMaxLossPct": 1,
-      "totalCapitalPct": 70,
+      "perTicketCapitalPct": 25,
+      "pmMaxLossPct": 2,
+      "totalCapitalPct": 80,
       "version": "equity_fraction_v1"
     },
     "data": {
@@ -264,7 +264,7 @@
     },
     "limits": {
       "maxDailyLossMusd": 0,
-      "maxOpenMarginMusd": 35000,
+      "maxOpenMarginMusd": 80000,
       "maxTradesPerDay": 1000000,
       "maxWritesPerCycle": 6
     },
@@ -335,7 +335,7 @@
       "maxConcurrentPositions": 6,
       "maxLeverage": 4,
       "minStopDistanceAtr": 6,
-      "perTradeMarginMusd": 30000,
+      "perTradeMarginMusd": 50000,
       "pmMaxEdgePoints": 20,
       "pmMaxOpenPerEvent": 1,
       "pmMinEntryProbabilityPct": 20,

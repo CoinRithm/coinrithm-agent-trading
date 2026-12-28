@@ -2,7 +2,7 @@
 # Olivia trades prediction markets only; leverage and position count apply to
 # futures and are kept at safe values in case a fork adds that venue.
 maxLeverage: 2
-perTradeMarginMusd: 2000 # stake ceiling per bet = perTicketCapitalPct 4% of the original 50,000 book
+perTradeMarginMusd: 4000 # stake ceiling per bet, set above perTicketCapitalPct 4% of equity so the percentage decides
 maxConcurrentPositions: 3 # futures only
 requireStopLoss: true
 pmMinEntryProbabilityPct: 20 # chosen-outcome entry price in points, before fees

@@ -305,7 +305,7 @@ export function buildSystemPrompt(
           `- futures: maxLeverage ${r.maxLeverage}, maxConcurrentPositions ${r.maxConcurrentPositions}, requireStopLoss ${r.requireStopLoss} (long stop below entry, short stop above)`,
           ...(hasStopFloor(r)
             ? [
-                `- MINIMUM STOP DISTANCE ${stopFloorLabel(r)}: a futures_open whose stopLossPrice is closer than that to the current price is rejected (stop_too_close). Fees are a fixed share of the position, so a tight stop hands them most of what you risk. The closest accepted stop per coin is printed each cycle; use it or a structural level beyond it, with a smaller position. Moving the stop of an open trade closer than that is refused as well. A thesis price level closes the trade like a stop, so one inside this distance is dropped: when your stop already marks the level, state only maxHoldMinutes.`,
+                `- MINIMUM STOP DISTANCE ${stopFloorLabel(r)}: fees are a fixed share of the position, so a tight stop hands them most of what you risk. The closest stop per coin is printed each cycle; use it or a structural level beyond it, with a smaller position. A closer stopLossPrice on a new futures_open is moved out to that distance, and its target by the same factor. Moving the stop of an open trade closer than that is refused. A thesis price level closes the trade like a stop, so one inside this distance is dropped: when your stop already marks the level, state only maxHoldMinutes.`,
               ]
             : []),
           ...(r.targetR !== undefined

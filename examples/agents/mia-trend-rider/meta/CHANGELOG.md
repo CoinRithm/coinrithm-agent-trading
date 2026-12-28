@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-28 - bigger positions
+
+Evidence, read-only from production on 28 December:
+- Her book stood at 11,202 of the 50,000 it started with, and every entry risked 0.75% of what was left: about 100 to 115 mUSD at the stop. A person who risks 1 to 2% of 50,000 puts 500 to 1,000 on a trade.
+- From 1 October to 27 December her 53 entries at up to 5% risk cost 32,003 mUSD under the old rules. Since 27 December 0.85 needs a fresh headline of importance 8 or more for the trade; that condition stays.
+- The rules are unchanged, so this makes wins and losses bigger alike. The two-year replay behind them earned 0.1 to 0.2 of the risk per trade, with a range that includes zero.
+
+Changes:
+- agent.md `capitalSizing.futuresRiskPct`: 0.75 -> 2. From confidence 0.85: 2.5 -> 4.
+- agent.md `capitalSizing`: margin ceiling per entry 25% of equity, all open margin and stakes 80%, cash reserve 15%. Prediction-market stake 1% -> 2%.
+- character/thesis.md: from 0.85 the trade is twice as big (it was about three times).
+- character/risk.yaml `perTradeMarginMusd` and character/limits.yaml `maxOpenMarginMusd` are set above what the percentages allow, so the percentages decide the size.
+- character/exits.md and character/risk.yaml: the runner now moves a stop that is too close out to the smallest distance and makes the position smaller. It refused the trade before.
+
 ## 2026-12-28 - the runner sets the target
 
 The two-year replay behind these rules ends every trade at its stop or at 3 x the stop distance. The target was printed for the model as "this or further", so a model could still pick another one. Now it cannot, and an agent copied from these settings starts with the target that was tested.

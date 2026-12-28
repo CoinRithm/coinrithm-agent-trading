@@ -1730,6 +1730,31 @@ describe("opt-in owned-book capital sizing", () => {
       expect(refused.client.openFutures).not.toHaveBeenCalled();
     }
   });
+  it("opens with the agent's smallest stop distance when the model's stop is closer", async () => {
+    const client = sizedClient();
+    const deps = sizedDeps(true, client, {
+      ...VALID_OPEN,
+      actions: [
+        {
+          ...VALID_OPEN.actions[0],
+          stopLossPrice: 66_665,
+          takeProfitPrice: 68_005,
+        },
+      ],
+    });
+    deps.spec.risk.minStopDistancePct = 2;
+    const planned = (await runCycle(deps)).planned[0];
+    expect(planned.executed).toBe(true);
+    expect(planned.stopRepair).toMatchObject({
+      requestedStopLossPrice: 66_665,
+      appliedStopLossPrice: 65_593,
+      requestedTakeProfitPrice: 68_005,
+    });
+    const sent = client.openFutures.mock.calls[0][0];
+    expect(sent.stopLossPrice).toBe(65_593);
+    expect(sent.takeProfitPrice).toBeCloseTo(67_000 + 3 * 1_407, 0);
+    expect(sent.marginMusd).toBe(planned.capitalSizing!.sizedAmountMusd);
+  });
   it("leaves a compliant take-profit and records no repair", async () => {
     const client = sizedClient();
     const result = await runCycle(

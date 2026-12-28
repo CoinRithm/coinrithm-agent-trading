@@ -1,9 +1,9 @@
 # Enforced on every entry. These must stay positive: 0 here blocks trading.
-maxLeverage: 2 # leverage changes margin use, not risk; the stop sets the risk
-perTradeMarginMusd: 5000 # = perTicketCapitalPct 10% of the original 50,000 book
+maxLeverage: 3 # leverage changes margin use, not risk; the stop sets the risk. At 2 a stop 3% away needed more margin than the 25% ceiling
+perTradeMarginMusd: 25000 # set above perTicketCapitalPct 25% of equity, so the percentage decides the size
 maxConcurrentPositions: 4 # open futures positions
 requireStopLoss: true
-minStopDistanceAtr: 6 # a stop closer than 6 x atr14 (1-hour candles) is rejected
+minStopDistanceAtr: 6 # a stop closer than 6 x atr14 (1-hour candles) is moved out to it
 targetR: 3 # the runner sets every target at 3 x the stop distance, whatever the model proposes
 holdToStopOrTarget: true # an open trade with a stop and a target runs alone: no early close, no moved level
 # The whole entry rule. The runner measures every line itself: an entry that misses one

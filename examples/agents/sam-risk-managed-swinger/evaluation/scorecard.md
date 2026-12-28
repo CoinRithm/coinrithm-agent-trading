@@ -5,7 +5,7 @@ Sam's objective is **risk-adjusted return**, so PnL alone never tells the story.
 ## Primary metrics
 
 - **Risk-adjusted return:** mean per-trade return over its volatility, positive over 30 days and above an equal-weight buy-and-hold of the watchlist on the same window.
-- **Loss per stop-out:** near 0.75% of equity (the capitalSizing budget); none above 1.5%.
+- **Loss per stop-out:** near 1.5% of equity (the capitalSizing budget); none above 3%.
 - **Cost share:** fees and slippage under 10% of gross profit. It was 69% with 0.5% stops (09-05 to 09-24).
 
 ## Discipline metrics

@@ -1,9 +1,15 @@
 // The closest stop an agent may set on a new futures entry, in percent of the
 // price: risk.minStopDistancePct, or risk.minStopDistanceAtr times the coin's
 // own atr14, whichever is wider. One place, so the printed limit, the check at
-// entry and the exit level of the thesis always agree.
+// entry and the exit level of the thesis always agree. A closer stop is moved
+// out to the limit instead of costing the trade.
 
-import type { AgentSpec, WatchEntry } from "./types.js";
+import type {
+  AgentSpec,
+  ProposedAction,
+  StopRepair,
+  WatchEntry,
+} from "./types.js";
 
 export type StopFloorRisk = Pick<
   AgentSpec["risk"],
@@ -71,6 +77,61 @@ export function stopFloorOf(
     by: `risk.minStopDistanceAtr ${times} x atr14 ${atr}`,
   };
   return fixed && fixed.pct >= ranged.pct ? fixed : ranged;
+}
+
+/** A moved stop stands a little beyond the limit, so that the price may move on
+ * its way to the quote. */
+const MOVED_STOP_ROOM = 1.05;
+
+/**
+ * Moves the stop of a new futures position out to the agent's smallest distance.
+ * The target moves by the same factor, so the trade keeps its reward for the
+ * risk. The size is not touched here: a sizing policy reads the new stop, and
+ * without one the owner's own margin limits hold. Undefined = nothing to move;
+ * a stop on the wrong side is the validator's.
+ */
+export function moveStopOut(
+  action: Extract<ProposedAction, { type: "futures_open" }>,
+  risk: StopFloorRisk & Pick<AgentSpec["risk"], "targetR">,
+  entry: Pick<WatchEntry, "indicators" | "priceUsd"> | undefined,
+): { action: typeof action; repair: StopRepair } | undefined {
+  const price = entry?.priceUsd;
+  const stop = action.stopLossPrice;
+  const floor = stopFloorOf(risk, entry, price);
+  if (!floor || "problem" in floor || !positive(price) || !positive(stop))
+    return undefined;
+  const long = action.side === "long";
+  const distance = long ? price - stop : stop - price;
+  const limit = (floor.pct / 100) * price;
+  if (distance <= 0 || distance >= limit * STOP_FLOOR_SLACK) return undefined;
+  const away = limit * MOVED_STOP_ROOM;
+  if (long && away >= price) return undefined;
+  const moved = stopLimit(
+    long ? price - away : price + away,
+    long ? "down" : "up",
+  );
+  const factor = Math.abs(price - moved) / distance;
+  const target = action.takeProfitPrice;
+  const reach =
+    positive(target) && (long ? target > price : target < price)
+      ? Math.abs(target - price) * factor
+      : undefined;
+  const out = { ...action, stopLossPrice: moved };
+  if (risk.targetR === undefined && reach !== undefined) {
+    // A short's target cannot lie below zero: the runner then sets one itself.
+    if (long || reach < price)
+      out.takeProfitPrice = long ? price + reach : price - reach;
+    else delete out.takeProfitPrice;
+  }
+  return {
+    action: out,
+    repair: {
+      requestedStopLossPrice: stop,
+      appliedStopLossPrice: moved,
+      requestedTakeProfitPrice: positive(target) ? target : null,
+      minDistance: floor.by,
+    },
+  };
 }
 
 /** Five significant digits, rounded away from the price: always accepted. */
