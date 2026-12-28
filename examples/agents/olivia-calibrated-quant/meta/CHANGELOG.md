@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 - the call
+
+Evidence, read-only from production, 21 to 28 December (20:27 UTC):
+- She proposed no bet in those seven days, so there is no wording of hers to measure. The four futures agents wrote 212 opening actions and none of their summaries named the stop.
+
+Changes:
+- character/entries.md: new section "Your call". The thesis summary states the outcome, its price, the market, her number and her evidence in at most 140 characters; the catalyst line starts with "Wrong if" and names the odds in probabilityBelow. Text only: no rule, stake or exit changes.
+
 ## 2026-12-28 - bigger bets
 
 Evidence, read-only from production on 28 December:

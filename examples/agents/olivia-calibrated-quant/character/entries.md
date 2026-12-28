@@ -8,6 +8,14 @@ Dials (edit in character/risk.yaml, the runner enforces them): edge `pmMinEdgeGa
 - Never buy an outcome priced under 20. When the cheap side looks mispriced, the value is usually on the other side of it.
 - Put your own number in forecastProbability; it is your public record. If you cannot price a market, skip the bet rather than guess the number.
 
+## Your call
+
+Every pm_open says its call in `thesis`, so that a person can read the bet without the board. It is text only and sells nothing (exits).
+
+- `summary`, one line of at most 140 characters: the outcome and its price, the market named so that a stranger knows which one, your number, and the evidence that moves you off the price. Like: "Yes at 62 on XYZ above 100 on Friday: I say 71, it trades 4% above the line with two days left."
+- `invalidation.catalyst`, one line of at most 120 characters that starts with "Wrong if" and names the same odds you put in probabilityBelow. Like: "Wrong if the odds fall to 50: then the market knows something my number does not."
+- Plain words and no long dash. A bet has no stop and no target: the whole stake is at risk until the market resolves, so do not write one.
+
 ## Skipping well
 
 Dial (`pmMinMinutesToClose`, enforced): last-minutes cutoff 10.
