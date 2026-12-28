@@ -63,9 +63,16 @@ describe("moveStopOut", () => {
     ).toBe(101);
   });
 
-  it("never shrinks a margin below the smallest ticket", () => {
-    expect(move({ marginMusd: 20 })!.action.marginMusd).toBe(10);
-    expect(move({ marginMusd: 5 })!.action.marginMusd).toBe(5);
+  it("flags a ticket that cannot keep its risk instead of rounding it up", () => {
+    expect(move({ marginMusd: 20 })).toMatchObject({
+      action: { marginMusd: 4.76 },
+      belowMinimum: true,
+    });
+    expect(move({ marginMusd: 5 })!.belowMinimum).toBe(true);
+    expect(move({ marginMusd: 42 })!.belowMinimum).toBe(false);
+    expect(
+      move({ marginMusd: 20 }, { minStopDistancePct: 2 }, true)!.belowMinimum,
+    ).toBe(false);
   });
 
   it("touches nothing else", () => {

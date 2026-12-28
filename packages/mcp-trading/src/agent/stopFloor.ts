@@ -96,7 +96,9 @@ export function moveStopOut(
   risk: StopFloorRisk & Pick<AgentSpec["risk"], "targetR">,
   entry: Pick<WatchEntry, "indicators" | "priceUsd"> | undefined,
   resizes: boolean,
-): { action: typeof action; repair: StopRepair } | undefined {
+):
+  | { action: typeof action; repair: StopRepair; belowMinimum: boolean }
+  | undefined {
   const price = entry?.priceUsd;
   const stop = action.stopLossPrice;
   const floor = stopFloorOf(risk, entry, price);
@@ -125,13 +127,13 @@ export function moveStopOut(
       out.takeProfitPrice = long ? price + reach : price - reach;
     else delete out.takeProfitPrice;
   }
+  // A minimum ticket is not permission to increase the requested stop loss.
+  // A capital policy, if present, computes its own size and minimum next.
   if (!resizes)
-    out.marginMusd = Math.max(
-      Math.min(action.marginMusd, MIN_MARGIN_MUSD),
-      Math.floor((action.marginMusd / factor) * 100) / 100,
-    );
+    out.marginMusd = Math.floor((action.marginMusd / factor) * 100) / 100;
   return {
     action: out,
+    belowMinimum: !resizes && out.marginMusd < MIN_MARGIN_MUSD,
     repair: {
       requestedStopLossPrice: stop,
       appliedStopLossPrice: moved,

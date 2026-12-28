@@ -1730,6 +1730,32 @@ describe("opt-in owned-book capital sizing", () => {
       expect(refused.client.openFutures).not.toHaveBeenCalled();
     }
   });
+  it.each(["long", "short"] as const)(
+    "refuses a %s when a wider stop requires a ticket below the minimum",
+    async (side) => {
+      const client = sizedClient();
+      const deps = sizedDeps(true, client, {
+        ...VALID_OPEN,
+        actions: [
+          {
+            ...VALID_OPEN.actions[0],
+            side,
+            marginMusd: 20,
+            stopLossPrice: side === "long" ? 66_665 : 67_335,
+            takeProfitPrice: side === "long" ? 68_005 : 65_995,
+          },
+        ],
+      });
+      delete deps.spec.capitalSizing;
+      deps.spec.risk.minStopDistancePct = 2;
+      const planned = (await runCycle(deps)).planned[0];
+      expect(client.openFutures).not.toHaveBeenCalled();
+      expect(planned).toMatchObject({
+        accepted: false,
+        code: "stop_too_close",
+      });
+    },
+  );
   it("opens with the agent's smallest stop distance when the model's stop is closer", async () => {
     const client = sizedClient();
     const deps = sizedDeps(true, client, {

@@ -1706,6 +1706,16 @@ async function runCycleCore(
         observation.watch.find((w) => baseSymbol(w.symbol) === coin),
         capitalSizingEnabled,
       );
+      if (moved?.belowMinimum) {
+        planned.push({
+          action,
+          accepted: false,
+          code: "stop_too_close",
+          reason:
+            "Keeping the same risk at the wider stop would put the margin below the minimum ticket.",
+        });
+        continue;
+      }
       if (moved) {
         action = moved.action;
         stopRepair = moved.repair;
