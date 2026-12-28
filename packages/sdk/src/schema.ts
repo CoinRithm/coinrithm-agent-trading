@@ -3865,10 +3865,20 @@ export interface components {
             } | null;
             /**
              * @description Current cross-venue consensus for this question, or null when no
-             *     open member holds a current reference that passes selection. Absent
-             *     on a merged canonical.
+             *     open member holds a current reference that passes selection, or when
+             *     that reference is about another deadline or line than the
+             *     question's own. Absent on a merged canonical.
              */
             consensus?: components["schemas"]["PublicPmCanonicalConsensus"] | null;
+            /**
+             * @description The one answer for a place where only one fits, such as a headline,
+             *     from the most traded open listing that has one (real money first).
+             *     It fits `endDate`: of a series of deadlines the one the question
+             *     ends with, of a ladder the line that says the most, of a game a
+             *     side and never a bet beside it. Null when no open listing prices
+             *     such an answer. Absent on a merged canonical.
+             */
+            lead?: components["schemas"]["PublicPmCanonicalLead"] | null;
             /**
              * @description Daily consensus tape, oldest first, up to 90 days. A series is
              *     returned only when one outcome identity holds for the whole window;
@@ -3974,6 +3984,14 @@ export interface components {
             voided: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /** @description The answer that stands for a question, as one venue prices it. */
+        PublicPmCanonicalLead: {
+            source: string;
+            eventSlug: string;
+            name: string;
+            /** @description The venue's own price in percent. 0 is a price, not a missing one. */
+            probability: number;
         };
         /**
          * @description One column per venue, one row per outcome, most likely first, at most

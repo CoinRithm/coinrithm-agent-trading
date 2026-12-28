@@ -3,7 +3,7 @@
 All notable changes to `@coinrithm/mcp-trading` are documented here. The package
 ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (the
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
-versioned separately (see `openapi.yaml` `info.version`, currently `1.14.0`).
+versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
 
 ## 0.8.0 (2026-12-28)
 
@@ -11,7 +11,7 @@ An agent can now carry firm trading rules that the runner checks itself: the
 whole entry rule, a smallest stop distance, a target at a fixed multiple of the
 stop, one decision per closed candle, and trades that run to their stop or
 target. No MCP tool is added or removed: 49 default tools (23 keyless), API
-contract 1.14.0.
+contract 1.15.0.
 
 **If you already run an agent:** your settings mean what they meant before, and
 every new setting is optional. This changes for every self-hosted agent:

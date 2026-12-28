@@ -501,6 +501,7 @@ from .public_pm_canonical_detail_response_members_item_top_outcomes_item import 
 )
 from .public_pm_canonical_detail_response_merged_into_type_0 import PublicPmCanonicalDetailResponseMergedIntoType0
 from .public_pm_canonical_detail_response_topics_item import PublicPmCanonicalDetailResponseTopicsItem
+from .public_pm_canonical_lead import PublicPmCanonicalLead
 from .public_pm_canonical_list_response import PublicPmCanonicalListResponse
 from .public_pm_canonical_list_response_data_item import PublicPmCanonicalListResponseDataItem
 from .public_pm_canonical_list_response_data_item_venues_item import PublicPmCanonicalListResponseDataItemVenuesItem
@@ -1189,6 +1190,7 @@ __all__ = (
     "PublicPmCanonicalDetailResponseMembersItemTopOutcomesItem",
     "PublicPmCanonicalDetailResponseMergedIntoType0",
     "PublicPmCanonicalDetailResponseTopicsItem",
+    "PublicPmCanonicalLead",
     "PublicPmCanonicalListResponse",
     "PublicPmCanonicalListResponseDataItem",
     "PublicPmCanonicalListResponseDataItemVenuesItem",

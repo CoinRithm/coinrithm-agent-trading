@@ -12,15 +12,16 @@ generated from the same OpenAPI contract that drives the hosted MCP at
 
 ## 1.11.0
 
-Released on 2026-12-28, generated from API contract **1.14.0** (additive minor
-versions 1.12.0 to 1.14.0).
+Released on 2026-12-28, generated from API contract **1.15.0** (additive minor
+versions 1.12.0 to 1.15.0).
 
 - `PublicPmSourceSlug` knows `hyperliquid-outcomes`, the 13th prediction-market
   venue. **1.10.0 raises `ValueError` as soon as a response holds a row of this
   venue, so update if you read events across venues.**
 - `/api/prediction-markets/canonical` takes `sort=volume`: questions open on two
   or more venues, most traded first, with `venues` and `volume_24_h_usd`. The
-  detail response gains `prices`, `topics`, `family_slug` and `end_date`; each
+  detail response gains `prices`, `lead` (the one answer for a headline),
+  `topics`, `family_slug` and `end_date`; each
   member gains `top_outcomes`, its closing date, volume and platform kind and,
   once it settled, `result`.
 - `/api/prediction-markets/matches/public` takes `sort=volume_desc`: the clusters

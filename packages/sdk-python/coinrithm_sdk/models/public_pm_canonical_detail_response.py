@@ -18,6 +18,7 @@ if TYPE_CHECKING:
         PublicPmCanonicalDetailResponseMergedIntoType0,
     )
     from ..models.public_pm_canonical_detail_response_topics_item import PublicPmCanonicalDetailResponseTopicsItem
+    from ..models.public_pm_canonical_lead import PublicPmCanonicalLead
     from ..models.public_pm_canonical_prices import PublicPmCanonicalPrices
 
 
@@ -34,8 +35,15 @@ class PublicPmCanonicalDetailResponse:
         merged_into (None | PublicPmCanonicalDetailResponseMergedIntoType0 | Unset):
         consensus (None | PublicPmCanonicalConsensus | Unset): Current cross-venue consensus for this question, or null
             when no
-            open member holds a current reference that passes selection. Absent
-            on a merged canonical.
+            open member holds a current reference that passes selection, or when
+            that reference is about another deadline or line than the
+            question's own. Absent on a merged canonical.
+        lead (None | PublicPmCanonicalLead | Unset): The one answer for a place where only one fits, such as a headline,
+            from the most traded open listing that has one (real money first).
+            It fits `endDate`: of a series of deadlines the one the question
+            ends with, of a ladder the line that says the most, of a game a
+            side and never a bet beside it. Null when no open listing prices
+            such an answer. Absent on a merged canonical.
         consensus_history (list[PublicPmCanonicalConsensusPoint] | Unset): Daily consensus tape, oldest first, up to 90
             days. A series is
             returned only when one outcome identity holds for the whole window;
@@ -64,6 +72,7 @@ class PublicPmCanonicalDetailResponse:
     lineage: list[PublicPmCanonicalDetailResponseLineageItem]
     merged_into: None | PublicPmCanonicalDetailResponseMergedIntoType0 | Unset = UNSET
     consensus: None | PublicPmCanonicalConsensus | Unset = UNSET
+    lead: None | PublicPmCanonicalLead | Unset = UNSET
     consensus_history: list[PublicPmCanonicalConsensusPoint] | Unset = UNSET
     prices: None | PublicPmCanonicalPrices | Unset = UNSET
     topics: list[PublicPmCanonicalDetailResponseTopicsItem] | Unset = UNSET
@@ -75,6 +84,7 @@ class PublicPmCanonicalDetailResponse:
         from ..models.public_pm_canonical_detail_response_merged_into_type_0 import (
             PublicPmCanonicalDetailResponseMergedIntoType0,
         )
+        from ..models.public_pm_canonical_lead import PublicPmCanonicalLead
         from ..models.public_pm_canonical_prices import PublicPmCanonicalPrices
 
         canonical = self.canonical.to_dict()
@@ -104,6 +114,14 @@ class PublicPmCanonicalDetailResponse:
             consensus = self.consensus.to_dict()
         else:
             consensus = self.consensus
+
+        lead: dict[str, Any] | None | Unset
+        if isinstance(self.lead, Unset):
+            lead = UNSET
+        elif isinstance(self.lead, PublicPmCanonicalLead):
+            lead = self.lead.to_dict()
+        else:
+            lead = self.lead
 
         consensus_history: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.consensus_history, Unset):
@@ -154,6 +172,8 @@ class PublicPmCanonicalDetailResponse:
             field_dict["mergedInto"] = merged_into
         if consensus is not UNSET:
             field_dict["consensus"] = consensus
+        if lead is not UNSET:
+            field_dict["lead"] = lead
         if consensus_history is not UNSET:
             field_dict["consensusHistory"] = consensus_history
         if prices is not UNSET:
@@ -178,6 +198,7 @@ class PublicPmCanonicalDetailResponse:
             PublicPmCanonicalDetailResponseMergedIntoType0,
         )
         from ..models.public_pm_canonical_detail_response_topics_item import PublicPmCanonicalDetailResponseTopicsItem
+        from ..models.public_pm_canonical_lead import PublicPmCanonicalLead
         from ..models.public_pm_canonical_prices import PublicPmCanonicalPrices
 
         d = dict(src_dict)
@@ -230,6 +251,23 @@ class PublicPmCanonicalDetailResponse:
             return cast(None | PublicPmCanonicalConsensus | Unset, data)
 
         consensus = _parse_consensus(d.pop("consensus", UNSET))
+
+        def _parse_lead(data: object) -> None | PublicPmCanonicalLead | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                lead_type_0 = PublicPmCanonicalLead.from_dict(data)
+
+                return lead_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | PublicPmCanonicalLead | Unset, data)
+
+        lead = _parse_lead(d.pop("lead", UNSET))
 
         _consensus_history = d.pop("consensusHistory", UNSET)
         consensus_history: list[PublicPmCanonicalConsensusPoint] | Unset = UNSET
@@ -298,6 +336,7 @@ class PublicPmCanonicalDetailResponse:
             lineage=lineage,
             merged_into=merged_into,
             consensus=consensus,
+            lead=lead,
             consensus_history=consensus_history,
             prices=prices,
             topics=topics,

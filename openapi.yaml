@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CoinRithm Agent Trading API
-  version: "1.14.0"
+  version: "1.15.0"
   termsOfService: https://www.coinrithm.com/en/terms-of-use
   x-api-lifecycle:
     contract: v1
@@ -131,7 +131,7 @@ info:
 
     ## Versions and compatibility
 
-    **`info.version` (1.14.0) identifies the API contract**, independent of MCP
+    **`info.version` (1.15.0) identifies the API contract**, independent of MCP
     and SDK package versions. The paths documented here form contract **v1**
     and their canonical form is `/api/...`. Six public crypto reads are also
     served under an `/api/v1/...` alias with identical behaviour (parameters,
@@ -6331,8 +6331,20 @@ components:
             - type: "null"
           description: |
             Current cross-venue consensus for this question, or null when no
-            open member holds a current reference that passes selection. Absent
-            on a merged canonical.
+            open member holds a current reference that passes selection, or when
+            that reference is about another deadline or line than the
+            question's own. Absent on a merged canonical.
+        lead:
+          anyOf:
+            - $ref: "#/components/schemas/PublicPmCanonicalLead"
+            - type: "null"
+          description: |
+            The one answer for a place where only one fits, such as a headline,
+            from the most traded open listing that has one (real money first).
+            It fits `endDate`: of a series of deadlines the one the question
+            ends with, of a ladder the line that says the most, of a game a
+            side and never a bet beside it. Null when no open listing prices
+            such an answer. Absent on a merged canonical.
         consensusHistory:
           type: array
           description: |
@@ -6455,6 +6467,21 @@ components:
           description: "True for thresholds such as `Above 4.0%`, where every line up to the value came true. `winners` then names the last one."
         voided: { type: boolean, description: "Every outcome was cancelled by the venue." }
       required: [winners, winnerCount, answerCount, ladder, voided]
+
+    PublicPmCanonicalLead:
+      type: object
+      additionalProperties: false
+      description: The answer that stands for a question, as one venue prices it.
+      properties:
+        source: { type: string }
+        eventSlug: { type: string }
+        name: { type: string }
+        probability:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: The venue's own price in percent. 0 is a price, not a missing one.
+      required: [source, eventSlug, name, probability]
 
     PublicPmCanonicalPrices:
       type: object
