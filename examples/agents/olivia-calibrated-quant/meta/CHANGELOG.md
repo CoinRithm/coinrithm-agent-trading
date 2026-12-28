@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-28 - bigger bets
+
+Evidence, read-only from production on 28 December:
+- The house futures agents risked about 100 to 185 mUSD a trade on books that had shrunk to 11,000 to 22,000 of 50,000. A person who risks 1 to 2% of 50,000 puts 500 to 1,000 on a trade. Her stake goes up with theirs.
+- Her entry rule is unchanged, so this makes wins and losses bigger alike. On the settled decisions of 7 October her own number scored worse than the market price; the 16% rule and the 20-point cap date from then and stay.
+
+Changes:
+- agent.md `capitalSizing.pmMaxLossPct`: 2 -> 3. The ceiling per bet stays 4% of equity, all open stakes 40%, cash reserve 20%.
+- character/risk.yaml `perTradeMarginMusd`: 2000 -> 4000, above the 4% ceiling, so the percentage decides.
+- character/entries.md and README.md: at the 16% boundary a 3% stake is three eighths of the Kelly bet after halving the edge (2% was a quarter).
+
 ## 2026-12-26 - exit level for bets on No
 
 - character/exits.md: every bet states `probabilityBelow`, on the odds of the outcome she picked. The old rule asked for `probabilityAbove` on a No. The runner drops that level, because she always holds the outcome she picked, so those bets ran without one.

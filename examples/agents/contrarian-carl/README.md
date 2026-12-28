@@ -13,7 +13,7 @@ prediction markets, 50,000 simulated mUSD), drawdown-control objective.
 **Strategy.** He buys a scared hour inside a rising week (RSI 35 or lower, the
 week up 3% or more) and sells a euphoric one inside a falling week, never
 against a fresh headline. The stop sits 6 x atr14 away, the target 3x that, at
-2x leverage, and the trade is left alone.
+3x leverage, and the trade is left alone.
 
 **Why it should work.**
 

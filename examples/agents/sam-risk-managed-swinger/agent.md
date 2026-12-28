@@ -38,11 +38,11 @@ sizing:
 # fractions of current equity. Percentages must be in (0, 100]; minRewardRisk >= 1.
 capitalSizing:
   version: equity_fraction_v1
-  futuresRiskPct: 0.75 # loss at the stop, % of equity, per futures entry
-  pmMaxLossPct: 1 # stake per prediction-market bet, % of equity
-  perTicketCapitalPct: 12 # margin ceiling per entry, % of equity
-  totalCapitalPct: 50 # all open margin and stakes together, % of equity
-  cashReservePct: 20 # cash never committed, % of equity
+  futuresRiskPct: 1.5 # loss at the stop, % of equity, per futures entry (750 of a 50,000 book)
+  pmMaxLossPct: 2 # stake per prediction-market bet, % of equity
+  perTicketCapitalPct: 25 # margin ceiling per entry, % of equity
+  totalCapitalPct: 80 # all open margin and stakes together, % of equity
+  cashReservePct: 15 # cash never committed, % of equity
   minRewardRisk: 3 # about one swing in three reaches its target, so a winner has to pay 3x the risk
 risk:
   $ref: character/risk.yaml

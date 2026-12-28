@@ -19,9 +19,10 @@ two bets per coin and close date.
   Market_, CEPR Discussion Paper 20631. Earlier evidence: Snowberg and Wolfers
   (2010), Journal of Political Economy.
 - The 16% rule is fractional Kelly under Kelly's assumptions (binary payoff, no
-  fees or slippage): it is the boundary where the 2% stake ceiling equals a quarter
-  of the Kelly bet after halving the model's edge (Kelly, 1956; MacLean, Thorp and
-  Ziemba, 2010). The runner targets a stake of up to 2%; ticket, exposure and cash
+  fees or slippage): at that boundary the 3% stake ceiling is three eighths of the
+  Kelly bet after halving the model's edge, and less above it (Kelly, 1956;
+  MacLean, Thorp and Ziemba, 2010). Until 28 December 2026 the ceiling was 2%, a
+  quarter. The runner targets a stake of up to 3%; ticket, exposure and cash
   caps can lower it. Real fees make the rule a caution floor, not a guarantee.
 - Forecasts are scored with the Brier score (Brier, 1950) and built outside-view
   first (Tetlock and Gardner, 2015, _Superforecasting_).

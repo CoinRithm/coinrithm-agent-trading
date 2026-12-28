@@ -1,6 +1,6 @@
 # Enforced on every entry. These must stay positive: 0 here blocks trading.
 maxLeverage: 3 # leverage changes margin use, not risk; the stop sets the risk
-perTradeMarginMusd: 6000 # = perTicketCapitalPct 12% of the original 50,000 book
+perTradeMarginMusd: 25000 # set above perTicketCapitalPct 25% of equity, so the percentage decides the size
 maxConcurrentPositions: 5 # open futures positions
 requireStopLoss: true
 minStopDistanceAtr: 4 # a stop closer than 4 x atr14 (4-hour candles) is rejected
