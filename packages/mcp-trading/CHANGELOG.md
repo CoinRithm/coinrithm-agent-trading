@@ -21,6 +21,8 @@ every new setting is optional. This changes for every self-hosted agent:
 - The prompt no longer asks for what the agent's own rules refuse, and no longer
   tells the agent to move the stop to entry and trail it.
 - An agent that trades spot sees its resting orders and the coins it owns.
+- An agent that only bets on prediction markets no longer reads advice about
+  stops, futures and early exits: a bet stays open until the market settles.
 - An Anthropic model may use up to 4,096 tokens for an answer (was 1,024).
 
 Everything in this version:
