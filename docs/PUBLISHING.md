@@ -5,6 +5,34 @@ MCP Registry are delivered separately. Current publication status is in the
 [README](../README.md#version-clarity); package changes are in the
 [changelog](../CHANGELOG.md).
 
+## Verified delivery - 29 December 2026
+
+| Registry | Package                  | Version  | Files                                                                  |
+| -------- | ------------------------ | -------- | ---------------------------------------------------------------------- |
+| npm      | `@coinrithm/mcp-trading` | `0.8.0`  | `coinrithm-mcp-trading-0.8.0.tgz`                                      |
+| npm      | `@coinrithm/sdk`         | `0.6.0`  | `coinrithm-sdk-0.6.0.tgz`                                              |
+| PyPI     | `coinrithm-sdk`          | `1.11.0` | `coinrithm_sdk-1.11.0-py3-none-any.whl`, `coinrithm_sdk-1.11.0.tar.gz` |
+
+Source `fd55b9b6641f8bd5f61e1611f945dba710cd0761` (the commit tagged
+`mcp-trading-v0.8.0`, API contract **1.15.0**), built from a `git archive` of it
+on the production host (`npm ci`, `npm run build`, `npm pack` in `node:24-alpine`,
+`python -m build` in `python:3.12-slim`), installed into empty folders and
+started once, then `twine check`. The owner uploaded them with an npm web login
+and Twine. SHA-256:
+
+| File | SHA-256 |
+| ---- | ------- |
+| `coinrithm-mcp-trading-0.8.0.tgz` | `d2efe6ac60db3b1f9a2c4b8e529521e1b87ccb4fa59c67c50ba33d08d2d43a43` |
+| `coinrithm-sdk-0.6.0.tgz` | `5c949936e808bcaf03bdbe0c4e868f74ab353b5d6cc1062b0412783e0109c120` |
+| `coinrithm_sdk-1.11.0-py3-none-any.whl` | `763497bac07e8330fbf16b3bc7a64b7ea4321b6b419258faaaec8664156ef5d4` |
+| `coinrithm_sdk-1.11.0.tar.gz` | `6bf163897a37dc1d947ab566f8093c75417f1fc1a777448bc26df9fcfd200b64` |
+
+All four registry files match these values byte for byte; both npm packages are
+the `latest` tag. The official MCP Registry lists 0.8.0 (run 52560692470); the
+[GitHub release](https://github.com/CoinRithm/coinrithm-agent-trading/releases/tag/mcp-trading-v0.8.0)
+carries the archives. 49 default tools (23 keyless). Runnable examples now pin
+TypeScript 0.6.0 and Python 1.11.0.
+
 ## Verified delivery - 18 November 2026 (MCP 0.7.21)
 
 | Registry | Package                  | Version  | File                               |

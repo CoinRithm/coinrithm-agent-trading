@@ -52,7 +52,7 @@ On macOS or Linux:
 .venv/bin/python python/events.py
 ```
 
-This uses the published `coinrithm-sdk==1.10.0`.
+This uses the published `coinrithm-sdk==1.11.0`.
 
 ## Choose a request
 

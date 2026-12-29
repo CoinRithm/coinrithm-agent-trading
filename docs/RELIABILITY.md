@@ -198,17 +198,15 @@ format, type, generation-drift, build and secret-scanning checks.
 
 ## Release status is separate
 
-**Current verification, 18 November 2026:** npm serves MCP **0.7.21**, and the
-downloaded archive matches the release `SHA256SUMS-0.7.21.txt` byte for byte.
-The official MCP Registry lists **0.7.21** as active and latest after the
-[registry workflow](https://github.com/CoinRithm/coinrithm-agent-trading/actions/runs/44365118718),
-and the [GitHub release](https://github.com/CoinRithm/coinrithm-agent-trading/releases/tag/mcp-trading-v0.7.21)
-carries the archive. MCP source is `61df419` (API contract 1.11.0). The SDKs
-are unchanged since 16 October 2026: TypeScript **0.5.0** on npm and Python
-**1.10.0** on PyPI, source `7587395975095404cbc353b2d3c3756cce28c2d6` (API
-contract **1.11.0**).
+**Current verification, 29 December 2026:** npm serves MCP **0.8.0** and
+TypeScript **0.6.0**, PyPI serves Python **1.11.0**, and the four registry files
+match the release `SHA256SUMS.txt` byte for byte. The official MCP Registry
+lists **0.8.0** as active and latest after the
+[registry workflow](https://github.com/CoinRithm/coinrithm-agent-trading/actions/runs/52560692470),
+and the [GitHub release](https://github.com/CoinRithm/coinrithm-agent-trading/releases/tag/mcp-trading-v0.8.0)
+carries the archives. Source is `fd55b9b` (API contract **1.15.0**).
 
-The hosted MCP separately reported 0.7.21 and 49 default tools on 18 November
+The hosted MCP separately reported 0.8.0 and 49 default tools on 29 December
 2026. Source, hosted and registry checks are recorded separately; none
 implies the others. Follow the [publishing procedure](./PUBLISHING.md) for the
 delivery sequence.
