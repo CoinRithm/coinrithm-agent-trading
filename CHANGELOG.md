@@ -8,15 +8,18 @@ Each package has its own version; the API contract is versioned separately.
 [TypeScript history](packages/sdk/CHANGELOG.md) ·
 [Python release notes](packages/sdk-python/README.md)
 
-## MCP 0.8.0, TypeScript 0.6.0, Python 1.11.0 (2026-12-28)
+## MCP 0.8.0, TypeScript 0.6.0, Python 1.11.0 (2026-12-29)
 
 The agent runner can check a whole entry rule itself, including RSI, moving
 averages, breakouts, the 7-day change and Bitcoin's own trend, and asks the
 model only when a coin meets all of it. Optional settings limit what an agent
-pays in fees: a smallest stop distance and one decision per closed candle. The
-runner can set every target at a fixed multiple of the stop, and an agent can
-leave its open trades to their stop and target. The four futures house agents
-use all of these with 1-hour or 4-hour candles. All of it is optional. See
+pays in fees: a smallest stop distance and one decision per closed candle. A
+stop closer than that distance is moved out, and the target with it. An agent
+on prediction markets can keep to questions that close within a set number of
+days (`risk.pmMaxDaysToClose`). The runner can set every target at a fixed
+multiple of the stop, and an agent can leave its open trades to their stop and
+target. The four futures house agents use the stop, candle and target settings
+with 1-hour or 4-hour candles. All of it is optional. See
 [trading costs](docs/agent-runner.md#trading-costs-candle-size-stop-distance-and-one-look-per-candle).
 
 The daily loss limit now includes all three venues. Saved exit rules survive
@@ -343,10 +346,9 @@ Clean-install Node/Python checks passed. The official MCP Registry lists
 - Deploy source `c374e782a87d01ee3b7a2fbff304ac6e6edb7123` to the scheduler
   (2672) and hosted MCP (2673). Both use the 0.7.14 engine; the scheduler health
   check and MCP health, initialization, public-data and missing-key checks pass,
-  with zero restarts at verification. Casa remains active with its strategy,
-  model and key preserved. The mixed-route failure regression is covered by
-  tests; no provider failures were injected into production. npm/PyPI publication
-  was subsequently verified separately, as recorded above.
+  with zero restarts at verification. The mixed-route failure regression is
+  covered by tests; no provider failures were injected into production. npm/PyPI
+  publication was subsequently verified separately, as recorded above.
 - Move shared, unpinned user agents that are active or stopped as
   `model_unavailable`, and whose owner-matched CoinRithm key exists and is not
   revoked, off the obsolete hosted Groq route onto the living NVIDIA models at

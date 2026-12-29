@@ -262,41 +262,29 @@ Base URL: `https://api.coinrithm.com` (live). Hosted MCP: `https://mcp.coinrithm
 
 `info.version` in `openapi.yaml` (currently **1.15.0**) is the API contract
 version. The MCP package (`@coinrithm/mcp-trading`, currently **0.8.0**)
-is versioned separately from the SDKs. Registry publication was verified
-on **18 November 2026** for the MCP package and on **16 October 2026** for
-the SDKs:
+is versioned separately from the SDKs. Registry publication of all three packages
+was verified on **29 December 2026**:
 
 | Package | Published registry version | Source version |
 | --- | --- | --- |
-| `@coinrithm/mcp-trading` (MCP server and agent runner) | **0.7.21** | **0.8.0** |
-| `@coinrithm/sdk` (TypeScript) | **0.5.0** | **0.6.0** |
-| `coinrithm-sdk` (Python) | **1.10.0** | **1.11.0** |
+| `@coinrithm/mcp-trading` (MCP server and agent runner) | **0.8.0** | **0.8.0** |
+| `@coinrithm/sdk` (TypeScript) | **0.6.0** | **0.6.0** |
+| `coinrithm-sdk` (Python) | **1.11.0** | **1.11.0** |
 
 All four npm/PyPI downloads match their release manifests byte for byte
-(SHA-256). MCP 0.7.21 was built from source `61df419`; both SDKs from
-`7587395975095404cbc353b2d3c3756cce28c2d6`, generated from API contract
-1.11.0 (additive): keyless crypto reads, prediction-market strike ladders,
-prices-history with stored-snapshot labels, the retryable 503 and the JSON
-error envelope. See the [publishing record](docs/PUBLISHING.md).
+(SHA-256). They are built from source `fd55b9b` and API contract
+1.15.0. See the [publishing record](docs/PUBLISHING.md).
 
-MCP **0.7.21** has 49 default tools (23 keyless) and starts without a key in
+MCP **0.8.0** has 49 default tools (23 keyless) and starts without a key in
 data-only mode, like the hosted MCP. See the
 [MCP changelog](./packages/mcp-trading/CHANGELOG.md).
 
-The GitHub release `mcp-trading-v0.7.21` carries the MCP archive, and the
-official MCP Registry lists **0.7.21** as latest. Hosted MCP is deployed
-separately from package publication; on 18 November 2026 it reported
-**0.7.21**.
+The [GitHub release](https://github.com/CoinRithm/coinrithm-agent-trading/releases/tag/mcp-trading-v0.8.0)
+carries the four archives, and the official MCP Registry lists **0.8.0** as
+latest. Hosted MCP is deployed separately from package publication; on
+29 December 2026 it reported **0.8.0**.
 
-For the historical hosted verification on **24 September 2026**, the MCP
-reported **0.7.14**, with **40 tools**, including **13 keyless data tools**.
-Both the scheduler (deployment 2672) and MCP (deployment 2673) ran source
-`c374e782a87d01ee3b7a2fbff304ac6e6edb7123`, with zero restarts at verification.
-The scheduler health check and the MCP health, initialization, public data and
-missing-key checks passed. Casa remained active with its strategy, model and key
-preserved; permanent-error attribution followed the failing provider/model.
-The earlier house rollout verified the 20-point floor on all five active house
-agents. Hosted delivery does not publish the npm/PyPI archives; their status
+Hosted delivery does not publish the npm/PyPI archives; their status
 remains in the table above and the [changelog](./CHANGELOG.md).
 
 The published SDKs include whale-wallet summary/detail reads, the house-only

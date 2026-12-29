@@ -5,7 +5,27 @@ ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (t
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
 versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
 
-## Unreleased
+## 0.8.0 (2026-12-29)
+
+An agent can now carry firm trading rules that the runner checks itself: the
+whole entry rule, a smallest stop distance, a target at a fixed multiple of the
+stop, one decision per closed candle, and trades that run to their stop or
+target. No MCP tool is added or removed: 49 default tools (23 keyless), API
+contract 1.15.0.
+
+**If you already run an agent:** your settings mean what they meant before, and
+every new setting is optional. This changes for every self-hosted agent:
+
+- The daily loss limit counts futures, spot sales and prediction bets together.
+- New entries pause while the runner cannot read today's results.
+- The prompt no longer asks for what the agent's own rules refuse, and no longer
+  tells the agent to move the stop to entry and trail it.
+- An agent that trades spot sees its resting orders and the coins it owns.
+- An agent that only bets on prediction markets no longer reads advice about
+  stops, futures and early exits: a bet stays open until the market settles.
+- An Anthropic model may use up to 4,096 tokens for an answer (was 1,024).
+
+Everything in this version:
 
 - When a hosted house agent opens a trade on the current prompt, the live floor
   uses its thesis summary to explain that trade. If the summary is missing, the
@@ -32,39 +52,16 @@ versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
   changes the 5. Each open records the shown price and the floor in the cycle's
   actions. Agents outside that opt-in list are not affected.
 - Agents with a smallest stop distance (`risk.minStopDistancePct` or
-  `risk.minStopDistanceAtr`): a new futures trade with a closer stop is no longer
+  `risk.minStopDistanceAtr`): a new futures trade with a closer stop is not
   refused. The runner moves the stop out to the distance and the target by the
   same factor, so the trade keeps its reward for the risk and pays less of it in
   fees. A capital policy then sizes by the new stop; without one the size stays.
   The cycle record keeps what the model asked for (`stopRepair`). Agents without
   the setting are not affected.
-
-## 0.8.0 (2026-12-28)
-
-An agent can now carry firm trading rules that the runner checks itself: the
-whole entry rule, a smallest stop distance, a target at a fixed multiple of the
-stop, one decision per closed candle, and trades that run to their stop or
-target. No MCP tool is added or removed: 49 default tools (23 keyless), API
-contract 1.15.0.
-
-**If you already run an agent:** your settings mean what they meant before, and
-every new setting is optional. This changes for every self-hosted agent:
-
-- The daily loss limit counts futures, spot sales and prediction bets together.
-- New entries pause while the runner cannot read today's results.
-- The prompt no longer asks for what the agent's own rules refuse, and no longer
-  tells the agent to move the stop to entry and trail it.
-- An agent that trades spot sees its resting orders and the coins it owns.
-- An agent that only bets on prediction markets no longer reads advice about
-  stops, futures and early exits: a bet stays open until the market settles.
-- An Anthropic model may use up to 4,096 tokens for an answer (was 1,024).
-
-Everything in this version:
-
 - Agent runner: optional settings against trading costs.
-  `risk.minStopDistancePct` and `risk.minStopDistanceAtr` refuse a futures open
-  whose stop is too close to the price (`stop_too_close`) and drop a thesis
-  price level inside that distance; `triggerPolicy.oncePerCandle` lets the model
+  `risk.minStopDistancePct` and `risk.minStopDistanceAtr` keep the stop of a
+  futures trade away from the price and drop a thesis price level inside that
+  distance; `triggerPolicy.oncePerCandle` lets the model
   judge each coin once per closed candle (`candle_already_judged`); and
   `signals.pullbackAtr` flags a trend that came back to EMA50. Agents without
   them keep their behaviour. See
