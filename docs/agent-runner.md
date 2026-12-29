@@ -340,11 +340,10 @@ triggerPolicy:
 - `data.indicatorRange` picks the candles behind every indicator and setup. The
   API returns closed candles only.
 - `risk.minStopDistancePct` is the closest stop of a new `futures_open`. The user
-  prompt prints it as a price per coin. A closer stop is moved out to it (0.8.1
-  and later; it was refused before) and the target by the same factor, so the
-  trade keeps its reward for the risk. A capital policy sizes the position by the
-  new stop; without one the size stays what the model asked for, inside your
-  margin limits. The cycle record keeps what the model asked for as
+  prompt prints it as a price per coin. A closer stop is moved out to it and the
+  target by the same factor, so the trade keeps its reward for the risk. A
+  capital policy sizes the position by the new stop; without one the size stays
+  what the model asked for, inside your margin limits. The cycle record keeps what the model asked for as
   `stopRepair`. If the price runs away before the quote, the open is refused
   (`stop_too_close`). An add carries no stop and is not checked.
 - `risk.minStopDistanceAtr` sets the same floor in the coin's own candle ranges,
