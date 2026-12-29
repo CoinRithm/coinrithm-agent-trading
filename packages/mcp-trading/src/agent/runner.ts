@@ -8,6 +8,7 @@ import { CoinRithmClient, ProvenanceReport } from "./client.js";
 import { Provider, classifyProviderFailure } from "./providers.js";
 import { COINRITHM_API } from "./version.js";
 import {
+  isOpenAction,
   AgentSpec,
   RunState,
   CycleResult,
@@ -103,6 +104,7 @@ import {
 import {
   attachTheses,
   bindThesis,
+  NO_SUMMARY_STATED,
   forgetThesis,
   rememberThesis,
   thesisExits,
@@ -132,6 +134,9 @@ export interface RunnerDeps {
    *  prompt text, decision contract and reads. The hosted scheduler sets it for
    *  agents whose owner has not accepted the corrected prompt. */
   promptV1?: boolean;
+  /** Only house agents write their thesis summary for public display.
+   *  Other runners keep the explicit public rationale by default. */
+  publishHouseCall?: boolean;
 }
 
 // Independent-forecast kill-switch. Default ON: the fleet elicits + submits its
@@ -438,7 +443,7 @@ function bindOpenedThesis(
   // Such a trade gets its time limit even when the model stated no thesis.
   const thesis =
     action.thesis ??
-    (alone ? { summary: "(no summary stated)", invalidation: {} } : undefined);
+    (alone ? { summary: NO_SUMMARY_STATED, invalidation: {} } : undefined);
   if (!thesis) return { key };
   const openedAt = asStr(pos.openedAt) ?? asOf;
   if (action.type === "futures_open") {
@@ -496,6 +501,16 @@ function rationaleMatchesAction(rationale: string, a: ProposedAction): boolean {
   if (toks.length === 0) return true;
   const lower = rationale.toLowerCase();
   return toks.some((t) => lower.includes(t.toLowerCase()));
+}
+
+/**
+ * The call an open is made on: the one line about exactly this trade, which house
+ * agents write for a reader (price, reason, stop, target). It goes out as the
+ * trade's public "why" before any other text.
+ */
+export function statedCall(a: ProposedAction): string | undefined {
+  const summary = isOpenAction(a) ? a.thesis?.summary : undefined;
+  return summary === NO_SUMMARY_STATED ? undefined : summary;
 }
 
 // The per-trade "why" shown on the Arena floor, kept HONEST about the market it's
@@ -1976,15 +1991,18 @@ async function runCycleCore(
         decisionId,
         spec,
         meta.confidence ?? decision.confidence,
-        // The trade's "why" on the Arena live floor. Prefer the model's per-action
-        // summary; else the decision rationale, but kept HONEST about this action's
+        // The trade's "why" on the Arena live floor. For house agents on the
+        // new prompt prefer the call of an open, then the
+        // model's per-action summary; else the decision rationale, but kept HONEST about this action's
         // market (a multi-action decision's rationale can be about a DIFFERENT market
         // than a secondary trade — see rationaleForAction). Sanitized short reasoning
         // only — never raw chain-of-thought.
         rationaleForAction(
           action,
           decision.rationale,
-          meta.rationaleSummary,
+          (deps.publishHouseCall === true && !promptV1
+            ? statedCall(action)
+            : undefined) ?? meta.rationaleSummary,
           decision.actions.length,
         ),
       ),
