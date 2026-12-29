@@ -26,8 +26,8 @@ node sdk/events.mjs
 ```
 
 The runnable files are plain JavaScript modules using the maintained TypeScript
-SDK, pinned to `@coinrithm/sdk@0.5.0`. In your own JavaScript or TypeScript project,
-install it with `npm install @coinrithm/sdk@0.5.0`, then copy an example. TypeScript
+SDK, pinned to `@coinrithm/sdk@0.6.0`. In your own JavaScript or TypeScript project,
+install it with `npm install @coinrithm/sdk@0.6.0`, then copy an example. TypeScript
 also infers request and response types from the same `createClient` interface.
 
 ## Python SDK
