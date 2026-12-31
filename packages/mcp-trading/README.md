@@ -50,7 +50,7 @@ This package ships two binaries:
 ## Version 0.7.19
 
 The local server starts without `COINRITHM_API_KEY` in data-only mode, so
-`npx -y @coinrithm/mcp-trading` gives prediction-market and crypto data with
+`npx -y -p @coinrithm/mcp-trading coinrithm-mcp` gives prediction-market and crypto data with
 no account; keyed tools return a structured `missing_api_key` result until a
 key is set. Upstream calls time out after 35 s (`upstream_timeout`). The
 hosted server adds per-client limits (120 requests a minute, 64 in flight),
@@ -107,10 +107,10 @@ for the exact opt-in policy and persistence contract.
 
 ```bash
 # Prediction-market and crypto data only, no account or key needed:
-npx -y @coinrithm/mcp-trading
+npx -y -p @coinrithm/mcp-trading coinrithm-mcp
 
 # Add your CoinRithm key to enable paper trading (no install needed):
-COINRITHM_API_KEY=crk_live_… npx -y @coinrithm/mcp-trading
+COINRITHM_API_KEY=crk_live_… npx -y -p @coinrithm/mcp-trading coinrithm-mcp
 ```
 
 Get a `crk_live_…` key from CoinRithm → Settings → API Keys. To author and run a

@@ -5,6 +5,12 @@ ships two binaries — `coinrithm-mcp` (the MCP server) and `coinrithm-agent` (t
 self-host agent runner) — versioned together. The CoinRithm **API contract** is
 versioned separately (see `openapi.yaml` `info.version`, currently `1.15.0`).
 
+## 0.8.1 (unreleased)
+
+- Added `mcp-trading` as an alias for `coinrithm-mcp` so npx can pick the
+  server by package name. The separate `coinrithm-agent` runner is unchanged.
+- Updated the setup commands to work with previously published versions too.
+
 ## 0.8.0 (2026-12-29)
 
 An agent can now carry firm trading rules that the runner checks itself: the

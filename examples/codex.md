@@ -26,8 +26,9 @@ Use this alternative configuration to launch the published npm package:
 ```toml
 [mcp_servers.coinrithm]
 command = "npx"
-args = ["-y", "@coinrithm/mcp-trading"]
-env_vars = ["COINRITHM_API_KEY"]
+args = ["-y", "-p", "@coinrithm/mcp-trading", "coinrithm-mcp"]
+# For account tools, uncomment the following line.
+# env_vars = ["COINRITHM_API_KEY"]
 ```
 
 Choose one configuration. Restart or reconnect the MCP server after changing it.

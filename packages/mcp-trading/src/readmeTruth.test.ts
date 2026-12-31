@@ -35,6 +35,52 @@ const registeredTools = (pmV2 = false): string[] => {
 };
 
 describe("public docs stay truthful", () => {
+  it("npx can infer the MCP server from the unscoped package name", () => {
+    const pkg = JSON.parse(
+      readFileSync(join(pkgRoot, "package.json"), "utf-8"),
+    ) as { name: string; bin: Record<string, string> };
+    const unscoped = pkg.name.replace(/^@[^/]+\//, "");
+    expect(pkg.bin[unscoped]).toBe("dist/index.js");
+    expect(pkg.bin["coinrithm-mcp"]).toBe(pkg.bin[unscoped]);
+    expect(pkg.bin["coinrithm-agent"]).toBe("dist/agent/index.js");
+    const lock = JSON.parse(
+      readFileSync(join(pkgRoot, "package-lock.json"), "utf-8"),
+    );
+    expect(lock.packages[""].bin).toEqual(pkg.bin);
+  });
+
+  it("the registry and clients explicitly launch the server even on 0.8.0", () => {
+    const read = (file: string) => readFileSync(join(repoRoot, file), "utf-8");
+    const args = ["-y", "-p", "@coinrithm/mcp-trading", "coinrithm-mcp"];
+    const desktop = JSON.parse(read("examples/claude_desktop_config.json"));
+    expect(desktop.mcpServers["coinrithm-trading"]).toEqual({
+      command: "npx",
+      args,
+    });
+    const registry = JSON.parse(read("server.json")).packages[0];
+    expect(registry.runtimeHint).toBe("npx");
+    expect(registry.runtimeArguments).toEqual([
+      { type: "positional", value: "-y" },
+      { type: "positional", value: "-p" },
+    ]);
+    expect(registry.packageArguments).toEqual([
+      { type: "positional", value: "coinrithm-mcp" },
+    ]);
+    const toml = read("examples/codex.md").match(/^args = (\[.*\])$/m);
+    expect(JSON.parse(toml![1])).toEqual(args);
+    for (const file of [
+      "README.md",
+      "QUICKSTART.md",
+      "examples/claude-code.md",
+      "packages/mcp-trading/README.md",
+      "packages/mcp-trading/DEPLOY.md",
+      "packages/mcp-trading/src/http.ts",
+    ]) {
+      expect(read(file), file).toContain(["npx", ...args].join(" "));
+      expect(read(file), file).not.toContain("npx -y @coinrithm/mcp-trading");
+    }
+  });
+
   it("llms.txt tool count matches the registered MCP surface", () => {
     const llms = readFileSync(
       join(repoRoot, ".well-known", "llms.txt"),

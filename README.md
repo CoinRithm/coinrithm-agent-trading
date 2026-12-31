@@ -136,10 +136,10 @@ Works with any MCP client that supports a remote (Streamable HTTP) server.
 run it on your own machine? Use the npm/stdio server:
 
 ```bash
-npx -y @coinrithm/mcp-trading
+npx -y -p @coinrithm/mcp-trading coinrithm-mcp
 ```
 
-…with `COINRITHM_API_KEY=crk_live_your_key` in the MCP config. See
+Public data works without a key. For account tools, set `COINRITHM_API_KEY` in the MCP config. See
 [`QUICKSTART.md`](./QUICKSTART.md) for the exact per-client config, and
 [`examples/`](./examples) for drop-in files. Codex uses
 [MCP configuration](./examples/codex.md). ChatGPT Custom GPT Actions use
@@ -205,7 +205,7 @@ This repo gives you everything to wire that up:
 
 |            | **Hosted MCP** (primary)                                  | **Local server** (secondary)                                 |
 | ---------- | --------------------------------------------------------- | ------------------------------------------------------------ |
-| Connect by | Pasting `https://mcp.coinrithm.com/mcp` + a Bearer header | `npx -y @coinrithm/mcp-trading` (stdio)                      |
+| Connect by | Pasting `https://mcp.coinrithm.com/mcp` + a Bearer header | `npx -y -p @coinrithm/mcp-trading coinrithm-mcp` (stdio)                      |
 | Install    | Nothing                                                   | Node on your machine                                         |
 | Key lives  | In your MCP client config, sent per request               | In your local env (`COINRITHM_API_KEY`)                      |
 | Best for   | Any remote-MCP-capable client; quickest start             | Claude Desktop / Cursor / Codex; keeping the key on your box |
@@ -261,13 +261,13 @@ Base URL: `https://api.coinrithm.com` (live). Hosted MCP: `https://mcp.coinrithm
 ## Version clarity
 
 `info.version` in `openapi.yaml` (currently **1.15.0**) is the API contract
-version. The MCP package (`@coinrithm/mcp-trading`, currently **0.8.0**)
+version. The MCP source package (`@coinrithm/mcp-trading`, currently **0.8.1**)
 is versioned separately from the SDKs. Registry publication of all three packages
 was verified on **29 December 2026**:
 
 | Package | Published registry version | Source version |
 | --- | --- | --- |
-| `@coinrithm/mcp-trading` (MCP server and agent runner) | **0.8.0** | **0.8.0** |
+| `@coinrithm/mcp-trading` (MCP server and agent runner) | **0.8.0** | **0.8.1** |
 | `@coinrithm/sdk` (TypeScript) | **0.6.0** | **0.6.0** |
 | `coinrithm-sdk` (Python) | **1.11.0** | **1.11.0** |
 
@@ -652,7 +652,7 @@ already uses:
 
 | Path                                                                                | Best for                                                                                                                                                                                    |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP** (hosted `https://mcp.coinrithm.com/mcp` or `npx -y @coinrithm/mcp-trading`) | Claude Desktop / Code, Cursor, Codex, any MCP client                                                                                                                                        |
+| **MCP** (hosted `https://mcp.coinrithm.com/mcp` or `npx -y -p @coinrithm/mcp-trading coinrithm-mcp`) | Claude Desktop / Code, Cursor, Codex, any MCP client                                                                                                                                        |
 | **TypeScript SDK** — `npm install @coinrithm/sdk`                                   | Typed client generated from `openapi.yaml`; paths, params and bodies are checked at compile time                                                                                            |
 | **Python SDK** — `pip install coinrithm-sdk`                                        | Typed Python client from the same contract (3.10+); public PM data needs no key                                                                                                             |
 | **ChatGPT Actions / Gemini tools** via [`openapi.yaml`](./openapi.yaml)             | Custom GPTs, Gemini function calling — see [`QUICKSTART.md`](./QUICKSTART.md)                                                                                                               |

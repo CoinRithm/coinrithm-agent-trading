@@ -128,7 +128,7 @@ export function createHttpApp(
       },
       connect:
         "Point any MCP client at the endpoint above. Data tools need no key; trading tools take Authorization: Bearer crk_live_… (mint one at coinrithm.com → Settings → API Keys).",
-      localAlternative: "npx -y @coinrithm/mcp-trading",
+      localAlternative: "npx -y -p @coinrithm/mcp-trading coinrithm-mcp",
       docs: {
         quickstart: "https://www.coinrithm.com/en/agentic-trading",
         openapi: "https://www.coinrithm.com/openapi.yaml",

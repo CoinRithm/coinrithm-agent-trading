@@ -45,7 +45,7 @@ freshness and quality information.”** The seventeen `pm_data_*` tools,
 `instrument_markets`, `tradfi_references`, `crypto_price` and
 `get_crypto_movers` are available anonymously on the hosted endpoint. Account
 and trading tools require your own API key. The local stdio server
-(`npx -y @coinrithm/mcp-trading`, 0.7.19 and later) also starts without a key
+(`npx -y -p @coinrithm/mcp-trading coinrithm-mcp`, 0.7.19 and later) also starts without a key
 in data-only mode; set `COINRITHM_API_KEY` to enable the account tools.
 
 ### Use a typed SDK
@@ -114,10 +114,10 @@ with any MCP client that supports a remote (Streamable HTTP) server.
 Run it on your own machine via the npm/stdio package:
 
 ```bash
-npx -y @coinrithm/mcp-trading
+npx -y -p @coinrithm/mcp-trading coinrithm-mcp
 ```
 
-…with your key in the config as `COINRITHM_API_KEY`. See **Client setup** below
+Public data needs no key. For account tools, set `COINRITHM_API_KEY`. See **Client setup** below
 for exact files.
 
 ### Choose your client's setup
@@ -223,8 +223,8 @@ touching the others.
 ### Claude Desktop / Cursor (local server)
 
 Copy [`examples/claude_desktop_config.json`](./examples/claude_desktop_config.json)
-into your client's MCP config, fill in your key (`COINRITHM_API_KEY`), restart.
-The same stdio server (`npx -y @coinrithm/mcp-trading`) works for Cursor.
+into your client's MCP config and restart. For account tools, set `COINRITHM_API_KEY` in the server's `env` block.
+The same stdio server (`npx -y -p @coinrithm/mcp-trading coinrithm-mcp`) works for Cursor.
 
 ### Codex (remote or local MCP)
 
