@@ -3,7 +3,7 @@
   "name": "io.github.CoinRithm/mcp-trading",
   "title": "CoinRithm Agent Trading",
   "description": "Keyless prediction-market data across 13 venues plus paper-trading of crypto spot, futures, and PM.",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "repository": {
     "url": "https://github.com/CoinRithm/coinrithm-agent-trading",
     "source": "github",
@@ -14,8 +14,15 @@
     {
       "registryType": "npm",
       "identifier": "@coinrithm/mcp-trading",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "runtimeHint": "npx",
+      "runtimeArguments": [
+        { "type": "positional", "value": "-y" },
+        { "type": "positional", "value": "-p" }
+      ],
+      "packageArguments": [
+        { "type": "positional", "value": "coinrithm-mcp" }
+      ],
       "transport": {
         "type": "stdio"
       },

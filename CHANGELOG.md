@@ -8,6 +8,11 @@ Each package has its own version; the API contract is versioned separately.
 [TypeScript history](packages/sdk/CHANGELOG.md) ·
 [Python release notes](packages/sdk-python/README.md)
 
+## MCP 0.8.1 (unreleased)
+
+Local setup now names the MCP server explicitly, including on 0.8.0.
+The new `mcp-trading` alias lets npx choose the server automatically.
+
 ## MCP 0.8.0, TypeScript 0.6.0, Python 1.11.0 (2026-12-29)
 
 The agent runner can check a whole entry rule itself, including RSI, moving

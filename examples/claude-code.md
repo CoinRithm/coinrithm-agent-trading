@@ -19,9 +19,10 @@ claude mcp add coinrithm-trading \
 
 ```bash
 claude mcp add coinrithm-trading \
-  --env COINRITHM_API_KEY=crk_live_REPLACE_ME \
-  -- npx -y @coinrithm/mcp-trading
+  -- npx -y -p @coinrithm/mcp-trading coinrithm-mcp
 ```
+
+This starts in public data mode. For account tools, set `COINRITHM_API_KEY` in the local server environment.
 
 Scope flags (optional): add `--scope user` to make it available across all your
 projects, or `--scope project` to share it via the repo's `.mcp.json`. Default is

@@ -7,7 +7,7 @@ Account and paper-trading tools use **the caller's own** `crk_live_…` key in
 the `Authorization` header. There is no shared default API key.
 
 > Single-user local use does **not** need this. For Claude Desktop / Cursor /
-> Codex on one machine, use the stdio path (`npx -y @coinrithm/mcp-trading`),
+> Codex on one machine, use the stdio path (`npx -y -p @coinrithm/mcp-trading coinrithm-mcp`),
 > which keeps using the `COINRITHM_API_KEY` env var. This runbook is only for the
 > shared hosted endpoint.
 
@@ -195,7 +195,7 @@ window. Retained coverage must be established before reporting longer-term trend
 
 ## Release sequencing: source, hosted, npm and registry
 
-The stdio path (`npx -y @coinrithm/mcp-trading`) is served from npm. A source
+The stdio path (`npx -y -p @coinrithm/mcp-trading coinrithm-mcp`) is served from npm. A source
 version bump, a hosted deployment, an npm publication and an MCP Registry entry
 are four different states. Do not claim one merely because another succeeded.
 
